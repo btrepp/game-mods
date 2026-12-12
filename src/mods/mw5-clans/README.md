@@ -1,0 +1,32 @@
+# MechWarrior 5: Clans: controller + gyro aim
+
+Gyro-to-mouse aiming with a Steam Controller (or any Steam Input gyro), without the prompt
+flickering and dropped inputs.
+
+**Why it flickers:** the game tracks one input type (keyboard+mouse or gamepad). Gyro-to-mouse
+sends mouse movement while you use the sticks and buttons, so the type flips back and forth,
+swapping glyphs and dropping input.
+
+**The fix:** the game ships a developer setting, `MW.ShowAsConsole`, that forces the input type
+to gamepad (see [FINDINGS.md](FINDINGS.md)). With it set to 1, you keep controller glyphs,
+gyro-to-mouse still aims, and you get the console (throttle) control scheme.
+
+## Install
+
+Launch the game once, then:
+
+- **Linux / SteamOS:** `./install.sh` (`./install.sh 0` undoes it). It finds the game's Proton
+  prefix in any Steam library.
+- **Windows:** add these two lines to
+  `%LOCALAPPDATA%\MW5Clans\Saved\Config\Windows\Engine.ini`:
+  ```
+  [SystemSettings]
+  MW.ShowAsConsole=1
+  ```
+
+Controller: the default Steam Input layout plus **Gyro → Mouse**. Nothing else needs remapping.
+
+## Ideas
+
+- A Steam Workshop mod (official Clans mod editor): a Blueprint that runs
+  `MW.ShowAsConsole 1` at startup, so it's one click for anyone.

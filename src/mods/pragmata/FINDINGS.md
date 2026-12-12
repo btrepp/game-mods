@@ -1,0 +1,27 @@
+# How PRAGMATA picks controller vs keyboard/mouse
+
+Build 24543093 (Steam, Dec 2026). Found with `tools/re-engine` (TDB dump + disassembly).
+
+- `app.hid.DeviceSystem.HIDInputModeHash` (field `+0xb0`) holds one exclusive mode:
+  `0x9f6a16d6` = gamepad, `0x8ed272f5` = mouse/keyboard.
+- `DeviceSystem.update` recomputes it every frame from the latest input. Any pad input
+  gives gamepad; mouse/keyboard input gives mouse/keyboard. So gyro-to-mouse plus sticks
+  flip it constantly, and holding a trigger (ADS) keeps it on gamepad.
+- About 25 functions compare the field inline (not through the getters): prompts
+  (`GuiIconReplacer`), cursor (`GuiManager.updateCursorParams`), device selection, and the
+  camera (`PlayerCameraController.updateInput` runs **either** the pad updater **or** the
+  mouse updater, depending on the field).
+- `DeviceSystem.GetDeviceList` feeds the command system (`PlayerCommandUpdater`). In gamepad
+  mode it returns only the active pad, so mouse input never becomes commands. In
+  mouse/keyboard mode it returns every device, the pad included.
+- The engine also has a native Steam Input API backend (`via.hid.ISteamInputGamePadDevice`,
+  `UseISteamInput`), not used here. Native gyro aim exists, but only for DualSense.
+
+## The fix (`pragmata_gamepad_mode.lua`)
+
+1. Around `DeviceSystem.update`: restore the real mode before, then pin the field to gamepad
+   after. Everything else sees gamepad mode: prompts, movement, jetpack, buttons.
+2. `GetDeviceList` sees mouse/keyboard, so commands come from every device (pad + mouse).
+3. Camera functions get their own per-frame choice: right stick moving → pad path;
+   otherwise, if the mouse (gyro) moved → mouse path; otherwise → pad path.
+4. The GUI mouse pointer is never shown.

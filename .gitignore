@@ -1,0 +1,12 @@
+vendor/
+work/
+dumps/
+serve/
+*.dll
+*.lib
+*.pdb
+*.exe
+tdb_dump.txt
+.direnv/
+result
+result-*
