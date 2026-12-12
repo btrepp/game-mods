@@ -13,6 +13,13 @@ and makes it behave.
 | [MechWarrior 5: Clans](src/mods/mw5-clans/) | one ini setting (`MW.ShowAsConsole=1`) | works |
 | [PRAGMATA](src/mods/pragmata/) | small REFramework Lua script + Steam Input layout | works |
 
+Each mod's `mod.json` declares the Steam app and the game builds it was tested on. Its
+`install.sh` checks the installed build: code mods refuse untested builds unless you pass
+`--force`, and config mods only warn.
+
+`steam-input/` keeps our controller layouts under version control. They're not part of any
+mod or release; the mods only need the Gamepad template with Gyro → Mouse.
+
 ## src/tools/
 
 - `re-engine/`: REFramework plugin that dumps every method/field (with addresses), plus a

@@ -1,0 +1,6 @@
+{
+  "game": "MechWarrior 5: Clans",
+  "steam_appid": 2000890,
+  "kind": "config",
+  "builds": { "min": 21801410, "max": 21801410 }
+}

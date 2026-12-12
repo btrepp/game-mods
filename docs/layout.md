@@ -9,6 +9,9 @@ environment-specific config.
   supports `--uninstall` (or an equivalent undo).
 - `src/tools/*`: tools used to *find* a fix (type dumps, disassembly helpers, mod
   loaders' probes). They're shared across mods, so they never name a game.
+- `steam-input/*`: our Steam Input layouts, kept for history. They're deliberately separate
+  from the mods: a mod must work with the stock Gamepad template plus Gyro → Mouse, and
+  layouts are personal taste, shared through Steam's community layouts if anywhere.
 - `dist/`: how fixes are distributed. It builds the release zips from the mod packages,
   leaving out `vendor/`, because install.sh downloads its pinned dependencies itself and
   the zips should only redistribute our own files.
