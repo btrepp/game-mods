@@ -6,15 +6,17 @@ published for others. See [docs/layout.md](docs/layout.md).
 ## Directory structure
 
 ```
-src/<name>/        → flat: one folder per game fix or tool.
-                     A fix has mod.json (app id + tested build range), README.md
-                     (use), FINDINGS.md (how the game decides input mode),
-                     install.sh, mod files. A tool has no mod.json and never names
-                     a game.
-dist/              → how fixes are distributed (release zips)
-steam-input/<game>/→ our Steam Input layouts: versioned, never packaged
-docs/              → repo-wide docs
+src/mods/<game>/         → game-side fix: mod.json (app id, kind, tested build
+                           range), README.md (use), FINDINGS.md (how the game
+                           decides input mode), install.sh, mod files
+src/steam-input/<game>/  → our Steam Input layouts: versioned, never packaged
+src/apps/<app>/          → reverse-engineering helpers; never name a game
+dist/                    → how fixes are distributed (release zips)
+docs/                    → repo-wide docs
 ```
+
+Cut by what the thing produces (like world's src/apps vs src/libs); flat inside
+each folder. One game can appear in both mods/ and steam-input/.
 
 Rules:
 - Nothing personal or device-specific: no hostnames, IPs, controller serials, or
@@ -31,11 +33,11 @@ Rules:
 ## Toolchain
 
 `nix develop` (or direnv) gives zig, binutils, python+pefile, shellcheck.
-Each mod and tool has a `default.nix`; the root flake exposes them as packages:
+Each mod and app has a `default.nix`; the root flake exposes them as packages:
 `nix build .#pragmata` (mod folder, deps pinned in vendor/), `.#tdb-dump`, `.#dist`
 (release zips, without vendor/). A new mod = a `default.nix` + one line in flake.nix.
 
 ## Git commits
 
-Conventional commits: `type(scope): description`, with the mod or tool as the
+Conventional commits: `type(scope): description`, with the mod or app as the
 scope, e.g. `fix(pragmata): ...`, `feat(re-engine): ...`.

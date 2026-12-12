@@ -15,7 +15,7 @@ functions, so a game update can break it. `install.sh` refuses untested builds u
    `reframework/autorun/pragmata_gamepad_mode.lua`. It starts REFramework with its menu closed
    and adds the `dinput8` DLL override to the Proton prefix, so no launch option is needed.
 3. Steam Input: the **Gamepad** template with **Gyro → Mouse**. (Our own layout, which adds
-   trackpad hacking, is in this repo's `steam-input/pragmata/`.)
+   trackpad hacking, is in this repo's `src/steam-input/pragmata/`.)
 
 Uninstall: `./install.sh --uninstall`.
 
