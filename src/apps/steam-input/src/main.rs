@@ -9,6 +9,8 @@
 //!     steam-input api                                # SteamClient.Input functions
 //!     steam-input current APPID [--controller N]     # the layout in use
 //!     steam-input select APPID URL [--controller N]  # switch layout, no restart
+//!     steam-input path APPID [--controller N]        # file behind the current layout
+//!     steam-input reload APPID [--controller N]      # re-read that file, live
 //!     steam-input eval 'JS'                          # anything else
 //!
 //! All take `--cdp host:port` (default 127.0.0.1:8080).
@@ -31,15 +33,17 @@ mod config_url;
 mod controller;
 mod endpoint;
 mod js;
+mod layout;
 mod lookup;
 mod options;
 mod print;
 mod steam;
 
 use anyhow::{Result, bail};
-use cmd::{api, current, eval, select, targets};
+use cmd::{api, current, eval, path, reload, select, targets};
 
-const USAGE: &str = "usage: steam-input <targets|api|current|select|eval> … [--cdp host:port]";
+const USAGE: &str =
+    "usage: steam-input <targets|api|current|select|path|reload|eval> … [--cdp host:port]";
 
 fn main() -> Result<()> {
     let mut argv = std::env::args().skip(1);
@@ -50,6 +54,8 @@ fn main() -> Result<()> {
         "api" => api::run(&a),
         "current" => current::run(&a),
         "select" => select::run(&a),
+        "path" => path::run(&a),
+        "reload" => reload::run(&a),
         "eval" => eval::run(&a),
         other => bail!("unknown command {other:?}\n{USAGE}"),
     }
