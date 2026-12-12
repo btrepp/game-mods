@@ -28,8 +28,12 @@ steam-input eval 'JS'                          # anything else, for exploring
 Layout URLs are `template://…` (Valve templates), `workshop://…` (community/personal) and
 `autosave:///path/file.vdf` (a game's own edited layout).
 
-**Status:** the CDP client is tested offline. The `SteamClient.Input` calls follow how Steam's
-UI calls them (read from its `steamui/*.js`), but they haven't been run against a live client yet.
+**Status (Dec 2026 Steam client):**
+- Verified against a live client: `targets`, `api` (99 `SteamClient.Input` functions) and
+  `eval`.
+- `current` answers, but with no controller connected it only says the configuration is off.
+- `select` is still untested: it needs a connected controller. The calls follow how Steam's
+  UI makes them (read from its `steamui/*.js`).
 
 ## Code
 
