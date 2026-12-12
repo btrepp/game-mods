@@ -28,12 +28,17 @@ steam-input eval 'JS'                          # anything else, for exploring
 Layout URLs are `template://…` (Valve templates), `workshop://…` (community/personal) and
 `autosave:///path/file.vdf` (a game's own edited layout).
 
-**Status (Dec 2026 Steam client):**
-- Verified against a live client: `targets`, `api` (99 `SteamClient.Input` functions) and
-  `eval`.
-- `current` answers, but with no controller connected it only says the configuration is off.
-- `select` is still untested: it needs a connected controller. The calls follow how Steam's
-  UI makes them (read from its `steamui/*.js`).
+**Status:** verified against a live Dec 2026 Steam client (SteamOS, 2026 Steam Controller):
+`targets`, `api`, `eval`, `current`, and `select`. Pragmata was switched to a Valve template
+and back with no Steam restart, and its layout file was byte-identical afterwards.
+
+Notes from testing:
+- **Controller index:** it's per connection, not per type. On a Steam Machine with one
+  Steam Controller it was `1`, and `current` on other indexes reports
+  `bConfigurationEnabled: false`. Try `--controller 0..3`.
+- **Asleep controller:** while the controller sleeps there's no layout to read or set.
+- **`select`'s fifth argument:** it must pass the selection type (`1`, user-selected).
+  Without it, Steam accepts the call and silently does nothing.
 
 ## Code
 
