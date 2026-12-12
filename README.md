@@ -10,8 +10,8 @@ and makes it behave.
 
 | Game | Fix | Status |
 |---|---|---|
-| [MechWarrior 5: Clans](src/mods/mw5-clans/) | one ini setting (`MW.ShowAsConsole=1`) | works |
-| [PRAGMATA](src/mods/pragmata/) | small REFramework Lua script + Steam Input layout | works |
+| [MechWarrior 5: Clans](src/mw5-clans/) | one ini setting (`MW.ShowAsConsole=1`) | works |
+| [PRAGMATA](src/pragmata/) | small REFramework Lua script | works |
 
 Each mod's `mod.json` declares the Steam app and the game builds it was tested on. Its
 `install.sh` checks the installed build: code mods refuse untested builds unless you pass
@@ -20,11 +20,11 @@ Each mod's `mod.json` declares the Steam app and the game builds it was tested o
 `steam-input/` keeps our controller layouts under version control. They're not part of any
 mod or release; the mods only need the Gamepad template with Gyro → Mouse.
 
-## src/tools/
+## Tools
 
-- `re-engine/`: REFramework plugin that dumps every method/field (with addresses), plus a
+- `src/re-engine/`: REFramework plugin that dumps every method/field (with addresses), plus a
   disassembler that labels calls with those names. Used to find PRAGMATA's input code.
-- `ue4ss/`: install UE4SS and dump an Unreal Engine game's classes. Used for MW5: Clans.
+- `src/ue4ss/`: install UE4SS and dump an Unreal Engine game's classes. Used for MW5: Clans.
 
 ## Install
 

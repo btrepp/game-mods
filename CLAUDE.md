@@ -6,10 +6,11 @@ published for others. See [docs/layout.md](docs/layout.md).
 ## Directory structure
 
 ```
-src/mods/<game>/   → one fix per game: README.md (use), FINDINGS.md (how the game
-                     decides input mode), mod.json (app id + tested build range),
-                     install.sh, mod files
-src/tools/<tool>/  → reusable reverse-engineering tools, no game specifics
+src/<name>/        → flat: one folder per game fix or tool.
+                     A fix has mod.json (app id + tested build range), README.md
+                     (use), FINDINGS.md (how the game decides input mode),
+                     install.sh, mod files. A tool has no mod.json and never names
+                     a game.
 dist/              → how fixes are distributed (release zips)
 steam-input/<game>/→ our Steam Input layouts: versioned, never packaged
 docs/              → repo-wide docs

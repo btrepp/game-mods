@@ -8,13 +8,13 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       mods = {
-        mw5-clans = pkgs.callPackage ./src/mods/mw5-clans { };
-        pragmata = pkgs.callPackage ./src/mods/pragmata { };
+        mw5-clans = pkgs.callPackage ./src/mw5-clans { };
+        pragmata = pkgs.callPackage ./src/pragmata { };
       };
     in {
       # nix build .#pragmata && ./result/install.sh
       packages.${system} = mods // {
-        tdb-dump = pkgs.callPackage ./src/tools/re-engine { };
+        tdb-dump = pkgs.callPackage ./src/re-engine { };
         dist = pkgs.callPackage ./dist { inherit mods; };
       };
 

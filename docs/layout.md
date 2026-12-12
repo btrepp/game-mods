@@ -4,11 +4,13 @@ Split by **what a directory's output is**, following the same idea as `src/` in 
 world monorepo: `src/` says how to build or install a thing, and holds no
 environment-specific config.
 
-- `src/mods/*`: one folder per game. Self-contained: a user should only need that folder.
+`src/` is flat: one folder per game fix or tool, as siblings.
+
+- A **fix** (has `mod.json`) is one game. It's self-contained: a user should only need that folder.
   `install.sh` finds the game in any Steam library, downloads pinned dependencies, and
   supports `--uninstall` (or an equivalent undo).
-- `src/tools/*`: tools used to *find* a fix (type dumps, disassembly helpers, mod
-  loaders' probes). They're shared across mods, so they never name a game.
+- A **tool** (no `mod.json`) is used to *find* a fix (type dumps, disassembly helpers, mod
+  loaders' probes). Tools are shared across fixes, so they never name a game.
 - `steam-input/*`: our Steam Input layouts, kept for history. They're deliberately separate
   from the mods: a mod must work with the stock Gamepad template plus Gyro → Mouse, and
   layouts are personal taste, shared through Steam's community layouts if anywhere.
