@@ -1,4 +1,5 @@
--- PRAGMATA: controller prompts + controls, with Steam Input gyro-to-mouse aiming.
+-- PRAGMATA: suppress the controller <-> mouse/keyboard mode switch, so mouse input
+-- (e.g. Steam Input gyro-to-mouse) drives the camera without leaving controller mode.
 --
 -- The game keeps one exclusive input mode in app.hid.DeviceSystem.HIDInputModeHash
 -- (gamepad or mouse/keyboard), recomputed in DeviceSystem.update from the latest

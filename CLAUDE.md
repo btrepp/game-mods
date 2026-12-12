@@ -6,10 +6,11 @@ for others. See [docs/layout.md](docs/layout.md).
 ## Directory structure
 
 ```
-src/mods/<game>-<what>/  → a mod, named for what it does (e.g. pragmata-gyro-aim):
-                           mod.json (app id, kind, tested build range), README.md
-                           (use), FINDINGS.md (how the game works where the mod
-                           hooks in), install.sh, mod files
+src/mods/<game>-<what>/  → a mod, named for what it does
+                           (e.g. pragmata-suppress-mouse-switch): mod.json (app
+                           id, kind, tested build range), README.md (use),
+                           FINDINGS.md (how the game works where the mod hooks
+                           in), install.sh, mod files
 src/steam-input/<game>/  → our Steam Input layouts: versioned, never packaged
 src/apps/<app>/          → reverse-engineering helpers; never name a game
 dist/                    → how mods are distributed (release zips)
@@ -35,10 +36,10 @@ Rules:
 
 `nix develop` (or direnv) gives zig, binutils, python+pefile, shellcheck.
 Each mod and app has a `default.nix`; the root flake exposes them as packages:
-`nix build .#pragmata-gyro-aim` (mod folder, deps pinned in vendor/), `.#tdb-dump`, `.#dist`
+`nix build .#<mod>` (mod folder, deps pinned in vendor/), `.#tdb-dump`, `.#dist`
 (release zips, without vendor/). A new mod = a `default.nix` + one line in flake.nix.
 
 ## Git commits
 
 Conventional commits: `type(scope): description`, with the mod or app as the
-scope, e.g. `fix(pragmata-gyro-aim): ...`, `feat(re-engine): ...`.
+scope, e.g. `fix(pragmata-suppress-mouse-switch): ...`, `feat(re-engine): ...`.

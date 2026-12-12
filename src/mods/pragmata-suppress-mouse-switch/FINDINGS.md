@@ -17,7 +17,7 @@ Build 24543093 (Steam, Dec 2026). Found with `tools/re-engine` (TDB dump + disas
 - The engine also has a native Steam Input API backend (`via.hid.ISteamInputGamePadDevice`,
   `UseISteamInput`), not used here. Native gyro aim exists, but only for DualSense.
 
-## The fix (`pragmata_gamepad_mode.lua`)
+## The fix (`pragmata_suppress_mouse_switch.lua`)
 
 1. Around `DeviceSystem.update`: restore the real mode before, then pin the field to gamepad
    after. Everything else sees gamepad mode: prompts, movement, jetpack, buttons.

@@ -10,14 +10,14 @@ mod hooks in.
 | Mod | Game | What it does | Tested builds |
 |---|---|---|---|
 | [mw5-clans-console-mode](src/mods/mw5-clans-console-mode/) | MechWarrior 5: Clans | Turns on the game's console mode (`MW.ShowAsConsole`): controller prompts and controls that keep working with Steam Input gyro → mouse | 21801410 |
-| [pragmata-gyro-aim](src/mods/pragmata-gyro-aim/) | PRAGMATA | Keeps the game in controller mode while the camera takes gyro → mouse, including ADS | 24543093 |
+| [pragmata-suppress-mouse-switch](src/mods/pragmata-suppress-mouse-switch/) | PRAGMATA | Stops mouse input from switching the game out of controller mode; the camera still takes mouse movement, including in ADS (e.g. Steam Input gyro → mouse) | 24543093 |
 
 Each mod folder is self-contained: download it (or its zip from the releases page) and run
 `install.sh`. Code mods refuse untested game builds unless you pass `--force`; config mods
 only warn. With nix:
 
 ```
-nix build github:btrepp/game-mods#pragmata-gyro-aim && ./result/install.sh
+nix build github:btrepp/game-mods#pragmata-suppress-mouse-switch && ./result/install.sh
 ```
 
 ## Also here

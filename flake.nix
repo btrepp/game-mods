@@ -9,10 +9,10 @@
       pkgs = nixpkgs.legacyPackages.${system};
       mods = {
         mw5-clans-console-mode = pkgs.callPackage ./src/mods/mw5-clans-console-mode { };
-        pragmata-gyro-aim = pkgs.callPackage ./src/mods/pragmata-gyro-aim { };
+        pragmata-suppress-mouse-switch = pkgs.callPackage ./src/mods/pragmata-suppress-mouse-switch { };
       };
     in {
-      # nix build .#pragmata-gyro-aim && ./result/install.sh
+      # nix build .#pragmata-suppress-mouse-switch && ./result/install.sh
       packages.${system} = mods // {
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         dist = pkgs.callPackage ./dist { inherit mods; };

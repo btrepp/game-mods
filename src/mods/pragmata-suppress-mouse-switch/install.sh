@@ -42,7 +42,7 @@ done < <(sed -n 's/^\s*"path"\s*"\(.*\)"/\1/p' "$HOME/.local/share/Steam/steamap
 REG="$PFX/user.reg"
 
 if [[ ${1:-} == --uninstall ]]; then
-    rm -f "$GAME/dinput8.dll" "$GAME/reframework/autorun/pragmata_gamepad_mode.lua"
+    rm -f "$GAME/dinput8.dll" "$GAME/reframework/autorun/pragmata_suppress_mouse_switch.lua"
     sed -i '/^"dinput8"="native,builtin"$/d' "$REG"
     echo "Removed. (REFramework's own files in $GAME/reframework were left alone.)"
     exit 0
@@ -62,7 +62,7 @@ echo "$REF_SHA  $REF_ZIP" | sha256sum -c --quiet
 
 unzip -qo "$REF_ZIP" dinput8.dll -d "$GAME"
 mkdir -p "$GAME/reframework/autorun"
-install -m644 reframework/autorun/pragmata_gamepad_mode.lua "$GAME/reframework/autorun/"
+install -m644 reframework/autorun/pragmata_suppress_mouse_switch.lua "$GAME/reframework/autorun/"
 
 # REFramework's menu captures the mouse (and so the gyro) while open: start closed.
 CFG="$GAME/re2_fw_config.txt"
