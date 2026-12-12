@@ -2,18 +2,30 @@
 
 use super::reply::evaluate_reply;
 use super::request::evaluate;
+use crate::endpoint::Endpoint;
 use anyhow::{Context, Result, anyhow};
 use serde_json::Value;
+use std::net::TcpStream;
+use std::time::Duration;
 use tungstenite::Message;
 
 /// One request per connection, so the id is always 1.
 const ID: u64 = 1;
 
-pub fn eval(ws_url: &str, expression: &str) -> Result<Value> {
-    let (mut ws, _) = tungstenite::connect(ws_url).with_context(|| format!("connect {ws_url}"))?;
+/// A JS promise that never settles must not hang the CLI.
+const REPLY_TIMEOUT: Duration = Duration::from_secs(20);
+
+pub fn eval(at: &Endpoint, ws_url: &str, expression: &str) -> Result<Value> {
+    let stream = TcpStream::connect(at.to_string()).with_context(|| format!("connect {at}"))?;
+    stream.set_read_timeout(Some(REPLY_TIMEOUT))?;
+    let (mut ws, _) =
+        tungstenite::client(ws_url, stream).with_context(|| format!("websocket {ws_url}"))?;
     ws.send(Message::text(evaluate(ID, expression)))?;
     loop {
-        if let Some(out) = text_of(ws.read()?)?.and_then(|t| evaluate_reply(ID, &t)) {
+        let msg = ws
+            .read()
+            .with_context(|| format!("no reply within {}s", REPLY_TIMEOUT.as_secs()))?;
+        if let Some(out) = text_of(msg)?.and_then(|t| evaluate_reply(ID, &t)) {
             let _closed = ws.close(None);
             return out;
         }

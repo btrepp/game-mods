@@ -8,5 +8,5 @@ use serde_json::Value;
 pub fn run(at: &Endpoint, expression: &str) -> Result<Value> {
     let targets = fetch::targets(at)?;
     let ws = pick::ws_url_for(&targets, pick::STEAM_CONTEXT)?;
-    session::eval(&ws, expression)
+    session::eval(at, &ws, expression)
 }
