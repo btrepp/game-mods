@@ -74,7 +74,7 @@ done
 
 # Load dinput8.dll from the game folder without a launch option.
 if ! grep -q '^"dinput8"=' "$REG"; then
-    cp "$REG" "$REG.bak-game-input-fixes"
+    cp "$REG" "$REG.bak-game-mods"
     python3 - "$REG" <<'PY'
 import sys
 p = sys.argv[1]

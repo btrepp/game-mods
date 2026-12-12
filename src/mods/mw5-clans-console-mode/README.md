@@ -1,4 +1,4 @@
-# MechWarrior 5: Clans: controller + gyro aim
+# mw5-clans-console-mode
 
 Gyro-to-mouse aiming with a Steam Controller (or any Steam Input gyro), without the prompt
 flickering and dropped inputs.

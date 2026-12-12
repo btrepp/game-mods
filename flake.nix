@@ -1,5 +1,5 @@
 {
-  description = "game-input-fixes: controller + gyro fixes for PC games";
+  description = "game-mods: small mods for PC games, made on Linux / SteamOS";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -8,11 +8,11 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       mods = {
-        mw5-clans = pkgs.callPackage ./src/mods/mw5-clans { };
-        pragmata = pkgs.callPackage ./src/mods/pragmata { };
+        mw5-clans-console-mode = pkgs.callPackage ./src/mods/mw5-clans-console-mode { };
+        pragmata-gyro-aim = pkgs.callPackage ./src/mods/pragmata-gyro-aim { };
       };
     in {
-      # nix build .#pragmata && ./result/install.sh
+      # nix build .#pragmata-gyro-aim && ./result/install.sh
       packages.${system} = mods // {
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         dist = pkgs.callPackage ./dist { inherit mods; };

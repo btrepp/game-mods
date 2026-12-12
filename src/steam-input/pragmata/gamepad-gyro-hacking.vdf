@@ -3,7 +3,7 @@
 	"version"		"3"
 	"revision"		"3"
 	"title"		"PRAGMATA: Gamepad + Gyro Mouse + Trackpad Hacking"
-	"description"		"Gamepad template, gyro to mouse, right trackpad touch D-pad sends Y/X/A/B for hacking. Needs the game-input-fixes PRAGMATA mod."
+	"description"		"Gamepad template, gyro to mouse, right trackpad touch D-pad sends Y/X/A/B for hacking. Pairs with the game-mods pragmata-gyro-aim mod."
 	"progenitor"		"template://controller_neptune_gamepad_joystick.vdf"
 	"export_type"		"unknown"
 	"controller_type"		"controller_triton"

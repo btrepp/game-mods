@@ -1,17 +1,18 @@
-# game-input-fixes
+# game-mods
 
-Fixes that make PC games work with a controller plus Steam Input gyro → mouse,
-published for others. See [docs/layout.md](docs/layout.md).
+Small mods for PC games, made and tested on Linux / SteamOS (Proton), published
+for others. See [docs/layout.md](docs/layout.md).
 
 ## Directory structure
 
 ```
-src/mods/<game>/         → game-side fix: mod.json (app id, kind, tested build
-                           range), README.md (use), FINDINGS.md (how the game
-                           decides input mode), install.sh, mod files
+src/mods/<game>-<what>/  → a mod, named for what it does (e.g. pragmata-gyro-aim):
+                           mod.json (app id, kind, tested build range), README.md
+                           (use), FINDINGS.md (how the game works where the mod
+                           hooks in), install.sh, mod files
 src/steam-input/<game>/  → our Steam Input layouts: versioned, never packaged
 src/apps/<app>/          → reverse-engineering helpers; never name a game
-dist/                    → how fixes are distributed (release zips)
+dist/                    → how mods are distributed (release zips)
 docs/                    → repo-wide docs
 ```
 
@@ -27,17 +28,17 @@ Rules:
   install refuses untested builds without --force; "config" only warns), and
   `builds.min/max` (Steam buildids it was tested on). After verifying a new game
   build, widen `max` in the same commit as any fix.
-- Mods stay independent of Steam Input layouts: they must work with the plain
-  Gamepad template + Gyro → Mouse.
+- No mod depends on our Steam Input layouts. An input mod must work with the
+  stock Gamepad template + Gyro → Mouse.
 
 ## Toolchain
 
 `nix develop` (or direnv) gives zig, binutils, python+pefile, shellcheck.
 Each mod and app has a `default.nix`; the root flake exposes them as packages:
-`nix build .#pragmata` (mod folder, deps pinned in vendor/), `.#tdb-dump`, `.#dist`
+`nix build .#pragmata-gyro-aim` (mod folder, deps pinned in vendor/), `.#tdb-dump`, `.#dist`
 (release zips, without vendor/). A new mod = a `default.nix` + one line in flake.nix.
 
 ## Git commits
 
 Conventional commits: `type(scope): description`, with the mod or app as the
-scope, e.g. `fix(pragmata): ...`, `feat(re-engine): ...`.
+scope, e.g. `fix(pragmata-gyro-aim): ...`, `feat(re-engine): ...`.

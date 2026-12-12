@@ -1,8 +1,8 @@
 # Steam Input layouts
 
-Controller layouts that go with the fixes in `src/mods/`, kept here so their changes have
-history. They're not part of any mod package or release: the mods work with any layout that
-sends gamepad input plus **Gyro → Mouse** (the Gamepad template + gyro is enough).
+Our controller layouts per game, kept here so their changes have history. They're not part
+of any mod package or release, and no mod depends on them: input mods work with the stock
+Gamepad template + **Gyro → Mouse**.
 
 Files are Steam's `controller_mappings` VDF, with personal fields (`creator`, `url`) removed.
 To use one, copy it over the game's autosave layout in

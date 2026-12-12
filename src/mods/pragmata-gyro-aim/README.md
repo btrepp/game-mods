@@ -1,4 +1,4 @@
-# PRAGMATA: controller + gyro aim
+# pragmata-gyro-aim
 
 Play with controller buttons and prompts, and aim with Steam Input **gyro → mouse**, including
 while aiming down sights. Without this, the game switches between controller and

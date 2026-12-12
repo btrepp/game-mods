@@ -1,41 +1,35 @@
-# game-input-fixes
+# game-mods
 
-Fixes that let games work properly with a controller **plus gyro aiming** through
-Steam Input (gyro → mouse), mostly tested with the 2026 Steam Controller on SteamOS / Linux.
+Small mods for PC games, made and tested on Linux / SteamOS (Proton), usually on a Steam
+Machine with the 2026 Steam Controller. Each mod is named for what it does, records which
+game builds it was tested on, and explains in its FINDINGS.md how the game works where the
+mod hooks in.
 
-The common problem: games switch between "controller" and "keyboard/mouse" modes. Gyro
-arrives as mouse movement, so the game keeps flipping. Button prompts flicker, inputs get
-dropped, or the mouse (and therefore gyro) is ignored. Each fix finds the game's mode switch
-and makes it behave.
+## Mods
 
-| Game | Fix | Status |
-|---|---|---|
-| [MechWarrior 5: Clans](src/mods/mw5-clans/) | one ini setting (`MW.ShowAsConsole=1`) | works |
-| [PRAGMATA](src/mods/pragmata/) | small REFramework Lua script | works |
+| Mod | Game | What it does | Tested builds |
+|---|---|---|---|
+| [mw5-clans-console-mode](src/mods/mw5-clans-console-mode/) | MechWarrior 5: Clans | Turns on the game's console mode (`MW.ShowAsConsole`): controller prompts and controls that keep working with Steam Input gyro → mouse | 21801410 |
+| [pragmata-gyro-aim](src/mods/pragmata-gyro-aim/) | PRAGMATA | Keeps the game in controller mode while the camera takes gyro → mouse, including ADS | 24543093 |
 
-Each mod's `mod.json` declares the Steam app and the game builds it was tested on. Its
-`install.sh` checks the installed build: code mods refuse untested builds unless you pass
-`--force`, and config mods only warn.
-
-`src/steam-input/` keeps our controller layouts under version control. They're not part of any
-mod or release; the mods only need the Gamepad template with Gyro → Mouse.
-
-## Apps
-
-- `src/apps/re-engine/`: REFramework plugin that dumps every method/field (with addresses), plus a
-  disassembler that labels calls with those names. Used to find PRAGMATA's input code.
-- `src/apps/ue4ss/`: install UE4SS and dump an Unreal Engine game's classes. Used for MW5: Clans.
-
-## Install
-
-Each mod's folder is self-contained: download it (or its zip from the releases page) and
-run its `install.sh`. With nix:
+Each mod folder is self-contained: download it (or its zip from the releases page) and run
+`install.sh`. Code mods refuse untested game builds unless you pass `--force`; config mods
+only warn. With nix:
 
 ```
-nix build github:btrepp/game-input-fixes#pragmata && ./result/install.sh
+nix build github:btrepp/game-mods#pragmata-gyro-aim && ./result/install.sh
 ```
 
-`nix build .#dist` builds the release zips; `nix build .#tdb-dump` builds the RE Engine dump plugin.
+## Also here
+
+- `src/steam-input/<game>/`: our Steam Input layouts, kept under version control. They're
+  not part of any mod or release, and no mod depends on them.
+- `src/apps/re-engine/`: REFramework plugin that dumps every method and field (with
+  addresses), plus a disassembler that labels calls with those names. Finds code in RE
+  Engine games.
+- `src/apps/ue4ss/`: installs UE4SS and dumps an Unreal Engine game's classes.
+- `nix build .#dist` builds the release zips; `nix build .#tdb-dump` builds the RE Engine
+  dump plugin.
 
 ## License
 

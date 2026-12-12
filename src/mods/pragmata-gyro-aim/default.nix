@@ -7,7 +7,7 @@ let
     sha256 = "cf93daa78a48a03f2a2e88d33be1b665104983e692559b90b28dee65b31953bc";
   };
 in
-runCommand "pragmata" { } ''
+runCommand "pragmata-gyro-aim" { } ''
   cp -r ${./.} $out
   chmod -R u+w $out
   rm $out/default.nix
