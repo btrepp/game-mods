@@ -26,6 +26,8 @@ nix build github:btrepp/game-mods#pragmata-suppress-mouse-switch && ./result/ins
   addresses), plus a disassembler that labels calls with those names. Finds code in RE
   Engine games.
 - `src/apps/ue4ss/`: installs UE4SS and dumps an Unreal Engine game's classes.
+- `src/apps/steam-input/`: Rust CLI that reads and switches Steam Input layouts live (no
+  Steam restart) through the Steam client's own JS API.
 - `nix build .#dist` builds the release zips; `nix build .#tdb-dump` builds the RE Engine
   dump plugin.
 

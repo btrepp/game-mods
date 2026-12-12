@@ -33,7 +33,10 @@ Rules:
 
 ## Toolchain
 
-`nix develop` (or direnv) gives zig, binutils, python+pefile, shellcheck.
+`nix develop` (or direnv) gives cargo/rustc/clippy, zig, binutils, python+pefile,
+shellcheck. Rust apps follow the house rules of ~/Code/game-toolkit (functional
+style, free functions, small files, parse-don't-validate, effects at the edges) and
+its lint wall, which is in the workspace Cargo.toml.
 Each mod and app has a `default.nix`; the root flake exposes them as packages:
 `nix build .#<mod>` (mod folder, deps pinned in vendor/), `.#tdb-dump`, `.#dist`
 (release zips, without vendor/). A new mod = a `default.nix` + one line in flake.nix.

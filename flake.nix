@@ -14,14 +14,19 @@
     in {
       # nix build .#pragmata-suppress-mouse-switch && ./result/install.sh
       packages.${system} = mods // {
+        steam-input = pkgs.callPackage ./src/apps/steam-input { };
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         dist = pkgs.callPackage ./dist { inherit mods; };
       };
 
-      # Tools for finding fixes: cross-compiling REFramework plugins (zig),
-      # disassembly (binutils, pefile), archives, script linting.
+      # Rust (apps), cross-compiling REFramework plugins (zig), disassembly
+      # (binutils, pefile), archives, script linting.
       devShells.${system}.default = pkgs.mkShell {
         packages = [
+          pkgs.cargo
+          pkgs.rustc
+          pkgs.clippy
+          pkgs.rustfmt
           pkgs.zig
           pkgs.binutils
           pkgs.unzip
