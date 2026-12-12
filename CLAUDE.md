@@ -11,14 +11,13 @@ src/mods/<game>-<what>/  → a mod, named for what it does
                            id, kind, tested build range), README.md (use),
                            FINDINGS.md (how the game works where the mod hooks
                            in), install.sh, mod files
-src/steam-input/<game>/  → our Steam Input layouts: versioned, never packaged
 src/apps/<app>/          → reverse-engineering helpers; never name a game
 dist/                    → how mods are distributed (release zips)
 docs/                    → repo-wide docs
 ```
 
 Cut by what the thing produces (like world's src/apps vs src/libs); flat inside
-each folder. One game can appear in both mods/ and steam-input/.
+each folder.
 
 Rules:
 - Nothing personal or device-specific: no hostnames, IPs, controller serials, or
@@ -29,8 +28,8 @@ Rules:
   install refuses untested builds without --force; "config" only warns), and
   `builds.min/max` (Steam buildids it was tested on). After verifying a new game
   build, widen `max` in the same commit as any fix.
-- No mod depends on our Steam Input layouts. An input mod must work with the
-  stock Gamepad template + Gyro → Mouse.
+- An input mod must work with a stock Steam Input template (e.g. Gamepad +
+  Gyro → Mouse): no custom layout required.
 
 ## Toolchain
 

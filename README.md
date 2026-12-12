@@ -22,8 +22,6 @@ nix build github:btrepp/game-mods#pragmata-suppress-mouse-switch && ./result/ins
 
 ## Also here
 
-- `src/steam-input/<game>/`: our Steam Input layouts, kept under version control. They're
-  not part of any mod or release, and no mod depends on them.
 - `src/apps/re-engine/`: REFramework plugin that dumps every method and field (with
   addresses), plus a disassembler that labels calls with those names. Finds code in RE
   Engine games.

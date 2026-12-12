@@ -11,10 +11,6 @@ flat inside each folder (no grouping by engine or platform):
   `mod.json`. It's self-contained: a user should only need that folder. `install.sh` finds the game in any
   Steam library, checks the build against `mod.json`, downloads pinned dependencies, and
   supports an undo.
-- `src/steam-input/*`: our Steam Input layouts per game, kept for history. Deliberately
-  separate from the mods: no mod depends on them, and an input mod must work with the stock
-  Gamepad template plus Gyro → Mouse. Layouts are personal taste, shared through Steam's
-  community layouts if anywhere.
 - `src/apps/*`: things you build or run to *make* a mod (type-dump plugin, disassembler,
   mod-loader probe). As in world, an app produces something runnable. Apps are shared
   across mods, so they never name a game.
