@@ -24,4 +24,18 @@ Build 24543093 (Steam, Dec 2026). Found with `tools/re-engine` (TDB dump + disas
 2. `GetDeviceList` sees mouse/keyboard, so commands come from every device (pad + mouse).
 3. Camera functions get their own per-frame choice: right stick moving → pad path;
    otherwise, if the mouse (gyro) moved → mouse path; otherwise → pad path.
+4. When the stick *and* the mouse moved, the main camera blends them the way games that support
+   both do, by adding: `updateInput`'s result (a `via.vec3` rotation) goes into
+   `updateCameraObjectRotation(this, &rot, dt)`. A pre-hook there calls it with
+   `rot + CameraMouseInputUpdater.update(FollowTarget, CurrentRequest[+0x3d])` and skips
+   the original. Gyro stays true gyro → mouse during a stick pan.
+
+## REFramework lessons
+
+- Post-hooks on `PlayerCameraController.updateInput` never fire in this build; do the work
+  in a pre-hook of the next call instead.
+- `updateInput` returns a struct, so the native call has a hidden return pointer first and
+  `this` is `args[3]`, not `args[2]`. Find `this` by type, not position.
+- The game's native gyro path (`CameraInputGyro`) is rate-based (threshold, delay,
+  `OptionRateMin/Max`), joystick-like, so it's deliberately not used for gyro → mouse.
 4. The GUI mouse pointer is never shown.

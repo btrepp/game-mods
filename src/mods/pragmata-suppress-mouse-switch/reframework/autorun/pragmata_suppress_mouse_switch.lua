@@ -12,6 +12,9 @@
 -- latest input. See FINDINGS.md.
 local function report(msg) log.info("[pragmata-input] " .. msg) end
 
+-- true: log camera counters every 5 s (stick / gyro / both / blended frames).
+local DEBUG = false
+
 local PAD = 0x9f6a16d6
 local KBM = 0x8ed272f5
 local FIELD = "HIDInputModeHash"
@@ -60,9 +63,9 @@ for _, m in ipairs(methods("app.hid.DeviceSystem", "GetDeviceList")) do
 end
 report("GetDeviceList returns all devices")
 
--- Camera readers pick their own mode each frame: the game's "last input" mode
--- stays PAD while a trigger is held (ADS), which would hide the gyro. Instead:
--- right stick moving -> PAD path, else mouse (gyro) moved -> mouse path, else PAD.
+-- Other camera readers (HUD, a special aim section) pick a mode per frame: the
+-- game's "last input" mode stays PAD while a trigger is held (ADS), which would
+-- hide the gyro. Right stick moving -> PAD, else mouse (gyro) moved -> mouse, else PAD.
 local STICK_THRESHOLD = 0.2
 
 local function call_static(type_name, method)
@@ -98,7 +101,6 @@ local function camera_value()
 end
 
 local camera_fns = {
-    { "app.PlayerCameraController", "updateInput" },
     { "app.HudManager", "getCameraInputValue" },
     { "app.PlayerSpaceElevatorBattleAim", "updateInput" },
     { "app.PlayerSpaceElevatorBattleAim", "updateLockOnAssist" },
@@ -110,6 +112,137 @@ for _, f in ipairs(camera_fns) do
     end
     report("camera picks stick/gyro in " .. f[1] .. "::" .. f[2])
 end
+
+-- During a stick pan the main camera takes the gamepad path and ignores the
+-- mouse. Then, if the mouse (gyro) also moved, add the game's own mouse
+-- updater's rotation on top. If that can't be done we're back to stick-only.
+local mouse_update = methods("app.PlayerCameraController.CameraMouseInputUpdater", "update")[1]
+local logged = 0
+
+local function log_some(msg)
+    if logged < 15 then
+        logged = logged + 1
+        report(msg)
+    end
+end
+
+local function mouse_moved()
+    local mouse = call_static("via.hid.Mouse", "get_MergedDevice")
+    local ok, d = pcall(function() return mouse:call("get_DeltaPosition") end)
+    return ok and d ~= nil and (d.x ~= 0 or d.y ~= 0)
+end
+
+local function mouse_rotation(cam)
+    local mu, target, req = cam:get_field("_CameraMouseInputUpdater"), cam:get_field("FollowTarget"), cam:get_field("CurrentRequest")
+    if not (mu and target and req and mouse_update) then
+        log_some(string.format("blend skipped: mu=%s target=%s req=%s fn=%s", tostring(mu), tostring(target), tostring(req), tostring(mouse_update)))
+        return nil
+    end
+    set_mode(KBM)
+    local r = mouse_update:call(mu, target, req:read_byte(0x3d) ~= 0)
+    set_mode(PAD)
+    return r
+end
+
+-- `rot` is the camera's input rotation (via.vec3); returns rot + mouse rotation,
+-- or nil when there's nothing to add.
+local vec3_td = sdk.find_type_definition("via.vec3")
+
+local function blended(cam, rot)
+    local add = mouse_rotation(cam)
+    if add == nil then
+        log_some("blend: mouse updater returned nothing")
+        return nil
+    end
+    if add.x == 0 and add.y == 0 and add.z == 0 then return nil end
+    local out = ValueType.new(vec3_td)
+    out.x, out.y, out.z = rot.x + add.x, rot.y + add.y, rot.z + add.z
+    log_some(string.format("blend: stick (%.4f %.4f) + gyro (%.4f %.4f)", rot.x, rot.y, add.x, add.y))
+    return out
+end
+
+-- One hook for the main camera: pick its path (stick wins), and when the stick
+-- won but the gyro also moved, add the mouse rotation. Checked before the
+-- camera runs; counters are logged every 5 s so a silent failure is visible.
+local stats = { calls = 0, stick = 0, moved = 0, both = 0, blended = 0 }
+local function stick_moving()
+    local pad = call_static("via.hid.GamePad", "get_MergedDevice")
+    local ok, axis = pcall(function() return pad:call("get_AxisR") end)
+    return ok and axis ~= nil and (math.abs(axis.x) > STICK_THRESHOLD or math.abs(axis.y) > STICK_THRESHOLD)
+end
+
+local pending = nil  -- set by updateInput's pre-hook when stick and gyro both moved
+
+-- The hook argument that is an instance of `type_name`. Methods returning a
+-- struct (updateInput returns a via.vec3) take a hidden return pointer first,
+-- which shifts `this` along, so look by type rather than position.
+local function arg_of_type(args, type_name)
+    for i = 1, 4 do
+        local ok, obj = pcall(sdk.to_managed_object, args[i])
+        if ok and obj ~= nil then
+            local td = obj:get_type_definition()
+            if td and td:get_full_name() == type_name then return obj, i end
+        end
+    end
+    return nil
+end
+
+for _, m in ipairs(methods("app.PlayerCameraController", "updateInput")) do
+    sdk.hook(m, function(args)
+        local stick, moved = stick_moving(), mouse_moved()
+        stats.calls = stats.calls + 1
+        if stick then stats.stick = stats.stick + 1 end
+        if moved then stats.moved = stats.moved + 1 end
+        if stick and moved then stats.both = stats.both + 1 end
+        set_mode((stick or not moved) and PAD or KBM)
+        pending = nil
+        if stick and moved then
+            local cam, at = arg_of_type(args, "app.PlayerCameraController")
+            if cam == nil then log_some("blend skipped: no PlayerCameraController among updateInput's args") end
+
+            pending = cam
+        end
+    end, nil)
+end
+
+-- updateInput's result goes straight into updateCameraObjectRotation(this, &rot, dt).
+-- Post-hooks on updateInput never run, so blend here: call it ourselves with
+-- rot + gyro rotation and skip the original.
+local rotate = methods("app.PlayerCameraController", "updateCameraObjectRotation")[1]
+local inside = false
+if rotate then
+    sdk.hook(rotate, function(args)
+        local cam = pending
+        pending = nil
+        set_mode(PAD)
+        if inside or cam == nil then return end
+        local this, at = arg_of_type(args, "app.PlayerCameraController")
+        if this == nil or at == nil then log_some("blend skipped: no this in rotate's args") return end
+        local ok, err = pcall(function()
+            local rot = sdk.to_valuetype(args[at + 1], "via.vec3")
+            local out = blended(cam, rot)
+            if out == nil then return false end
+            inside = true
+            rotate:call(this, out, sdk.to_float(args[at + 2]))
+            inside = false
+            stats.blended = stats.blended + 1
+            return true
+        end)
+        inside = false
+        if not ok then log_some("blend error: " .. tostring(err)) return end
+        if err == true then return sdk.PreHookResult.SKIP_ORIGINAL end
+    end, nil)
+end
+
+local last_stats = os.clock()
+re.on_frame(function()
+    if DEBUG and os.clock() - last_stats > 5 and stats.calls > 0 then
+        last_stats = os.clock()
+        report(string.format("camera stats: calls=%d stick=%d gyro=%d both=%d blended=%d",
+            stats.calls, stats.stick, stats.moved, stats.both, stats.blended))
+    end
+end)
+report("main camera: stick pan + gyro blend (falls back to stick-only)")
 
 -- No GUI mouse pointer from gyro movement.
 for _, m in ipairs(methods("app.GuiMousePointer", "setVisiblePointer")) do
