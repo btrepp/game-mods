@@ -13,7 +13,8 @@ src/mods/<game>-<what>/  → a mod, named for what it does
                            in), install.sh, mod files
 src/apps/<app>/          → reverse-engineering helpers; never name a game
 dist/                    → how mods are distributed (release zips)
-docs/                    → repo-wide docs
+docs/                    → repo-wide docs (steam-input-layouts.md: the layout
+                           format; tag every fact verified/seen/exists/unverified)
 ```
 
 Cut by what the thing produces (like world's src/apps vs src/libs); flat inside

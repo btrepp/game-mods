@@ -35,6 +35,8 @@ scp my-layout.vdf deck@host:"$(steam-input path 3357650 $C)"
 steam-input reload 3357650 $C
 ```
 
+To write a layout, see [the layout reference](../../../docs/steam-input-layouts.md).
+
 Steam only takes layouts from its own files. `select` with any other `autosave://` path is
 silently ignored, so you write the game's autosave file and reload it. Back up that file first.
 
