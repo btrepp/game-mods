@@ -162,6 +162,54 @@ ones that matter:
 "keyboard/mouse" mode on any mouse input. Gyro → mouse then flickers prompts or drops input.
 That's a game problem; see `src/mods/` for per-game fixes (MechWarrior 5: Clans, PRAGMATA).
 
+## Game actions (native Steam Input API)
+
+Games that use the Steam Input API ship an **action manifest**, and layouts bind game
+actions instead of buttons. Steam's layout editor and overlay then show the game's action
+names ("Proceed / End Turn") instead of A/B/X/Y, per action set (context). Slay the Spire 2
+is the worked example here [seen, build 26655341].
+
+- **Where the manifest lives:** `<game>/controller_config/game_actions_<appid>.vdf`. The
+  game's code never calls `SetInputActionManifestFilePath`, so **Steam itself loads this
+  file**. The game only calls `GetActionSetHandle`, `GetDigitalActionHandle`,
+  `GetAnalogActionHandle`, `ActivateActionSet`, and `GetGlyphSVGForActionOrigin` for icons.
+  [seen]
+- **Format** [seen]:
+
+```
+"In Game Actions"
+{
+    "actions"
+    {
+        "Controls"                          action set (one or more; switched with ActivateActionSet)
+        {
+            "title"   "#Set_Title"
+            "Button"                        digital actions: name -> localization token
+            {
+                "Confirm"   "#Action_Confirm"
+                "Cancel"    "#Action_Cancel"
+                …
+            }
+            "StickPadGyro"                  analog actions
+            {
+                "Joystick" { "title" "#Action_Joystick"  "input_mode" "joystick_move" }
+            }
+        }
+    }
+    "localization" { "english" { "Set_Title" "All Controls"  "Action_Confirm" "Proceed / End Turn" … } … }
+}
+```
+
+- **Analog actions:** `input_mode` picks how the analog action reads. `joystick_move` is the
+  stick-like one; a mouse-like mode (`absolute_mouse`) delivers mouse-style deltas, which is
+  the native way to take gyro aim with no mouse emulation [unverified for a game we've
+  modded].
+- **Bindings in a layout:** `"binding" "game_action <set> <action>, …"` [exists].
+- **For mods:** a mod could ship this file for a game that doesn't have one, plus code that
+  reads the actions. Whether Steam honours a manifest for a game that never shipped one is
+  the open question; the test is to drop one into that game's `controller_config/` and see
+  whether the layout editor shows its actions. [unverified]
+
 ## Recipes
 
 **Gamepad + gyro mouse (always on)** [verified, PRAGMATA]: start from
