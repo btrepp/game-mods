@@ -205,10 +205,12 @@ is the worked example here [seen, build 26655341].
   the native way to take gyro aim with no mouse emulation [unverified for a game we've
   modded].
 - **Bindings in a layout:** `"binding" "game_action <set> <action>, …"` [exists].
-- **For mods:** a mod could ship this file for a game that doesn't have one, plus code that
-  reads the actions. Whether Steam honours a manifest for a game that never shipped one is
-  the open question; the test is to drop one into that game's `controller_config/` and see
-  whether the layout editor shows its actions. [unverified]
+- **For mods: a manifest file alone isn't enough** [verified, PRAGMATA, Dec 2026]. A
+  `game_actions_<appid>.vdf` dropped into a non-API game's `controller_config/` changed
+  nothing, neither on reload nor with the game running: Steam kept reporting
+  `bUsesSIAPI: false`. The game has to use the API itself. The next thing to test is a native
+  mod that calls `SteamInput()->Init()` (and perhaps `SetInputActionManifestFilePath`) from
+  inside the game, then reads actions every frame. [unverified]
 
 ## Recipes
 
