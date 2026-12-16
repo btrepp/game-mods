@@ -208,10 +208,12 @@ is the worked example here [seen, build 26655341].
 - **For mods: a manifest file alone isn't enough** [verified, PRAGMATA, Dec 2026]. A
   `game_actions_<appid>.vdf` dropped into a non-API game's `controller_config/` changed
   nothing, neither on reload nor with the game running: Steam kept reporting
-  `bUsesSIAPI: false`. A native mod doesn't get there either [verified]: from inside the game
-  `SteamInput()->Init()` succeeds, but `SetInputActionManifestFilePath` returns false
-  whatever the path (Windows or Linux) and order. Steam only uses manifests for apps Valve has
-  configured as Steam Input API games. See `src/apps/siapi-spike/`. For named actions in
+  `bUsesSIAPI: false`. A native mod didn't get there either, for PRAGMATA under Proton [verified]:
+  from inside the game `SteamInput()->Init()` succeeds (the API itself works), but
+  `SetInputActionManifestFilePath` returns false whatever the path (Windows or Linux) and
+  order. Likely cause: Steam only uses manifests for apps configured for action mode in
+  Steamworks. Not ruled out: Proton's Steam API bridge mishandling that call. A test on real
+  Windows or in a native Linux game would tell. See `src/apps/siapi-spike/`. For named actions in
   the overlay without the API, use binding labels (`"xinput_button A, Jump, "`).
 
 ## Recipes
