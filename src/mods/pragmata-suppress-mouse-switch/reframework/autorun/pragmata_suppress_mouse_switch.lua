@@ -15,6 +15,7 @@ local function report(msg) log.info("[pragmata-input] " .. msg) end
 -- true: log camera counters every 5 s (stick / gyro / both / blended frames).
 local DEBUG = false
 
+local TRUE, FALSE = sdk.to_ptr(1), sdk.to_ptr(0)
 local PAD = 0x9f6a16d6
 local KBM = 0x8ed272f5
 local FIELD = "HIDInputModeHash"
@@ -243,6 +244,37 @@ re.on_frame(function()
     end
 end)
 report("main camera: stick pan + gyro blend (falls back to stick-only)")
+
+-- Mouse and keyboard never count as "any key down". That check decides the
+-- game's real input mode, so gyro jitter (including the controller vibrating
+-- during a hold-to-confirm) briefly flipped it to mouse/keyboard, which raised a
+-- UI refresh and could cancel the hold. Nothing needs that mode any more: the
+-- camera picks stick vs gyro itself, and mouse movement still reaches it.
+local is_kbm = {}
+local announced_block = false
+for _, m in ipairs(methods("app.hid.Device", "AnyKeyDown")) do
+    sdk.hook(m, function(args)
+        -- Returns a bool (no hidden return pointer), so `this` is args[2]; the
+        -- device may be a subclass of app.hid.Device, so don't match by type name.
+        local ok, dev = pcall(sdk.to_managed_object, args[2])
+        if not ok then dev = nil end
+        local kbm = false
+        if dev then
+            local okm, mouse = pcall(function() return dev:call("get_IsMouseDevice") end)
+            local okk, keys = pcall(function() return dev:call("get_IsKeyboardDevice") end)
+            kbm = (okm and mouse == true) or (okk and keys == true)
+        end
+        if kbm and not announced_block then
+            announced_block = true
+            report("first mouse/keyboard input ignored for the mode switch")
+        end
+        table.insert(is_kbm, kbm)
+    end, function(retval)
+        if table.remove(is_kbm) then return FALSE end
+        return retval
+    end)
+end
+report("mouse/keyboard never count as input for the mode switch")
 
 -- No GUI mouse pointer from gyro movement.
 for _, m in ipairs(methods("app.GuiMousePointer", "setVisiblePointer")) do
