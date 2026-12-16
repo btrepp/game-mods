@@ -16,7 +16,6 @@ typedef void (*RunFrameFn)(void*, bool);
 typedef uint64_t (*GetActionSetFn)(void*, const char*);
 typedef int (*GetConnectedFn)(void*, uint64_t*);
 typedef void (*ActivateFn)(void*, uint64_t, uint64_t);
-typedef char* (*WineUnixNameFn)(const WCHAR*);
 
 static FILE* logf;
 static void* si;
@@ -61,20 +60,19 @@ static void setup(void) {
     if (!si) { say("frame %u: SteamInput_v006() = NULL (Steam API not initialised yet?)", frames); return; }
     char path[MAX_PATH] = {0};
     manifest_path(path, MAX_PATH);
-    WineUnixNameFn to_unix = (WineUnixNameFn)GetProcAddress(GetModuleHandleA("kernel32.dll"), "wine_get_unix_file_name");
-    const char* use = path;
-    if (to_unix) {
-        WCHAR wpath[MAX_PATH] = {0};
-        MultiByteToWideChar(CP_ACP, 0, path, -1, wpath, MAX_PATH);
-        char* unix_path = to_unix(wpath);
-        if (unix_path) use = unix_path;
-    }
-    // Order test: manifest before Init, then Init, then manifest again.
-    bool before = set_manifest(si, use);
+    // Steam resolves the manifest path relative to the game's install folder
+    // (its log: "specified path : game\citadel\cfg\... - os path : <install>/game/...").
     bool ok_init = init(si, false);
-    bool after = set_manifest(si, use);
-    say("frame %u: ISteamInput=%p manifest-before-Init=%d Init=%d manifest-after-Init=%d (%s)",
-        frames, si, before, ok_init, after, use);
+    const char* tries[] = {
+        "controller_config\\game_actions_3357650.vdf",
+        "controller_config/game_actions_3357650.vdf",
+        path,
+    };
+    bool ok = false;
+    for (int i = 0; i < 3 && !ok; i++) {
+        ok = set_manifest(si, tries[i]);
+        say("frame %u: Init=%d SetInputActionManifestFilePath(%s)=%d", frames, ok_init, tries[i], ok);
+    }
     state = 1;
 }
 

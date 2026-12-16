@@ -1,0 +1,86 @@
+"controller_mappings"
+{
+	"version"		"3"
+	"revision"		"1"
+	"major_revision"		"0"
+	"minor_revision"		"1"
+	"title"		"game-mods test"
+	"description"		"Fire on right trigger, Jump on A, gyro camera"
+	"controller_type"		"controller_neptune"
+	"actions"
+	{
+		"Gameplay"
+		{
+			"title"		"#Set_Gameplay"
+			"legacy_set"		"0"
+			"Button"
+			{
+				"Fire"		"#Action_Fire"
+				"Jump"		"#Action_Jump"
+			}
+			"StickPadGyro"
+			{
+				"Camera"
+				{
+					"title"		"#Action_Camera"
+					"input_mode"		"absolute_mouse"
+				}
+			}
+		}
+	}
+	"localization"
+	{
+		"english"
+		{
+			"Set_Gameplay"		"Gameplay (game-mods test)"
+			"Action_Fire"		"Fire"
+			"Action_Jump"		"Jump"
+			"Action_Camera"		"Camera"
+		}
+	}
+	"group"
+	{
+		"id"		"0"
+		"mode"		"four_buttons"
+		"inputs"
+		{
+			"button_a" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Gameplay Jump, , " } } } }
+		}
+	}
+	"group"
+	{
+		"id"		"1"
+		"mode"		"trigger"
+		"inputs"
+		{
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Gameplay Fire, , " } } } }
+		}
+	}
+	"group"
+	{
+		"id"		"2"
+		"mode"		"gyro_to_mouse"
+		"inputs"
+		{
+		}
+		"settings"
+		{
+			"virtual_mode"		"1"
+		}
+		"gameactions"
+		{
+			"Gameplay"		"Camera"
+		}
+	}
+	"preset"
+	{
+		"id"		"0"
+		"name"		"Gameplay"
+		"group_source_bindings"
+		{
+			"0"		"button_diamond active"
+			"1"		"right_trigger active"
+			"2"		"gyro active"
+		}
+	}
+}

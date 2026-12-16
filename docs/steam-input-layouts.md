@@ -17,7 +17,9 @@ Facts are tagged with how we know them:
 
 - **The autosave file** [verified]: a game's working copy for one controller is
   `<Steam>/steamapps/common/Steam Controller Configs/<accountid>/config/<appid>/<controller-serial>.vdf`,
-  and its URL is `autosave://<that path>`.
+  and its URL is `autosave://<that path>`. Other URLs Steam uses: `usercloud://<appid>/<serial>`
+  (a synced personal layout) and `game://<file>.vdf` (an official layout from the game's own
+  manifest). [seen]
 - **Live apply** [verified]: write that file, then `steam-input reload APPID`. Re-selecting
   the same URL makes Steam re-read it. No restart is needed.
 - **Only Steam's own files** [verified]: Steam ignores `autosave://` URLs for files it didn't
@@ -139,8 +141,8 @@ empty, giving `"xinput_button A, , "`. [seen]
   `"action_layers" { "Preset_1000002" { "title" "Hacking D-Pad" "legacy_set" "1" "set_layer" "1" "parent_set_name" "Default" } }`,
   plus a matching `"preset"` with that name listing only the sources it overrides. A button
   holds it with `controller_action hold_layer <preset id> 0 0`.
-- **Mode shift** [unverified]: entries like `"<id>" "<source> active modeshift"`, triggered by
-  a `mode_shift` binding.
+- **Mode shift** [seen, Deadlock]: entries like `"<id>" "<source> active modeshift"`, triggered
+  by a `mode_shift` binding.
 
 ## Gyro
 
@@ -205,16 +207,21 @@ is the worked example here [seen, build 26655341].
   the native way to take gyro aim with no mouse emulation [unverified for a game we've
   modded].
 - **Bindings in a layout:** `"binding" "game_action <set> <action>, …"` [exists].
-- **For mods: a manifest file alone isn't enough** [verified, PRAGMATA, Dec 2026]. A
-  `game_actions_<appid>.vdf` dropped into a non-API game's `controller_config/` changed
-  nothing, neither on reload nor with the game running: Steam kept reporting
-  `bUsesSIAPI: false`. A native mod didn't get there either, for PRAGMATA under Proton [verified]:
-  from inside the game `SteamInput()->Init()` succeeds (the API itself works), but
-  `SetInputActionManifestFilePath` returns false whatever the path (Windows or Linux) and
-  order. Likely cause: Steam only uses manifests for apps configured for action mode in
-  Steamworks. Not ruled out: Proton's Steam API bridge mishandling that call. A test on real
-  Windows or in a native Linux game would tell. See `src/apps/siapi-spike/`. For named actions in
-  the overlay without the API, use binding labels (`"xinput_button A, Jump, "`).
+- **For mods: yes, a mod can do this** [verified, PRAGMATA under Proton, Dec 2026]. Steam
+  listed our layout as an official Steam Input API configuration (`game://<file>.vdf`,
+  `bOfficial`, `bUsesSIAPI`). It needs code inside the game (`SteamInput()->Init()` +
+  `SetInputActionManifestFilePath`; the absolute Windows path works under Proton) **and** a
+  complete manifest: `major_revision`/`minor_revision`, a `configurations` block with a
+  default layout per controller type, and `"legacy_set" "0"` on action sets. The minimal
+  manifest above (Slay the Spire 2's shape) is refused when passed through the API. A
+  manifest file with no code calling the API does nothing. Worked example:
+  `src/apps/siapi-spike/`.
+- **Binding analog actions in a layout:** a group gets `"gameactions" { "<Set>" "<Action>" }`,
+  e.g. Deadlock binds its gyro group (mode `gyro_to_camera_angles`) to
+  `GameControls GyroCamera`. Analog `input_mode`s seen: `joystick_move`, `absolute_mouse`,
+  `joystick_to_camera_angles`, `flickstick_to_camera_angles`, `gyro_to_camera_angles`. [seen]
+- **Mode shift**, seen in Deadlock: `"182" "button_diamond inactive modeshift"` in a preset's
+  `group_source_bindings`. [seen]
 
 ## Recipes
 

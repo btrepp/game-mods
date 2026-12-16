@@ -1,26 +1,41 @@
-# siapi-spike (negative result, kept for reference)
+# siapi-spike: native Steam Input for a game that doesn't ship it
 
-Question: can a mod make a game that doesn't use the Steam Input API into one, so that Steam
-shows the game's own action names and action sets? Answer, as of Dec 2026 (SteamOS, Proton,
-PRAGMATA build 24543093): **not here.** The Steam Input API works (`Init` succeeds), but Steam
-refuses the action manifest, and without one there is no action mode.
+Question: can a mod make a game into a **native Steam Input API** game, so that Steam shows the
+game's own action names, action sets and official layouts (like Slay the Spire 2 or Deadlock)?
 
-What was tried:
-1. **A manifest file only:** `game_actions_<appid>.vdf` in the game's `controller_config/`
-   (where Slay the Spire 2 ships its own). No effect on reload or with the game running;
-   Steam kept reporting `bUsesSIAPI: false`.
-2. **This REFramework plugin, `siapi_spike.c`:** inside the game it calls `SteamInput()->Init()`,
-   which **succeeds**. But `SetInputActionManifestFilePath` returns **false**, whether given the
-   Windows path or the Linux path (via `wine_get_unix_file_name`), and whether called before or
-   after `Init`. With no manifest there's no action set, and `GetConnectedControllers` returns 0.
+**Answer: yes** [verified Dec 2026, SteamOS + Proton, PRAGMATA build 24543093]. With this
+REFramework plugin running inside PRAGMATA, Steam listed our layout as
+`"game-mods test"  game://pragmata_gamepad.vdf  official: true  siapi: true`, exactly like
+Slay the Spire 2's "Official Configuration".
 
-Likely cause: Steam only uses action manifests for apps configured for action mode in
-Steamworks. Slay the Spire 2 never calls `SetInputActionManifestFilePath`; Steam loads its
-manifest itself. **Not ruled out:** PRAGMATA runs under Proton, whose Steam API bridge
-(lsteamclient) could be what rejects the call. Slay the Spire 2 is native Linux, so it never goes
-through that bridge. Re-test in a game on real Windows, or a native Linux game with a mod loader,
-before calling it impossible. What stays possible: layout labels (`"xinput_button A, Jump, "`)
-for named bindings in the overlay, and in-game fixes like `src/mods/pragmata-suppress-mouse-switch`.
+## What it takes
 
-Build (for the record): `zig cc -target x86_64-windows-gnu -O2 -shared -o siapi_spike.dll siapi_spike.c`
-with `../re-engine/API.h` next to it.
+1. **From inside the game** (`siapi_spike.c`): `SteamInput()->Init(false)`, then
+   `SetInputActionManifestFilePath(<absolute Windows path>)`. Under Proton the Windows path
+   (`S:\...\controller_config\game_actions_<appid>.vdf`) works. It returns **true** once the
+   manifest is complete; after that `GetActionSetHandle("Gameplay")` is non-zero and
+   `GetConnectedControllers` reports the controller. Call `RunFrame` + `ActivateActionSet`
+   every frame.
+2. **A complete manifest** (`game_actions_3357650.vdf`). The minimal "actions + localization"
+   file, Slay the Spire 2's format, was **refused**. What made it work, copied from Deadlock's
+   `steam_input_manifest.vdf`:
+   - `major_revision` / `minor_revision`;
+   - `configurations`: per controller type (`controller_triton`, `controller_neptune`,
+     `controller_xboxone`…) a default layout `path`, relative to the manifest's folder;
+   - `"legacy_set" "0"` on each action set.
+3. **A default layout** (`pragmata_gamepad.vdf`): a normal `controller_mappings` file that
+   repeats the `actions` block, binds buttons with `game_action <Set> <Action>`, and binds
+   analog actions by giving a group `"gameactions" { "<Set>" "<Action>" }` (e.g. a
+   `gyro_to_mouse` group for a mouse-like `Camera` action).
+
+A manifest file alone (no code calling the API) does nothing: Steam only loads manifests
+automatically for games configured that way by their developer.
+
+## Not done yet
+
+The spike registers actions but doesn't feed them into the game, so selecting the layout would
+leave controls dead. A real mod reads `GetDigitalActionData` / `GetAnalogActionData` each frame
+and drives the game's input (for PRAGMATA: `PlayerCommandUpdater` commands and the camera).
+
+Build: `zig cc -target x86_64-windows-gnu -O2 -shared -o siapi_spike.dll siapi_spike.c`.
+Deploy: the DLL into `<game>/reframework/plugins/`, the two VDFs into `<game>/controller_config/`.

@@ -1,10 +1,19 @@
 "In Game Actions"
 {
+	"major_revision"		"0"
+	"minor_revision"		"1"
+	"configurations"
+	{
+		"controller_triton"	{ "0" { "path" "pragmata_gamepad.vdf" } }
+		"controller_neptune"	{ "0" { "path" "pragmata_gamepad.vdf" } }
+		"controller_xboxone"	{ "0" { "path" "pragmata_gamepad.vdf" } }
+	}
 	"actions"
 	{
 		"Gameplay"
 		{
 			"title"		"#Set_Gameplay"
+			"legacy_set"		"0"
 			"Button"
 			{
 				"Fire"		"#Action_Fire"
