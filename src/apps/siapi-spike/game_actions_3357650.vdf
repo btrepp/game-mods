@@ -1,0 +1,33 @@
+"In Game Actions"
+{
+	"actions"
+	{
+		"Gameplay"
+		{
+			"title"		"#Set_Gameplay"
+			"Button"
+			{
+				"Fire"		"#Action_Fire"
+				"Jump"		"#Action_Jump"
+			}
+			"StickPadGyro"
+			{
+				"Camera"
+				{
+					"title"		"#Action_Camera"
+					"input_mode"		"absolute_mouse"
+				}
+			}
+		}
+	}
+	"localization"
+	{
+		"english"
+		{
+			"Set_Gameplay"		"Gameplay (game-mods test)"
+			"Action_Fire"		"Fire"
+			"Action_Jump"		"Jump"
+			"Action_Camera"		"Camera"
+		}
+	}
+}

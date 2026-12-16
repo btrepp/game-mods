@@ -208,9 +208,11 @@ is the worked example here [seen, build 26655341].
 - **For mods: a manifest file alone isn't enough** [verified, PRAGMATA, Dec 2026]. A
   `game_actions_<appid>.vdf` dropped into a non-API game's `controller_config/` changed
   nothing, neither on reload nor with the game running: Steam kept reporting
-  `bUsesSIAPI: false`. The game has to use the API itself. The next thing to test is a native
-  mod that calls `SteamInput()->Init()` (and perhaps `SetInputActionManifestFilePath`) from
-  inside the game, then reads actions every frame. [unverified]
+  `bUsesSIAPI: false`. A native mod doesn't get there either [verified]: from inside the game
+  `SteamInput()->Init()` succeeds, but `SetInputActionManifestFilePath` returns false
+  whatever the path (Windows or Linux) and order. Steam only uses manifests for apps Valve has
+  configured as Steam Input API games. See `src/apps/siapi-spike/`. For named actions in
+  the overlay without the API, use binding labels (`"xinput_button A, Jump, "`).
 
 ## Recipes
 
