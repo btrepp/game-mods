@@ -1,0 +1,73 @@
+"In Game Actions"
+{
+	"major_revision"		"0"
+	"minor_revision"		"1"
+	"configurations"
+	{
+		"controller_triton"	{ "0" { "path" "pragmata_gamepad.vdf" } }
+		"controller_neptune"	{ "0" { "path" "pragmata_gamepad.vdf" } }
+		"controller_ps5"	{ "0" { "path" "pragmata_gamepad.vdf" } }
+		"controller_xboxone"	{ "0" { "path" "pragmata_gamepad.vdf" } }
+		"controller_xbox360"	{ "0" { "path" "pragmata_gamepad.vdf" } }
+	}
+	"actions"
+	{
+		"Gameplay"
+		{
+			"title"		"#Set_Gameplay"
+			"legacy_set"		"0"
+			"StickPadGyro"
+			{
+				"Move"		{ "title" "#Action_Move"	"input_mode" "joystick_move" }
+				"Camera"	{ "title" "#Action_Camera"	"input_mode" "joystick_move" }
+			}
+			"AnalogTrigger"
+			{
+				"Aim"		"#Action_Aim"
+				"Fire"		"#Action_Fire"
+			}
+			"Button"
+			{
+				"Jump"		"#Action_Jump"
+				"Item"		"#Action_Item"
+				"Reload"	"#Action_Reload"
+				"Interact"	"#Action_Interact"
+				"Partner"	"#Action_Partner"
+				"Dodge"		"#Action_Dodge"
+				"Sprint"	"#Action_Sprint"
+				"AutoHack"	"#Action_AutoHack"
+				"MainGadget"	"#Action_MainGadget"
+				"SubGadget1"	"#Action_SubGadget1"
+				"SubGadget2"	"#Action_SubGadget2"
+				"SubGadget3"	"#Action_SubGadget3"
+				"Pause"		"#Action_Pause"
+				"View"		"#Action_View"
+			}
+		}
+	}
+	"localization"
+	{
+		"english"
+		{
+			"Set_Gameplay"		"Gameplay"
+			"Action_Move"		"Move"
+			"Action_Camera"		"Camera"
+			"Action_Aim"		"Aim / Hack mode"
+			"Action_Fire"		"Fire / Finish blow"
+			"Action_Jump"		"Jump / Glide / Hack down / Confirm"
+			"Action_Item"		"Item / Hack right / Back"
+			"Action_Reload"		"Reload / Scan / Hack left"
+			"Action_Interact"	"Interact / Hack up / Skip"
+			"Action_Partner"	"Partner interact / Previous tab"
+			"Action_Dodge"		"Dodge / Next tab"
+			"Action_Sprint"		"Sprint / Lock on"
+			"Action_AutoHack"	"Auto-hack / Reset camera"
+			"Action_MainGadget"	"Main gadget"
+			"Action_SubGadget1"	"Sub gadget 1"
+			"Action_SubGadget2"	"Sub gadget 2"
+			"Action_SubGadget3"	"Sub gadget 3"
+			"Action_Pause"		"Pause"
+			"Action_View"		"Reset hack / HUD"
+		}
+	}
+}

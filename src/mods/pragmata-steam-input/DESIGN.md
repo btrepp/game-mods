@@ -1,0 +1,56 @@
+# pragmata-steam-input (design, in progress)
+
+Make PRAGMATA a **native Steam Input API** game: Steam's layout editor and overlay show its
+actions ("Jump / Glide / Hack down") instead of A/B/X/Y, layouts bind actions, and later action
+sets follow the game's context (gameplay, aiming/hacking, menus). The mechanism is proven: see
+`src/apps/siapi-spike/`.
+
+## How it works (v1: one action set)
+
+1. **Register:** a REFramework C plugin calls `SteamInput()->Init(false)` and
+   `SetInputActionManifestFilePath(<game>\controller_config\game_actions_3357650.vdf)`, then
+   `RunFrame` + `ActivateActionSet("Gameplay")` every frame.
+2. **Read:** each frame, digital actions (`GetDigitalActionData`) and analog actions (`Move`,
+   `Camera`, `Aim`, `Fire`).
+3. **Feed the game as a virtual pad.** Once a game uses the API, Steam stops emulating a pad
+   for it, so every input must come from the mod. The plugin writes the actions into the
+   engine's merged pad device (`via.hid.GamePad.get_MergedDevice()` →
+   `via.hid.GamePadDevice`: `set_Button(mask)`, `set_AxisL/R`, `set_AnalogL/R`, and
+   probably `set_HijackMode(true)` so the hardware poll doesn't overwrite it). Each action
+   presses the game's **own default pad button** for its commands, so gameplay, hacking,
+   menus, prompts and the game's key config keep working unchanged.
+4. **Gyro (v1):** the default layout keeps gyro → **mouse**, which
+   `pragmata-suppress-mouse-switch` already blends into the camera. Later: a native analog
+   `Camera` action fed straight into the camera.
+
+## Default pad mapping (read from the game's `KeyAssign` data, build 24543093)
+
+| action | pad (bit) | player commands | system (menu) commands |
+|---|---|---|---|
+| Jump | A `RDown` 32 | Jump, Glide, PuzzleDown | Decide |
+| Item | B `RRight` 128 | Item, PuzzleRight | Cancel |
+| Reload | X `RLeft` 64 | Reload, Scan, PuzzleLeft | GirlTalk, RLeft |
+| Interact | Y `RUp` 16 | Interact, PuzzleUp | EventSkip, ResetAll, RUP |
+| Partner | LB `LTrigTop` 256 | PartnerInteract, FillamentRemove | PrevTab, ModelMove |
+| Dodge | RB `RTrigTop` 1024 | Dodge | NextTab |
+| Aim (analog) | LT `LTrigBottom` 512 | Weapon, FocusCamera, PuzzleMode | ZoomOut, LTrigger |
+| Fire (analog) | RT `RTrigBottom` 2048 | Trigger, FinishBlow, DirectlyWeapon | ZoomIn, RTrigger |
+| Sprint | L3 `LStickPush` 4096 | Sprint, LockOn | |
+| AutoHack | R3 `RStickPush` 8192 | AutoHack, CameraReset (L3+R3 = SpecialMove) | |
+| MainGadget | D↑ `LUp` 1 | MainGadget | Up |
+| SubGadget1/2/3 | D→/D↓/D← `LRight` 8 / `LDown` 2 / `LLeft` 4 | SubGadget1/2/3 | Right/Down/Left |
+| Pause | Menu `CRight` 32768 | | Pause, HudDisplayOff |
+| View | View `CLeft` 16384 | PuzzleSnakeProgressReset | |
+| Move / Camera | left / right stick | Move / WatchHorizontal+Vertical | Emu*, Scroll* |
+
+## Steps
+
+1. Done: the manifest (`controller_config/game_actions_3357650.vdf`).
+2. **Injection test:** from the plugin, hijack the merged pad and press a button; confirm the
+   game sees it (title-screen menu navigation is enough). This decides whether `set_HijackMode`
+   + setters are the right door.
+3. Default layout `pragmata_gamepad.vdf` for Steam Controller / Deck / DualSense / Xbox: each
+   action on its default button, gyro → mouse.
+4. The plugin: register + read + inject every frame; log missing actions.
+5. Playtest, then action sets: `Aim` layer (gyro on, face buttons named as hack directions) and
+   `Menu`.
