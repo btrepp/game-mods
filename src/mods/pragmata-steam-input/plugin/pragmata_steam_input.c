@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
-#include "../../../apps/re-engine/API.h"
+#include "vpad.h"
 
 // --- Steam Input flat API (steam_api64.dll) ---------------------------------
 typedef uint64_t Handle;
@@ -45,8 +45,6 @@ static Action actions[] = {
     { "Aim", TRIGGER_L, 512, 0 },     { "Fire", TRIGGER_R, 2048, 0 },
 };
 #define ACTION_COUNT (sizeof(actions) / sizeof(actions[0]))
-
-typedef struct { uint32_t buttons; float lx, ly, rx, ry, lt, rt; } PadState;
 
 static FILE* logf;
 static Handle gameplay;
@@ -134,16 +132,16 @@ static PadState read_pad(Handle pad) {
     return p;
 }
 
-// TODO(inject): drive the game's pad device with `p` (see DESIGN.md step 2:
-// a via.hid.DummyXB linked through DeviceSystem.requestLinkDevice). For now,
-// log changes so a playtest shows the actions arriving.
+// Hand the state to the virtual pad; log button changes so a playtest shows the
+// actions arriving.
 static void inject(const PadState* p) {
     static PadState last;
-    if (memcmp(p, &last, sizeof(last)) != 0 && (p->buttons != last.buttons || frames % 30 == 0)) {
+    if (p->buttons != last.buttons) {
         say("frame %u: buttons=%u L(%.2f,%.2f) R(%.2f,%.2f) LT=%.2f RT=%.2f",
             frames, p->buttons, p->lx, p->ly, p->rx, p->ry, p->lt, p->rt);
     }
     last = *p;
+    vpad_set(p);
 }
 
 static void tick(void) {
@@ -166,5 +164,12 @@ __declspec(dllexport) bool reframework_plugin_initialize(const REFrameworkPlugin
     logf = fopen("pragmata_steam_input.log", "w");
     if (!logf) return false;
     say("pragmata-steam-input loaded");
+    if (!vpad_init(param, say)) return false;
+    // Go/no-go test: with this file in the game folder, only the virtual pad's
+    // test pattern runs, and the game stays out of native Steam Input mode.
+    if (GetFileAttributesA("pragmata_steam_input_test.txt") != INVALID_FILE_ATTRIBUTES) {
+        vpad_enable_test();
+        return true;
+    }
     return param->functions->on_present(on_present);
 }

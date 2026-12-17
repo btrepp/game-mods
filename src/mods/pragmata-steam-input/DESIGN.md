@@ -83,8 +83,17 @@ sets follow the game's context (gameplay, aiming/hacking, menus). The mechanism 
 3. Done: default layout `controller_config/pragmata_gamepad.vdf` (Steam Controller / Deck /
    DualSense / Xbox): all 18 actions on their default buttons, sticks and triggers as analog
    actions (`gameactions`), gyro → mouse.
-4. Prototype plugin `plugin/pragmata_steam_input.c`: registers the manifest, reads every
-   action into a pad state (buttons + sticks + triggers) and logs it. `inject()` is the stub
-   for step 2. It's C for fast iteration; it gets ported to Rust once the injection is proven.
+4. Prototype plugin `plugin/`, C for fast iteration (port to Rust once proven):
+   - `pragmata_steam_input.c`: registers the manifest, reads every action into a `PadState`
+     each frame, and hands it to the virtual pad.
+   - `vpad.c`: on the first gameplay command update, creates a `DummyDualSenseDevice`, links
+     it to the player (`linkDevice(0x8E44D, …)`), makes it the active pad, then writes
+     `GamePadButtonDown/Trigger/Release`, `StickLeft/Right` and `AnalogLeft/Right` in a
+     pre-hook on `PlayerCommandUpdater.update`, all through the REFramework C API.
+   - **Go/no-go test mode:** create `pragmata_steam_input_test.txt` in the game folder. The
+     plugin then skips Steam Input entirely, taps A every 120 command updates, and logs
+     `isDown(Jump)` to `pragmata_steam_input.log`. Run it **while in control of the
+     character**. If Jump counts go up and the character jumps, injection works.
+   Build: `zig cc -target x86_64-windows-gnu -O2 -shared -o pragmata_steam_input.dll pragmata_steam_input.c vpad.c`.
 5. Playtest, then action sets: `Aim` layer (gyro on, face buttons named as hack directions) and
    `Menu`.
