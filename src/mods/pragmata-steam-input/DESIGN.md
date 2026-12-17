@@ -68,6 +68,18 @@ sets follow the game's context (gameplay, aiming/hacking, menus). The mechanism 
      `DummyNpadDevice`). So: construct a `DummyXB`, `requestLinkDevice(user, dummy)`, and drive
      it each frame. Signature check is pending (`device_probe.lua`, ready, needs the game
      running).
+   - **Virtual pad, tested in game (Dec 2026):** `sdk.create_instance("via.hid.DummyDualSenseDevice")`
+     plus `DeviceSystem.linkDevice(userHash, dummy)` returns true. The player's device
+     (`getDevice(582733)`) then has the dummy as its native device, and `set_activePadDevice`
+     works. (`via.hid.DummyXB` doesn't exist as a type.)
+   - **What the commands read:** `GamePadButtonElement.getValue` reads the game-side device's
+     cached `<GamePadButtonDown>` (`app.hid.Device +0x178`), not the native device. Writing
+     `GamePadButtonDown/Trigger/Release` right before `PlayerCommandUpdater.update` sticks
+     (read back 89/100). The other fields: `StickLeft/Right` (vec2), `AnalogLeft/Right`.
+   - **Open:** in unattended remote launches `getValue` never runs at all, so the game isn't
+     evaluating pad commands (no player control there), and `isDown(Jump)=0` proves nothing.
+     Needs a control run in real gameplay, with the player in control, to confirm the
+     cached-field injection.
 3. Done: default layout `controller_config/pragmata_gamepad.vdf` (Steam Controller / Deck /
    DualSense / Xbox): all 18 actions on their default buttons, sticks and triggers as analog
    actions (`gameactions`), gyro → mouse.

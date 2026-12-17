@@ -1,0 +1,103 @@
+-- Test: a virtual pad PRAGMATA's commands respond to, with no real controller.
+-- Once in gameplay: create via.hid.DummyDualSenseDevice, link it to the player's
+-- user with DeviceSystem.linkDevice, make it the active pad, tap A (bit 32)
+-- every 120 frames and ask PlayerCommandUpdater.isDown(Jump).
+local function report(msg) log.info("[vpad-test] " .. msg) end
+local function try(label, f)
+    local ok, v = pcall(f)
+    report(label .. ": " .. (ok and ("ok " .. tostring(v)) or ("ERR " .. tostring(v))))
+    return ok and v or nil
+end
+
+local A, JUMP = 32, 2595772414
+local updater, updates, frames, start = nil, 0, 0, nil
+local dummy, ready, appdev = nil, false, nil
+local pending_mask, last_mask = 0, 0  -- written into the dummy right before commands are read
+local taps, seen = 0, 0
+local calls = { getValue = 0, GetDeviceList = 0, held_readback = 0 }
+for _, pair in ipairs({ { "app.hid.KeyAssign.GamePadButtonElement", "getValue" }, { "app.hid.DeviceSystem", "GetDeviceList" } }) do
+    for _, m in ipairs(sdk.find_type_definition(pair[1]):get_methods()) do
+        if m:get_name() == pair[2] then
+            sdk.hook(m, function() calls[pair[2]] = calls[pair[2]] + 1 end, nil)
+        end
+    end
+end
+
+for _, m in ipairs(sdk.find_type_definition("app.PlayerCommandUpdater"):get_methods()) do
+    if m:get_name() == "update" then
+        sdk.hook(m, function(args)
+            updates = updates + 1
+            local ok, o = pcall(sdk.to_managed_object, args[2])
+            if ok and o then updater = o end
+            if appdev ~= nil and ready then
+                -- The commands read the game-side device's cached state, not the
+                -- native device: write it right before they're evaluated.
+                local pressed = pending_mask & ~last_mask
+                local released = last_mask & ~pending_mask
+                pcall(function()
+                    appdev:set_field("<GamePadButtonDown>k__BackingField", pending_mask)
+                    appdev:set_field("<GamePadButtonTrigger>k__BackingField", pressed)
+                    appdev:set_field("<GamePadButtonRelease>k__BackingField", released)
+                end)
+                last_mask = pending_mask
+            end
+        end, function(retval)
+            return retval
+        end)
+    end
+end
+
+local function first_user_hash(ds)
+    local dict = ds:get_field("<Devices>k__BackingField")
+    local entries = dict and dict:get_field("_entries")
+    if entries == nil then return nil end
+    for i = 0, entries:get_size() - 1 do
+        local e = entries:get_element(i)
+        local key = e and e:get_field("key")
+        if key and key ~= 0 then return key end
+    end
+    return nil
+end
+
+local function setup()
+    local ds = sdk.get_managed_singleton("app.hid.DeviceSystem")
+    if ds == nil then report("no DeviceSystem") return end
+    local hash = try("user hash", function() return first_user_hash(ds) end)
+    if hash == nil then return end
+    dummy = try("create DummyDualSenseDevice", function() return sdk.create_instance("via.hid.DummyDualSenseDevice", true) end)
+    if dummy == nil then return end
+    try("dummy type", function() return dummy:get_type_definition():get_full_name() end)
+    try("linkDevice", function() return ds:call("linkDevice(System.UInt32, via.hid.NativeDeviceBase)", hash, dummy) end)
+    local dev = try("getDevice", function() return ds:call("getDevice", hash) end)
+    appdev = dev
+    if dev then
+        try("device's native is dummy", function() return dev:call("get_NativeDevice") == dummy end)
+        try("set_activePadDevice", function() return ds:call("set_activePadDevice", dev) end)
+    end
+    ready = true
+end
+
+re.on_frame(function()
+    frames = frames + 1
+    if start == nil then
+        if updates > 300 then start = frames report("gameplay detected at frame " .. frames) setup() end
+        return
+    end
+    if not ready or dummy == nil then return end
+    local t = frames - start
+    if t > 1200 then return end
+    local down = (t % 120) < 10
+    pending_mask = down and A or 0
+    if down and appdev then
+        local okr, held = pcall(function() return appdev:get_field("<GamePadButtonDown>k__BackingField") end)
+        if okr and held == A then calls.held_readback = calls.held_readback + 1 end
+    end
+    if down then
+        taps = taps + 1
+        local ok, j = pcall(function() return updater:call("isDown", JUMP) end)
+        if ok and j == true then seen = seen + 1 end
+    end
+    if t % 300 == 0 then report(string.format("t=%d getValue calls=%d GetDeviceList calls=%d", t, calls.getValue, calls.GetDeviceList)) end
+    if t == 1200 then report(string.format("done: tap frames=%d  isDown(Jump)=%d  field still A when read=%d", taps, seen, calls.held_readback)) end
+end)
+report("loaded")
