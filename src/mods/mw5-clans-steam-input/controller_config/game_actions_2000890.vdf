@@ -1,0 +1,73 @@
+"In Game Actions"
+{
+	"major_revision"		"0"
+	"minor_revision"		"1"
+	"configurations"
+	{
+		"controller_triton"	{ "0" { "path" "mw5_gamepad.vdf" } }
+		"controller_neptune"	{ "0" { "path" "mw5_gamepad.vdf" } }
+		"controller_ps5"	{ "0" { "path" "mw5_gamepad.vdf" } }
+		"controller_xboxone"	{ "0" { "path" "mw5_gamepad.vdf" } }
+		"controller_xbox360"	{ "0" { "path" "mw5_gamepad.vdf" } }
+	}
+	"actions"
+	{
+		"Piloting"
+		{
+			"title"		"#Set_Piloting"
+			"legacy_set"		"0"
+			"StickPadGyro"
+			{
+				"Throttle"	{ "title" "#Action_Throttle"	"input_mode" "joystick_move" }
+				"Torso"	{ "title" "#Action_Torso"	"input_mode" "joystick_move" }
+			}
+			"AnalogTrigger"
+			{
+				"FireGroup2"		"#Action_FireGroup2"
+				"FireGroup1"		"#Action_FireGroup1"
+			}
+			"Button"
+			{
+				"JumpJets"		"#Action_JumpJets"
+				"Cancel"		"#Action_Cancel"
+				"Stop"		"#Action_Stop"
+				"CenterLegs"		"#Action_CenterLegs"
+				"FireGroup5"		"#Action_FireGroup5"
+				"WeaponSwap"		"#Action_WeaponSwap"
+				"TargetNearest"		"#Action_TargetNearest"
+				"CycleZoom"		"#Action_CycleZoom"
+				"RadialMenu"		"#Action_RadialMenu"
+				"ToggleView"		"#Action_ToggleView"
+				"ScanMode"		"#Action_ScanMode"
+				"EditWeaponGroups"		"#Action_EditWeaponGroups"
+				"Menu"		"#Action_Menu"
+				"BattleGrid"		"#Action_BattleGrid"
+			}
+		}
+	}
+	"localization"
+	{
+		"english"
+		{
+			"Set_Piloting"		"Piloting"
+			"Action_Throttle"		"Throttle / Turn"
+			"Action_Torso"		"Torso / Aim"
+			"Action_FireGroup2"		"Fire group 2 / Zoom out"
+			"Action_FireGroup1"		"Fire group 1 / Select"
+			"Action_JumpJets"		"Jump jets / Confirm"
+			"Action_Cancel"		"Cancel / Close panel"
+			"Action_Stop"		"Stop / Interact"
+			"Action_CenterLegs"		"Center legs"
+			"Action_FireGroup5"		"Fire group 5 / Air strike NARC"
+			"Action_WeaponSwap"		"Weapon swap / Pause (battle grid)"
+			"Action_TargetNearest"		"Target nearest / Hold fire (battle grid)"
+			"Action_CycleZoom"		"Cycle zoom / Form on me (battle grid)"
+			"Action_RadialMenu"		"Radial menu / Lance slot 1"
+			"Action_ToggleView"		"Toggle view / Lance slot 2"
+			"Action_ScanMode"		"Scan mode / Lance slot 3"
+			"Action_EditWeaponGroups"		"Edit weapon groups / Lance slot 4"
+			"Action_Menu"		"Menu"
+			"Action_BattleGrid"		"Battle grid"
+		}
+	}
+}

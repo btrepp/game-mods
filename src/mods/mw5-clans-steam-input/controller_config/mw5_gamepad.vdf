@@ -1,0 +1,180 @@
+"controller_mappings"
+{
+	"version"		"3"
+	"revision"		"1"
+	"major_revision"		"0"
+	"minor_revision"		"1"
+	"title"		"MechWarrior 5: Clans (game-mods)"
+	"description"		"Default gamepad controls as game actions; gyro aims as mouse"
+	"controller_type"		"controller_neptune"
+	"actions"
+	{
+		"Piloting"
+		{
+			"title"		"#Set_Piloting"
+			"legacy_set"		"0"
+			"StickPadGyro"
+			{
+				"Throttle"	{ "title" "#Action_Throttle"	"input_mode" "joystick_move" }
+				"Torso"	{ "title" "#Action_Torso"	"input_mode" "joystick_move" }
+			}
+			"AnalogTrigger"
+			{
+				"FireGroup2"		"#Action_FireGroup2"
+				"FireGroup1"		"#Action_FireGroup1"
+			}
+			"Button"
+			{
+				"JumpJets"		"#Action_JumpJets"
+				"Cancel"		"#Action_Cancel"
+				"Stop"		"#Action_Stop"
+				"CenterLegs"		"#Action_CenterLegs"
+				"FireGroup5"		"#Action_FireGroup5"
+				"WeaponSwap"		"#Action_WeaponSwap"
+				"TargetNearest"		"#Action_TargetNearest"
+				"CycleZoom"		"#Action_CycleZoom"
+				"RadialMenu"		"#Action_RadialMenu"
+				"ToggleView"		"#Action_ToggleView"
+				"ScanMode"		"#Action_ScanMode"
+				"EditWeaponGroups"		"#Action_EditWeaponGroups"
+				"Menu"		"#Action_Menu"
+				"BattleGrid"		"#Action_BattleGrid"
+			}
+		}
+	}
+	"localization"
+	{
+		"english"
+		{
+			"Set_Piloting"		"Piloting"
+			"Action_Throttle"		"Throttle / Turn"
+			"Action_Torso"		"Torso / Aim"
+			"Action_FireGroup2"		"Fire group 2 / Zoom out"
+			"Action_FireGroup1"		"Fire group 1 / Select"
+			"Action_JumpJets"		"Jump jets / Confirm"
+			"Action_Cancel"		"Cancel / Close panel"
+			"Action_Stop"		"Stop / Interact"
+			"Action_CenterLegs"		"Center legs"
+			"Action_FireGroup5"		"Fire group 5 / Air strike NARC"
+			"Action_WeaponSwap"		"Weapon swap / Pause (battle grid)"
+			"Action_TargetNearest"		"Target nearest / Hold fire (battle grid)"
+			"Action_CycleZoom"		"Cycle zoom / Form on me (battle grid)"
+			"Action_RadialMenu"		"Radial menu / Lance slot 1"
+			"Action_ToggleView"		"Toggle view / Lance slot 2"
+			"Action_ScanMode"		"Scan mode / Lance slot 3"
+			"Action_EditWeaponGroups"		"Edit weapon groups / Lance slot 4"
+			"Action_Menu"		"Menu"
+			"Action_BattleGrid"		"Battle grid"
+		}
+	}
+	"group"
+	{
+		"id"		"0"
+		"mode"		"four_buttons"
+		"inputs"
+		{
+			"button_a" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting JumpJets, , " } } } }
+			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting Cancel, , " } } } }
+			"button_x" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting Stop, , " } } } }
+			"button_y" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting CenterLegs, , " } } } }
+		}
+	}
+	"group"
+	{
+		"id"		"1"
+		"mode"		"switches"
+		"inputs"
+		{
+			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting FireGroup5, , " } } } }
+			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting WeaponSwap, , " } } } }
+			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting Menu, , " } } } }
+			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting BattleGrid, , " } } } }
+		}
+	}
+	"group"
+	{
+		"id"		"2"
+		"mode"		"joystick_move"
+		"inputs"
+		{
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting TargetNearest, , " } } } }
+		}
+		"gameactions"
+		{
+			"Piloting"		"Throttle"
+		}
+	}
+	"group"
+	{
+		"id"		"3"
+		"mode"		"joystick_move"
+		"inputs"
+		{
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting CycleZoom, , " } } } }
+		}
+		"gameactions"
+		{
+			"Piloting"		"Torso"
+		}
+	}
+	"group"
+	{
+		"id"		"4"
+		"mode"		"dpad"
+		"inputs"
+		{
+			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting RadialMenu, , " } } } }
+			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting ToggleView, , " } } } }
+			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting ScanMode, , " } } } }
+			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting EditWeaponGroups, , " } } } }
+		}
+	}
+	"group"
+	{
+		"id"		"5"
+		"mode"		"trigger"
+		"inputs"
+		{
+		}
+		"gameactions"
+		{
+			"Piloting"		"FireGroup2"
+		}
+	}
+	"group"
+	{
+		"id"		"6"
+		"mode"		"trigger"
+		"inputs"
+		{
+		}
+		"gameactions"
+		{
+			"Piloting"		"FireGroup1"
+		}
+	}
+	"group"
+	{
+		"id"		"7"
+		"mode"		"gyro_to_mouse"
+		"inputs"
+		{
+		}
+	}
+	"preset"
+	{
+		"id"		"0"
+		"name"		"Piloting"
+		"group_source_bindings"
+		{
+			"0"		"button_diamond active"
+			"1"		"switch active"
+			"2"		"joystick active"
+			"3"		"right_joystick active"
+			"4"		"dpad active"
+			"5"		"left_trigger active"
+			"6"		"right_trigger active"
+			"7"		"gyro active"
+		}
+	}
+}

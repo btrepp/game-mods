@@ -1,0 +1,273 @@
+// steam-input-bridge (prototype): a replacement xinput1_4.dll that makes a game a
+// native Steam Input game while the game keeps reading an ordinary Xbox pad.
+//
+//   Steam Controller -> Steam (action manifest: named actions, action sets)
+//                    -> this DLL reads the actions -> XInput state for pad 0
+//
+// Per game, next to the executable's install root in controller_config/:
+//   game_actions_<appid>.vdf   the action manifest (+ its default layouts)
+//   xinput_bridge.txt          "set <ActionSet>" and "<Action> <target>" lines;
+//                              targets: A B X Y LB RB LT RT L3 R3 BACK START
+//                              DUP DDOWN DLEFT DRIGHT LS RS
+// Other pads, and pad 0 when Steam Input isn't active, go to the real XInput.
+// Logs to steam_input_bridge.log next to the executable.
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <windows.h>
+
+// --- XInput types (ABI-identical to xinput.h) ---------------------------------
+typedef struct { WORD wButtons; BYTE bLeftTrigger, bRightTrigger; SHORT sThumbLX, sThumbLY, sThumbRX, sThumbRY; } XGamepad;
+typedef struct { DWORD dwPacketNumber; XGamepad Gamepad; } XState;
+typedef struct { WORD wLeftMotorSpeed, wRightMotorSpeed; } XVibration;
+typedef struct { BYTE Type, SubType; WORD Flags; XGamepad Gamepad; XVibration Vibration; } XCaps;
+
+typedef DWORD (WINAPI *GetStateFn)(DWORD, XState*);
+typedef DWORD (WINAPI *SetStateFn)(DWORD, XVibration*);
+typedef DWORD (WINAPI *GetCapsFn)(DWORD, DWORD, XCaps*);
+typedef void (WINAPI *EnableFn)(BOOL);
+typedef DWORD (WINAPI *GenericFn)(DWORD, DWORD, void*);
+
+static struct { HMODULE dll; GetStateFn get_state; SetStateFn set_state; GetCapsFn get_caps; EnableFn enable; GenericFn battery, keystroke; } real;
+
+// --- Steam Input flat API -------------------------------------------------------
+typedef uint64_t Handle;
+typedef struct { bool state, active; } DigitalData;
+typedef struct { int mode; float x, y; bool active; } AnalogData;
+static struct {
+    void* si;
+    bool (*init)(void*, bool);
+    bool (*set_manifest)(void*, const char*);
+    void (*run_frame)(void*, bool);
+    Handle (*set_handle)(void*, const char*);
+    Handle (*digital_handle)(void*, const char*);
+    Handle (*analog_handle)(void*, const char*);
+    int (*connected)(void*, Handle*);
+    void (*activate)(void*, Handle, Handle);
+    DigitalData (*digital)(void*, Handle, Handle);
+    AnalogData (*analog)(void*, Handle, Handle);
+} api;
+
+// --- Mapping ---------------------------------------------------------------------
+typedef enum { T_BUTTON, T_LT, T_RT, T_LS, T_RS } TargetKind;
+typedef struct { char action[64]; TargetKind kind; WORD bit; Handle digital, analog; } Mapping;
+static Mapping maps[64];
+static int map_count;
+static char set_name[64] = "Gameplay";
+static Handle action_set;
+
+static FILE* logf;
+static int state;          // 0 = not tried, 1 = active, -1 = gave up
+static DWORD attempts, packet;
+static char root[MAX_PATH]; // install root (where controller_config/ lives)
+
+static void say(const char* fmt, ...) {
+    if (!logf) return;
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(logf, fmt, ap);
+    va_end(ap);
+    fputc('\n', logf);
+    fflush(logf);
+}
+
+static bool parse_target(const char* t, Mapping* m) {
+    static const struct { const char* name; TargetKind kind; WORD bit; } table[] = {
+        { "DUP", T_BUTTON, 0x0001 }, { "DDOWN", T_BUTTON, 0x0002 }, { "DLEFT", T_BUTTON, 0x0004 },
+        { "DRIGHT", T_BUTTON, 0x0008 }, { "START", T_BUTTON, 0x0010 }, { "BACK", T_BUTTON, 0x0020 },
+        { "L3", T_BUTTON, 0x0040 }, { "R3", T_BUTTON, 0x0080 }, { "LB", T_BUTTON, 0x0100 },
+        { "RB", T_BUTTON, 0x0200 }, { "A", T_BUTTON, 0x1000 }, { "B", T_BUTTON, 0x2000 },
+        { "X", T_BUTTON, 0x4000 }, { "Y", T_BUTTON, 0x8000 }, { "LT", T_LT, 0 }, { "RT", T_RT, 0 },
+        { "LS", T_LS, 0 }, { "RS", T_RS, 0 },
+    };
+    for (size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++) {
+        if (_stricmp(t, table[i].name) == 0) { m->kind = table[i].kind; m->bit = table[i].bit; return true; }
+    }
+    return false;
+}
+
+static void load_mapping(void) {
+    char path[MAX_PATH];
+    snprintf(path, sizeof(path), "%s\\controller_config\\xinput_bridge.txt", root);
+    FILE* f = fopen(path, "r");
+    if (!f) { say("no mapping file %s", path); return; }
+    char line[256], a[64], t[64];
+    while (fgets(line, sizeof(line), f) && map_count < 64) {
+        if (line[0] == '#' || sscanf(line, "%63s %63s", a, t) != 2) continue;
+        if (strcmp(a, "set") == 0) { snprintf(set_name, sizeof(set_name), "%s", t); continue; }
+        Mapping* m = &maps[map_count];
+        memset(m, 0, sizeof(*m));
+        snprintf(m->action, sizeof(m->action), "%s", a);
+        if (parse_target(t, m)) map_count++; else say("unknown target %s for %s", t, a);
+    }
+    fclose(f);
+    say("mapping: %d actions, set %s", map_count, set_name);
+}
+
+static bool load_steam(void) {
+    HMODULE h = GetModuleHandleA("steam_api64.dll");
+    if (!h) return false;
+    void* (*get)(void) = (void* (*)(void))GetProcAddress(h, "SteamAPI_SteamInput_v006");
+    *(FARPROC*)&api.init = GetProcAddress(h, "SteamAPI_ISteamInput_Init");
+    *(FARPROC*)&api.set_manifest = GetProcAddress(h, "SteamAPI_ISteamInput_SetInputActionManifestFilePath");
+    *(FARPROC*)&api.run_frame = GetProcAddress(h, "SteamAPI_ISteamInput_RunFrame");
+    *(FARPROC*)&api.set_handle = GetProcAddress(h, "SteamAPI_ISteamInput_GetActionSetHandle");
+    *(FARPROC*)&api.digital_handle = GetProcAddress(h, "SteamAPI_ISteamInput_GetDigitalActionHandle");
+    *(FARPROC*)&api.analog_handle = GetProcAddress(h, "SteamAPI_ISteamInput_GetAnalogActionHandle");
+    *(FARPROC*)&api.connected = GetProcAddress(h, "SteamAPI_ISteamInput_GetConnectedControllers");
+    *(FARPROC*)&api.activate = GetProcAddress(h, "SteamAPI_ISteamInput_ActivateActionSet");
+    *(FARPROC*)&api.digital = GetProcAddress(h, "SteamAPI_ISteamInput_GetDigitalActionData");
+    *(FARPROC*)&api.analog = GetProcAddress(h, "SteamAPI_ISteamInput_GetAnalogActionData");
+    api.si = get ? get() : NULL;
+    return api.si && api.init && api.set_manifest && api.run_frame && api.set_handle && api.digital_handle &&
+           api.analog_handle && api.connected && api.activate && api.digital && api.analog;
+}
+
+// Try to switch Steam Input on: needs the game to have initialised the Steam API.
+static void try_start(void) {
+    if (state != 0 || (attempts++ % 120) != 0) return;
+    if (attempts > 120 * 60) { state = -1; say("giving up: Steam API never became available"); return; }
+    if (!load_steam()) return;
+    char path[MAX_PATH];
+    DWORD appid = (DWORD)atoi(getenv("SteamAppId") ? getenv("SteamAppId") : "0");
+    snprintf(path, sizeof(path), "%s\\controller_config\\game_actions_%lu.vdf", root, (unsigned long)appid);
+    bool ok_init = api.init(api.si, false);
+    bool ok = api.set_manifest(api.si, path);
+    say("Steam Input Init=%d manifest(%s)=%d", ok_init, path, ok);
+    if (!ok) { state = -1; return; }
+    api.run_frame(api.si, false);
+    action_set = api.set_handle(api.si, set_name);
+    for (int i = 0; i < map_count; i++) {
+        Mapping* m = &maps[i];
+        m->digital = m->kind == T_BUTTON ? api.digital_handle(api.si, m->action) : 0;
+        m->analog = m->kind != T_BUTTON ? api.analog_handle(api.si, m->action) : 0;
+        if (m->kind == T_LT || m->kind == T_RT) {
+            if (!m->analog) m->digital = api.digital_handle(api.si, m->action);
+        }
+        if (!m->digital && !m->analog) say("action not in manifest: %s", m->action);
+    }
+    say("action set %s = %llu", set_name, (unsigned long long)action_set);
+    state = 1;
+}
+
+static SHORT axis(float v) {
+    if (v > 1.0f) v = 1.0f;
+    if (v < -1.0f) v = -1.0f;
+    return (SHORT)(v * 32767.0f);
+}
+
+static void apply(const Mapping* m, Handle pad, XGamepad* g) {
+    if (m->kind == T_BUTTON) {
+        if (api.digital(api.si, pad, m->digital).state) g->wButtons |= m->bit;
+        return;
+    }
+    if (m->kind == T_LS || m->kind == T_RS) {
+        AnalogData d = api.analog(api.si, pad, m->analog);
+        if (m->kind == T_LS) { g->sThumbLX = axis(d.x); g->sThumbLY = axis(d.y); }
+        else { g->sThumbRX = axis(d.x); g->sThumbRY = axis(d.y); }
+        return;
+    }
+    float v = m->analog ? api.analog(api.si, pad, m->analog).x
+                        : (api.digital(api.si, pad, m->digital).state ? 1.0f : 0.0f);
+    BYTE b = (BYTE)(v < 0 ? 0 : (v > 1 ? 255 : v * 255.0f));
+    if (m->kind == T_LT) g->bLeftTrigger = b; else g->bRightTrigger = b;
+}
+
+// Pad 0 from Steam actions; false when Steam Input isn't driving it.
+static bool steam_state(XState* out) {
+    if (state != 1) return false;
+    api.run_frame(api.si, false);
+    Handle pads[16] = {0};
+    if (api.connected(api.si, pads) < 1) return false;
+    api.activate(api.si, pads[0], action_set);
+    XGamepad g;
+    memset(&g, 0, sizeof(g));
+    for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
+    if (memcmp(&g, &out->Gamepad, sizeof(g)) != 0) packet++;
+    out->dwPacketNumber = packet;
+    out->Gamepad = g;
+    return true;
+}
+
+static void load_real(void) {
+    char sys[MAX_PATH];
+    GetSystemDirectoryA(sys, MAX_PATH);
+    strncat(sys, "\\xinput1_4.dll", MAX_PATH - strlen(sys) - 1);
+    real.dll = LoadLibraryA(sys);
+    if (!real.dll) { say("could not load real %s", sys); return; }
+    real.get_state = (GetStateFn)GetProcAddress(real.dll, "XInputGetState");
+    real.set_state = (SetStateFn)GetProcAddress(real.dll, "XInputSetState");
+    real.get_caps = (GetCapsFn)GetProcAddress(real.dll, "XInputGetCapabilities");
+    real.enable = (EnableFn)GetProcAddress(real.dll, "XInputEnable");
+    real.battery = (GenericFn)GetProcAddress(real.dll, "XInputGetBatteryInformation");
+    real.keystroke = (GenericFn)GetProcAddress(real.dll, "XInputGetKeystroke");
+}
+
+// --- Exports -----------------------------------------------------------------------
+__declspec(dllexport) DWORD WINAPI XInputGetState(DWORD user, XState* s) {
+    if (user == 0) {
+        try_start();
+        static XState last;
+        if (steam_state(&last)) { *s = last; return ERROR_SUCCESS; }
+    }
+    return real.get_state ? real.get_state(user, s) : ERROR_DEVICE_NOT_CONNECTED;
+}
+
+__declspec(dllexport) DWORD WINAPI XInputSetState(DWORD user, XVibration* v) {
+    if (user == 0 && state == 1) return ERROR_SUCCESS; // TODO: Steam Input haptics
+    return real.set_state ? real.set_state(user, v) : ERROR_DEVICE_NOT_CONNECTED;
+}
+
+__declspec(dllexport) DWORD WINAPI XInputGetCapabilities(DWORD user, DWORD flags, XCaps* c) {
+    if (user == 0 && state == 1) {
+        memset(c, 0, sizeof(*c));
+        c->Type = 1;    // XINPUT_DEVTYPE_GAMEPAD
+        c->SubType = 1; // XINPUT_DEVSUBTYPE_GAMEPAD
+        c->Gamepad.wButtons = 0xF3FF;
+        c->Gamepad.bLeftTrigger = c->Gamepad.bRightTrigger = 255;
+        c->Gamepad.sThumbLX = c->Gamepad.sThumbLY = c->Gamepad.sThumbRX = c->Gamepad.sThumbRY = (SHORT)0xFFC0;
+        return ERROR_SUCCESS;
+    }
+    return real.get_caps ? real.get_caps(user, flags, c) : ERROR_DEVICE_NOT_CONNECTED;
+}
+
+__declspec(dllexport) void WINAPI XInputEnable(BOOL enable) { if (real.enable) real.enable(enable); }
+
+__declspec(dllexport) DWORD WINAPI XInputGetBatteryInformation(DWORD user, BYTE type, void* info) {
+    return real.battery ? real.battery(user, type, info) : ERROR_DEVICE_NOT_CONNECTED;
+}
+
+__declspec(dllexport) DWORD WINAPI XInputGetKeystroke(DWORD user, DWORD reserved, void* ks) {
+    return real.keystroke ? real.keystroke(user, reserved, ks) : ERROR_EMPTY;
+}
+
+BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID unused) {
+    (void)unused;
+    if (reason != DLL_PROCESS_ATTACH) return TRUE;
+    char exe[MAX_PATH];
+    GetModuleFileNameA(NULL, exe, MAX_PATH);
+    char logpath[MAX_PATH];
+    snprintf(logpath, sizeof(logpath), "%s", exe);
+    char* slash = strrchr(logpath, '\\');
+    if (slash) strcpy(slash + 1, "steam_input_bridge.log");
+    logf = fopen(logpath, "w");
+    // Install root: three levels above <root>\<Project>\Binaries\Win64\game.exe for
+    // Unreal games, or the exe's folder otherwise (controller_config/ is looked up there).
+    snprintf(root, sizeof(root), "%s", exe);
+    for (int up = 0; up < 4; up++) { char* s = strrchr(root, '\\'); if (s) *s = 0; }
+    char probe[MAX_PATH];
+    snprintf(probe, sizeof(probe), "%s\\controller_config", root);
+    if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES) {
+        snprintf(root, sizeof(root), "%s", exe);
+        char* s = strrchr(root, '\\');
+        if (s) *s = 0;
+    }
+    say("steam-input-bridge loaded into %s (root %s)", exe, root);
+    load_real();
+    load_mapping();
+    DisableThreadLibraryCalls(self);
+    return TRUE;
+}

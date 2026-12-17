@@ -1,0 +1,20 @@
+# steam-input-bridge mapping for MechWarrior 5: Clans: Steam action -> XInput output
+set Piloting
+Throttle LS
+Torso RS
+FireGroup2 LT
+FireGroup1 RT
+JumpJets A
+Cancel B
+Stop X
+CenterLegs Y
+FireGroup5 LB
+WeaponSwap RB
+TargetNearest L3
+CycleZoom R3
+RadialMenu DUP
+ToggleView DRIGHT
+ScanMode DDOWN
+EditWeaponGroups DLEFT
+Menu START
+BattleGrid BACK
