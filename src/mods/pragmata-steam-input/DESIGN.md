@@ -61,8 +61,18 @@ sets follow the game's context (gameplay, aiming/hacking, menus). The mechanism 
      device), then test creating a virtual device.
    - Test notes: `PlayerCommandUpdater.update` running means gameplay. Command hashes: Jump
      `2595772414`, Decide `3786011693`.
-3. Default layout `pragmata_gamepad.vdf` for Steam Controller / Deck / DualSense / Xbox: each
-   action on its default button, gyro → mouse.
-4. The plugin: register + read + inject every frame; log missing actions.
+   - **Virtual pad plan:** devices are prefab objects. `DeviceSystem.createDevice` instantiates
+     one, `entryDevice` registers it per user, and `requestLinkDevice` (what happens when a
+     pad connects) creates one and **links it to a native device**. The engine ships dummy
+     native pads (`via.hid.DummyXB`, `DummyDualshock`, `DummyDualSenseDevice`,
+     `DummyNpadDevice`). So: construct a `DummyXB`, `requestLinkDevice(user, dummy)`, and drive
+     it each frame. Signature check is pending (`device_probe.lua`, ready, needs the game
+     running).
+3. Done: default layout `controller_config/pragmata_gamepad.vdf` (Steam Controller / Deck /
+   DualSense / Xbox): all 18 actions on their default buttons, sticks and triggers as analog
+   actions (`gameactions`), gyro → mouse.
+4. Prototype plugin `plugin/pragmata_steam_input.c`: registers the manifest, reads every
+   action into a pad state (buttons + sticks + triggers) and logs it. `inject()` is the stub
+   for step 2. It's C for fast iteration; it gets ported to Rust once the injection is proven.
 5. Playtest, then action sets: `Aim` layer (gyro on, face buttons named as hack directions) and
    `Menu`.
