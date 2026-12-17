@@ -46,9 +46,21 @@ sets follow the game's context (gameplay, aiming/hacking, menus). The mechanism 
 ## Steps
 
 1. Done: the manifest (`controller_config/game_actions_3357650.vdf`).
-2. **Injection test:** from the plugin, hijack the merged pad and press a button; confirm the
-   game sees it (title-screen menu navigation is enough). This decides whether `set_HijackMode`
-   + setters are the right door.
+2. **Injection test.** Findings so far (Lua, in game):
+   - Writing the **merged** device (`via.hid.GamePad.get_MergedDevice()`, a
+     `via.hid.MergedGamePadDevice`) with `set_HijackMode(true)` + `set_Button(32)` is stored
+     (reads back as `131104` = A + the derived `Decide` bit) but **doesn't reach the game**:
+     `PlayerCommandUpdater.isDown(Jump)` was 0 out of 781 tapped frames in gameplay.
+   - The game reads its **active pad**: `DeviceSystem.get_activePadDevice()` → `app.hid.Device`
+     → `get_NativeDevice()`. Untested so far, because with the controller asleep there is no
+     active pad at all.
+   - **Implication:** under native Steam Input, Steam stops presenting an emulated pad, so
+     there may be no pad device. The mod probably has to **create its own** pad device. Leads:
+     `app.hid.Device.get_Virtual`, `DeviceSystem.createDevice` / `entryDevice` /
+     `linkDevice`. Next: test with a controller awake (inject into the active pad's native
+     device), then test creating a virtual device.
+   - Test notes: `PlayerCommandUpdater.update` running means gameplay. Command hashes: Jump
+     `2595772414`, Decide `3786011693`.
 3. Default layout `pragmata_gamepad.vdf` for Steam Controller / Deck / DualSense / Xbox: each
    action on its default button, gyro → mouse.
 4. The plugin: register + read + inject every frame; log missing actions.
