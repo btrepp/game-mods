@@ -17,8 +17,24 @@ Proton it needs `"xinput1_4"="native,builtin"` in the prefix `user.reg`. Per gam
   `../siapi-spike/`.
 - the default layout(s) it names;
 - `xinput_bridge.txt`: `set <ActionSet>` lines (the first is the default), `<Action> <target>`
-  lines (`A B X Y LB RB LT RT L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS`), and optional
-  `state <word> <ActionSet>` lines.
+  lines (`A B X Y LB RB LT RT L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS`, or a game
+  target, below), and optional `state <word> <ActionSet>` lines.
+
+**Game targets (Unreal):** a Steam action can skip the Xbox pad and call the game's own
+input handler for one of its named input actions, so controls the pad never had
+(keyboard-only actions, mouse look) get a Steam action that is rebound in Steam like any other:
+
+- `<Action> game <GameAction>`: a button; press/release call the handlers bound to
+  `<GameAction>`'s pressed/released events.
+- `<Action> game-axes <AxisX> <AxisY> <scaleX> <scaleY>`: an analog action (e.g.
+  `absolute_mouse`, fed by gyro); each frame its delta × scale goes to the two axis handlers.
+
+The bridge finds the handlers in the game's `UInputComponent` binding arrays (`unreal.c`).
+A game-side script exports where to look to `steam_input_bind.txt` next to the executable:
+`comp <addr>` (input components), `obj <addr>` (objects whose handlers may be called) and
+`name <FName index> <Name>`; it rewrites the file when the pawn changes and the bridge
+re-resolves. Calls run on the game thread (the game's own `XInputGetState` call), and each
+handler's object is re-checked before every call. Offsets are UE 5.5's.
 
 **Switching sets by game state:** a game-side mod writes one word to
 `steam_input_state.txt` next to the executable; about four times a second the bridge reads

@@ -9,7 +9,11 @@
 //   xinput_bridge.txt          "set <ActionSet>" (the first is the default),
 //                              "state <game state> <ActionSet>" and
 //                              "<Action> <target>" lines; targets: A B X Y LB RB
-//                              LT RT L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS
+//                              LT RT L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS,
+//                              "game <GameAction>" (a button calls the game's own
+//                              pressed/released handlers) or "game-axes <AxisX> <AxisY>
+//                              <scaleX> <scaleY>" (an analog/mouse action feeds two of
+//                              the game's axis handlers every frame); see unreal.c
 // Game state: a mod (e.g. a UE4SS script) writes one word to steam_input_state.txt
 // next to the executable; the bridge activates the set its "state" line names.
 // Other pads, and pad 0 when Steam Input isn't active, go to the real XInput.
@@ -21,6 +25,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+
+#include "unreal.h"
 
 // --- XInput types (ABI-identical to xinput.h) ---------------------------------
 typedef struct { WORD wButtons; BYTE bLeftTrigger, bRightTrigger; SHORT sThumbLX, sThumbLY, sThumbRX, sThumbRY; } XGamepad;
@@ -55,8 +61,19 @@ static struct {
 } api;
 
 // --- Mapping ---------------------------------------------------------------------
-typedef enum { T_BUTTON, T_LT, T_RT, T_LS, T_RS } TargetKind;
-typedef struct { char action[64]; TargetKind kind; WORD bit; Handle digital, analog; } Mapping;
+typedef enum { T_BUTTON, T_LT, T_RT, T_LS, T_RS, T_GAME, T_GAME_AXES } TargetKind;
+typedef struct {
+    char action[64];
+    TargetKind kind;
+    WORD bit;
+    Handle digital, analog;
+    // game targets
+    char game[2][64];
+    float scale[2];
+    UHandler press, release, axis[2];
+    int gen;   // ue_generation() the handlers were resolved for
+    bool down;
+} Mapping;
 static Mapping maps[64];
 static int map_count;
 typedef struct { char name[64]; Handle handle; } ActionSet;
@@ -66,7 +83,7 @@ typedef struct { char state[64]; int set; } StateRule;
 static StateRule rules[32];
 static int rule_count;
 static int current_set;       // index into sets
-static char state_path[MAX_PATH];
+static char state_path[MAX_PATH], bind_path[MAX_PATH];
 
 static FILE* logf;
 static int state;          // 0 = not tried, 1 = active, -1 = gave up
@@ -126,7 +143,15 @@ static void load_mapping(void) {
         Mapping* m = &maps[map_count];
         memset(m, 0, sizeof(*m));
         snprintf(m->action, sizeof(m->action), "%s", a);
-        if (parse_target(t, m)) map_count++; else say("unknown target %s for %s", t, a);
+        if (strcmp(t, "game") == 0) {
+            m->kind = T_GAME;
+            if (sscanf(line, "%*s %*s %63s", m->game[0]) == 1) map_count++;
+        } else if (strcmp(t, "game-axes") == 0) {
+            m->kind = T_GAME_AXES;
+            m->scale[0] = m->scale[1] = 1.0f;
+            if (sscanf(line, "%*s %*s %63s %63s %f %f", m->game[0], m->game[1], &m->scale[0], &m->scale[1]) >= 2) map_count++;
+        } else if (parse_target(t, m)) map_count++;
+        else say("unknown target %s for %s", t, a);
     }
     fclose(f);
     if (set_count == 0) snprintf(sets[set_count++].name, 64, "Gameplay");
@@ -164,7 +189,7 @@ static int resolve(void) {
     for (int i = 0; i < map_count; i++) {
         Mapping* m = &maps[i];
         if (m->digital || m->analog) continue;
-        if (m->kind == T_BUTTON) m->digital = api.digital_handle(api.si, m->action);
+        if (m->kind == T_BUTTON || m->kind == T_GAME) m->digital = api.digital_handle(api.si, m->action);
         else m->analog = api.analog_handle(api.si, m->action);
         if ((m->kind == T_LT || m->kind == T_RT) && !m->analog) m->digital = api.digital_handle(api.si, m->action);
         if (!m->digital && !m->analog) missing++;
@@ -225,7 +250,39 @@ static SHORT axis(float v) {
     return (SHORT)(v * 32767.0f);
 }
 
-static void apply(const Mapping* m, Handle pad, XGamepad* g) {
+// (Re)find the game handlers of a game target after the game re-exported its bindings.
+static void resolve_game(Mapping* m) {
+    if (m->gen == ue_generation()) return;
+    m->gen = ue_generation();
+    memset(&m->press, 0, sizeof(UHandler) * 4);
+    bool ok;
+    if (m->kind == T_GAME) {
+        ok = ue_action(m->game[0], 0, &m->press);
+        ue_action(m->game[0], 1, &m->release);
+    } else {
+        bool x = ue_axis(m->game[0], &m->axis[0]), y = ue_axis(m->game[1], &m->axis[1]);
+        ok = x && y;
+    }
+    say("game target %s -> %s %s", m->action, m->game[0], ok ? "bound" : "not bound");
+}
+
+static void apply_game(Mapping* m, Handle pad) {
+    resolve_game(m);
+    if (m->kind == T_GAME) {
+        bool now = api.digital(api.si, pad, m->digital).state;
+        if (now && !m->down) ue_call(&m->press);
+        if (!now && m->down) ue_call(&m->release);
+        m->down = now;
+        return;
+    }
+    AnalogData d = api.analog(api.si, pad, m->analog);
+    if (!d.active) return;
+    if (d.x != 0) ue_call_axis(&m->axis[0], d.x * m->scale[0]);
+    if (d.y != 0) ue_call_axis(&m->axis[1], d.y * m->scale[1]);
+}
+
+static void apply(Mapping* m, Handle pad, XGamepad* g) {
+    if (m->kind == T_GAME || m->kind == T_GAME_AXES) { apply_game(m, pad); return; }
     if (m->kind == T_BUTTON) {
         if (api.digital(api.si, pad, m->digital).state) g->wButtons |= m->bit;
         return;
@@ -260,8 +317,48 @@ static void follow_state(void) {
     current_set = set;
 }
 
+#ifdef BRIDGE_DEV
+// Dev only (-DBRIDGE_DEV): steam_input_call.txt next to the exe holds lines
+// "axis <fn hex> <object hex> <value>" (called every frame) or "action <fn hex> <object hex>"
+// (called once per file change). For finding out how a game's input handlers behave.
+static char call_path[MAX_PATH];
+static struct { int axis; uintptr_t fn, obj; float value; } calls[8];
+static int call_count;
+static void dev_calls(void) {
+    static int tick;
+    static FILETIME last;
+    if (tick++ % 15 == 0) {
+        WIN32_FILE_ATTRIBUTE_DATA a;
+        if (!GetFileAttributesExA(call_path, GetFileExInfoStandard, &a)) { call_count = 0; memset(&last, 0, sizeof(last)); }
+        else if (CompareFileTime(&a.ftLastWriteTime, &last) != 0) {
+            last = a.ftLastWriteTime;
+            call_count = 0;
+            FILE* f = fopen(call_path, "r");
+            char kind[16];
+            unsigned long long fn, obj;
+            float v;
+            while (f && call_count < 8 && fscanf(f, "%15s %llx %llx", kind, &fn, &obj) == 3) {
+                bool axis = strcmp(kind, "axis") == 0;
+                v = 0;
+                if (axis && fscanf(f, "%f", &v) != 1) break;
+                calls[call_count].axis = axis; calls[call_count].fn = fn; calls[call_count].obj = obj; calls[call_count].value = v;
+                say("dev call %s fn=%llx obj=%llx v=%f (thread %lu)", kind, fn, obj, v, GetCurrentThreadId());
+                if (!axis) ((void (*)(void*))(uintptr_t)fn)((void*)(uintptr_t)obj);
+                call_count++;
+            }
+            if (f) fclose(f);
+        }
+    }
+    for (int i = 0; i < call_count; i++)
+        if (calls[i].axis) ((void (*)(void*, float))calls[i].fn)((void*)calls[i].obj, calls[i].value);
+}
+#endif
+
 // Pad 0 from Steam actions; false only when Steam Input is not active.
 static bool steam_state(XState* out) {
+#ifdef BRIDGE_DEV
+    dev_calls();
+#endif
     if (state != 1) return false;
     api.run_frame(api.si, false);
     resolve_later();
@@ -276,6 +373,8 @@ static bool steam_state(XState* out) {
     // after a Windows device-change message, which never comes for Steam-hidden pads.
     if (count < 1) { out->Gamepad = g; out->dwPacketNumber = packet; return true; }
     follow_state();
+    static int bind_tick;
+    if (bind_tick++ % 15 == 0 && ue_load(bind_path)) say("game bindings reloaded (generation %d)", ue_generation());
     Handle set = sets[current_set].handle ? sets[current_set].handle : sets[0].handle;
     api.activate(api.si, pads[0], set);
     for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
@@ -377,9 +476,16 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID unused) {
         char* s = strrchr(root, '\\');
         if (s) *s = 0;
     }
+#ifdef BRIDGE_DEV
+    snprintf(call_path, sizeof(call_path), "%s", exe);
+    { char* c = strrchr(call_path, '\\'); if (c) strcpy(c + 1, "steam_input_call.txt"); }
+#endif
     snprintf(state_path, sizeof(state_path), "%s", exe);
     char* sl = strrchr(state_path, '\\');
     if (sl) strcpy(sl + 1, "steam_input_state.txt");
+    snprintf(bind_path, sizeof(bind_path), "%s", state_path);
+    sl = strrchr(bind_path, '\\');
+    if (sl) strcpy(sl + 1, "steam_input_bind.txt");
     say("steam-input-bridge loaded into %s (root %s)", exe, root);
     load_real();
     load_mapping();

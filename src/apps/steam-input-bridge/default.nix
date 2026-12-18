@@ -4,5 +4,5 @@ runCommand "steam-input-bridge" { nativeBuildInputs = [ zig ]; } ''
   export XDG_CACHE_HOME=$TMPDIR
   mkdir -p $out
   zig cc -target x86_64-windows-gnu -O2 -Wall -Wextra -shared \
-    -o $out/xinput1_4.dll ${./bridge.c} ${./xinput1_4.def}
+    -I${./.} -o $out/xinput1_4.dll ${./bridge.c} ${./unreal.c} ${./xinput1_4.def}
 ''
