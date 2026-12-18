@@ -30,14 +30,8 @@ SI_Menu START
 SI_BattleGrid BACK
 SI_FireGroup3 game FireWeaponGroup3
 SI_FireGroup4 game FireWeaponGroup4
-SI_FireGroup6 game FireWeaponGroup6
 SI_CenterTorso game CenterTorso
 SI_TargetNextHostile game TargetNextHostile
-SI_TargetPrevHostile game TargetPrevHostile
-SI_Throttle50 game SetThrottleTo50
-SI_ThrottleMax game SetThrottleToMax
-SI_NightVision game ToggleNightVision
-SI_MASC game ToggleMASC
 SI_WheelSelect RS
 SI_WheelThrottle LS
 SI_WheelConfirm RT
@@ -73,7 +67,6 @@ SI_MenuY Y
 SI_TabLeft LB
 SI_TabRight RB
 SI_MenuL3 L3
-SI_MenuR3 R3
 SI_Up DUP
 SI_Right DRIGHT
 SI_Down DDOWN

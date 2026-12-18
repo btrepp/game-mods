@@ -56,6 +56,7 @@ static struct {
     Handle (*analog_handle)(void*, const char*);
     int (*connected)(void*, Handle*);
     void (*activate)(void*, Handle, Handle);
+    Handle (*current_set)(void*, Handle);
     DigitalData (*digital)(void*, Handle, Handle);
     AnalogData (*analog)(void*, Handle, Handle);
 } api;
@@ -170,6 +171,7 @@ static bool load_steam(void) {
     *(FARPROC*)&api.analog_handle = GetProcAddress(h, "SteamAPI_ISteamInput_GetAnalogActionHandle");
     *(FARPROC*)&api.connected = GetProcAddress(h, "SteamAPI_ISteamInput_GetConnectedControllers");
     *(FARPROC*)&api.activate = GetProcAddress(h, "SteamAPI_ISteamInput_ActivateActionSet");
+    *(FARPROC*)&api.current_set = GetProcAddress(h, "SteamAPI_ISteamInput_GetCurrentActionSet");
     *(FARPROC*)&api.digital = GetProcAddress(h, "SteamAPI_ISteamInput_GetDigitalActionData");
     *(FARPROC*)&api.analog = GetProcAddress(h, "SteamAPI_ISteamInput_GetAnalogActionData");
     api.si = get ? get() : NULL;
@@ -202,7 +204,12 @@ static void resolve_later(void) {
     static int tries, done;
     if (done || ++tries % 120) return;
     int missing = resolve();
-    if (missing == 0) { done = 1; say("all %d actions and %d sets resolved", map_count, set_count); return; }
+    if (missing == 0) {
+        done = 1;
+        say("all %d actions and %d sets resolved", map_count, set_count);
+        for (int i = 0; i < set_count; i++) say("set %s = %llx", sets[i].name, (unsigned long long)sets[i].handle);
+        return;
+    }
     if (tries >= 120 * 30) {
         done = 1;
         for (int i = 0; i < set_count; i++)
@@ -284,7 +291,12 @@ static void apply_game(Mapping* m, Handle pad) {
 static void apply(Mapping* m, Handle pad, XGamepad* g) {
     if (m->kind == T_GAME || m->kind == T_GAME_AXES) { apply_game(m, pad); return; }
     if (m->kind == T_BUTTON) {
-        if (api.digital(api.si, pad, m->digital).state) g->wButtons |= m->bit;
+        DigitalData dd = api.digital(api.si, pad, m->digital);
+#ifdef BRIDGE_DEV
+        if (dd.state != m->down) say("action %s %s (active %d)", m->action, dd.state ? "down" : "up", dd.active);
+        m->down = dd.state;
+#endif
+        if (dd.state) g->wButtons |= m->bit;
         return;
     }
     if (m->kind == T_LS || m->kind == T_RS) {
@@ -392,6 +404,22 @@ static bool steam_state(XState* out) {
     static int bind_tick;
     if (bind_tick++ % 15 == 0 && ue_load(bind_path)) say("game bindings reloaded (generation %d)", ue_generation());
     Handle set = sets[current_set].handle ? sets[current_set].handle : sets[0].handle;
+#ifdef BRIDGE_DEV
+    static Handle last_set = (Handle)-1;
+    if (set != last_set) { say("activating set %llx for pad %llx", (unsigned long long)set, (unsigned long long)pads[0]); last_set = set; }
+#endif
+    // Steam drops an activation it gets before the layout is loaded ("No cached sticky
+    // mapping in ActivateActionSet") and then ignores repeats of the same set, leaving the
+    // layout's first set active. So check now and then, and if Steam has another set,
+    // request a different one for one poll so the next request is a change again.
+    static int check_tick;
+    Handle want = set;
+    Handle cur = (api.current_set && check_tick++ % 30 == 0) ? api.current_set(api.si, pads[0]) : 0;
+    if (cur && cur != want) {
+        static int told;
+        if (told++ < 20) say("Steam has set %llx, not %llx: re-requesting", (unsigned long long)cur, (unsigned long long)want);
+        for (int i = 0; i < set_count; i++) if (sets[i].handle && sets[i].handle != want) { set = sets[i].handle; break; }
+    }
     api.activate(api.si, pads[0], set);
     for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
     if (g.wButtons != last_buttons) { say("buttons %04x at %llu", g.wButtons, GetTickCount64() % 100000); last_buttons = g.wButtons; }

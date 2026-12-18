@@ -41,14 +41,8 @@ SETS = {
         ("BattleGrid", "BACK", "Battle grid"),
         ("FireGroup3", "game:FireWeaponGroup3", "Fire group 3"),
         ("FireGroup4", "game:FireWeaponGroup4", "Fire group 4"),
-        ("FireGroup6", "game:FireWeaponGroup6", "Fire group 6"),
         ("CenterTorso", "game:CenterTorso", "Center torso"),
         ("TargetNextHostile", "game:TargetNextHostile", "Next hostile target"),
-        ("TargetPrevHostile", "game:TargetPrevHostile", "Previous hostile target"),
-        ("Throttle50", "game:SetThrottleTo50", "Throttle 50%"),
-        ("ThrottleMax", "game:SetThrottleToMax", "Throttle full"),
-        ("NightVision", "game:ToggleNightVision", "Night vision"),
-        ("MASC", "game:ToggleMASC", "MASC"),
     ],
     "Radial": [
         ("WheelSelect", "RS", "Wheel: select"),
@@ -90,7 +84,6 @@ SETS = {
         ("TabLeft", "LB", "Previous tab"),
         ("TabRight", "RB", "Next tab"),
         ("MenuL3", "L3", "Left stick click"),
-        ("MenuR3", "R3", "Right stick click"),
         ("Up", "DUP", "Up"),
         ("Right", "DRIGHT", "Right"),
         ("Down", "DDOWN", "Down"),
@@ -106,6 +99,9 @@ SETS = {
 # whose game action has no gamepad key crashes the game. So every Steam action gets a
 # prefix no game input name has. See FINDINGS.md.
 PREFIX = "SI_"
+# Steam reads at most 48 digital actions per game: the rest exist but never fire. [seen:
+# with 55, the 49th on (the Menu set's D-pad, Start, View) were dead] Checked below.
+MAX_DIGITAL = 48
 SETS = {s: [(PREFIX + n, t, title) for n, t, title in acts] for s, acts in SETS.items()}
 
 STICKS, TRIGGERS = {"LS", "RS"}, {"LT", "RT"}
@@ -199,13 +195,13 @@ def manifest() -> str:
     cfg = "\n".join(f'\t\t"{c}"\t{{ "0" {{ "path" "{LAYOUT}" }} }}' for c in
                     ["controller_triton", "controller_neptune", "controller_ps5",
                      "controller_xboxone", "controller_xbox360"])
-    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"1"\n\t"minor_revision"\t\t"0"\n'
+    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"2"\n\t"minor_revision"\t\t"0"\n'
             f'\t"configurations"\n\t{{\n{cfg}\n\t}}\n{actions_block()}\n}}\n')
 
 
 def layout() -> str:
-    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"3"\n'
-            '\t"major_revision"\t\t"1"\n\t"minor_revision"\t\t"0"\n'
+    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"4"\n'
+            '\t"major_revision"\t\t"2"\n\t"minor_revision"\t\t"0"\n'
             '\t"title"\t\t"MechWarrior 5: Clans (game-mods)"\n'
             '\t"description"\t\t"Gamepad controls as game actions, one action set per game mode"\n'
             '\t"controller_type"\t\t"controller_neptune"\n'
@@ -223,7 +219,13 @@ def mapping() -> str:
     return "\n".join(out) + "\n"
 
 
+def check_limits() -> None:
+    digital = sum(1 for acts in SETS.values() for _, t, _ in acts if t not in STICKS | TRIGGERS | {"AIM"})
+    assert digital <= MAX_DIGITAL, f"{digital} digital actions; Steam only reads {MAX_DIGITAL}"
+
+
 def main() -> None:
+    check_limits()
     d = Path(__file__).resolve().parent / "controller_config"
     (d / f"game_actions_{APPID}.vdf").write_text(manifest())
     (d / LAYOUT).write_text(layout())
