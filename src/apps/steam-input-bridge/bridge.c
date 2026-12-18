@@ -181,11 +181,16 @@ static bool steam_state(XState* out) {
     if (state != 1) return false;
     api.run_frame(api.si, false);
     Handle pads[16] = {0};
-    if (api.connected(api.si, pads) < 1) return false;
+    static int last_count = -1;
+    static WORD last_buttons;
+    int count = api.connected(api.si, pads);
+    if (count != last_count) { say("controllers connected: %d", count); last_count = count; }
+    if (count < 1) return false;
     api.activate(api.si, pads[0], action_set);
     XGamepad g;
     memset(&g, 0, sizeof(g));
     for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
+    if (g.wButtons != last_buttons) { say("buttons %04x", g.wButtons); last_buttons = g.wButtons; }
     if (memcmp(&g, &out->Gamepad, sizeof(g)) != 0) packet++;
     out->dwPacketNumber = packet;
     out->Gamepad = g;

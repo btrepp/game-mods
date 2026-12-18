@@ -22,8 +22,12 @@ Proton it needs `"xinput1_4"="native,builtin"` in the prefix `user.reg`. Per gam
 Other pads, and pad 0 when Steam Input isn't active, pass through to the real XInput.
 Logs to `steam_input_bridge.log` next to the executable.
 
-**Status:** builds; not yet run. First try (MW5 on the test PC) was blocked: the launch waited
-on a Steam dialog, then Steam's own client update hung on restart. Example data:
+**Status:** first run done (MW5, Dec 2026, Proton): the DLL loads, `SteamInput()->Init`
+succeeds, Steam accepts the manifest (`SetInputActionManifestFilePath` = 1), and the action set
+plus all 18 actions resolve. Not yet run with a controller connected, so whether input reaches the
+game is unknown. The log now records connected-controller count and button changes for that
+test. Steam pre-compiles Vulkan shaders before the first launch, which holds the game for
+several minutes. Example data:
 `src/mods/mw5-clans-steam-input/controller_config/`.
 
 Build: `zig cc -target x86_64-windows-gnu -O2 -shared -o xinput1_4.dll bridge.c`.
