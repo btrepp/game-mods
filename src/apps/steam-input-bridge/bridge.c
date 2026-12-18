@@ -31,7 +31,7 @@ typedef DWORD (WINAPI *GetCapsFn)(DWORD, DWORD, XCaps*);
 typedef void (WINAPI *EnableFn)(BOOL);
 typedef DWORD (WINAPI *GenericFn)(DWORD, DWORD, void*);
 
-static struct { HMODULE dll; GetStateFn get_state; SetStateFn set_state; GetCapsFn get_caps; EnableFn enable; GenericFn battery, keystroke; } real;
+static struct { HMODULE dll; GetStateFn get_state, get_state_ex; SetStateFn set_state; GetCapsFn get_caps; EnableFn enable; GenericFn battery, keystroke; } real;
 
 // --- Steam Input flat API -------------------------------------------------------
 typedef uint64_t Handle;
@@ -127,17 +127,19 @@ static bool load_steam(void) {
 }
 
 // Try to switch Steam Input on: needs the game to have initialised the Steam API.
-static void try_start(void) {
-    if (state != 0 || (attempts++ % 120) != 0) return;
-    if (attempts > 120 * 60) { state = -1; say("giving up: Steam API never became available"); return; }
-    if (!load_steam()) return;
+// Called from a starter thread (so XInputGetCapabilities can report pad 0 before the game
+// ever asks for its state) and from XInputGetState; `busy` keeps the two from overlapping.
+static volatile LONG busy;
+static void start_now(void) {
+    if (state != 0 || InterlockedExchange(&busy, 1)) return;
+    if (!load_steam()) { busy = 0; return; }
     char path[MAX_PATH];
     DWORD appid = (DWORD)atoi(getenv("SteamAppId") ? getenv("SteamAppId") : "0");
     snprintf(path, sizeof(path), "%s\\controller_config\\game_actions_%lu.vdf", root, (unsigned long)appid);
     bool ok_init = api.init(api.si, false);
     bool ok = api.set_manifest(api.si, path);
     say("Steam Input Init=%d manifest(%s)=%d", ok_init, path, ok);
-    if (!ok) { state = -1; return; }
+    if (!ok) { state = -1; busy = 0; return; }
     api.run_frame(api.si, false);
     action_set = api.set_handle(api.si, set_name);
     for (int i = 0; i < map_count; i++) {
@@ -151,6 +153,18 @@ static void try_start(void) {
     }
     say("action set %s = %llu", set_name, (unsigned long long)action_set);
     state = 1;
+    busy = 0;
+}
+
+static void try_start(void) {
+    if (state == 0 && (attempts++ % 120) == 0) start_now();
+}
+
+static DWORD WINAPI starter(LPVOID unused) {
+    (void)unused;
+    for (int i = 0; i < 240 && state == 0; i++) { start_now(); Sleep(500); }
+    if (state == 0) say("giving up: Steam API never became available");
+    return 0;
 }
 
 static SHORT axis(float v) {
@@ -204,6 +218,7 @@ static void load_real(void) {
     real.dll = LoadLibraryA(sys);
     if (!real.dll) { say("could not load real %s", sys); return; }
     real.get_state = (GetStateFn)GetProcAddress(real.dll, "XInputGetState");
+    real.get_state_ex = (GetStateFn)GetProcAddress(real.dll, (LPCSTR)(ULONG_PTR)100);
     real.set_state = (SetStateFn)GetProcAddress(real.dll, "XInputSetState");
     real.get_caps = (GetCapsFn)GetProcAddress(real.dll, "XInputGetCapabilities");
     real.enable = (EnableFn)GetProcAddress(real.dll, "XInputEnable");
@@ -211,8 +226,11 @@ static void load_real(void) {
     real.keystroke = (GenericFn)GetProcAddress(real.dll, "XInputGetKeystroke");
 }
 
-// --- Exports -----------------------------------------------------------------------
+// --- Exports (ordinals match the real xinput1_4.dll: see xinput1_4.def) ------------
+#define FIRST_CALL(name) do { static bool seen; if (!seen) { seen = true; say("first call: %s", name); } } while (0)
+
 __declspec(dllexport) DWORD WINAPI XInputGetState(DWORD user, XState* s) {
+    FIRST_CALL("XInputGetState");
     if (user == 0) {
         try_start();
         static XState last;
@@ -221,12 +239,26 @@ __declspec(dllexport) DWORD WINAPI XInputGetState(DWORD user, XState* s) {
     return real.get_state ? real.get_state(user, s) : ERROR_DEVICE_NOT_CONNECTED;
 }
 
+// Ordinal 100: same as XInputGetState plus the Guide button (0x0400); many engines use it.
+__declspec(dllexport) DWORD WINAPI XInputGetStateEx(DWORD user, XState* s) {
+    FIRST_CALL("XInputGetStateEx");
+    if (user == 0) {
+        try_start();
+        static XState last;
+        if (steam_state(&last)) { *s = last; return ERROR_SUCCESS; }
+    }
+    if (real.get_state_ex) return real.get_state_ex(user, s);
+    return real.get_state ? real.get_state(user, s) : ERROR_DEVICE_NOT_CONNECTED;
+}
+
 __declspec(dllexport) DWORD WINAPI XInputSetState(DWORD user, XVibration* v) {
+    FIRST_CALL("XInputSetState");
     if (user == 0 && state == 1) return ERROR_SUCCESS; // TODO: Steam Input haptics
     return real.set_state ? real.set_state(user, v) : ERROR_DEVICE_NOT_CONNECTED;
 }
 
 __declspec(dllexport) DWORD WINAPI XInputGetCapabilities(DWORD user, DWORD flags, XCaps* c) {
+    FIRST_CALL("XInputGetCapabilities");
     if (user == 0 && state == 1) {
         memset(c, 0, sizeof(*c));
         c->Type = 1;    // XINPUT_DEVTYPE_GAMEPAD
@@ -273,6 +305,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID unused) {
     say("steam-input-bridge loaded into %s (root %s)", exe, root);
     load_real();
     load_mapping();
+    CloseHandle(CreateThread(NULL, 0, starter, NULL, 0, NULL));
     DisableThreadLibraryCalls(self);
     return TRUE;
 }

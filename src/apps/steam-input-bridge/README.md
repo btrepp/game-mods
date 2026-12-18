@@ -26,9 +26,14 @@ Logs to `steam_input_bridge.log` next to the executable.
 `SteamInput()->Init` succeeds, Steam accepts the manifest and resolves the action set and all 18
 actions. A virtual Xbox pad ([`../virtual-xpad/`](../virtual-xpad/)) pressing A/B/X/Y came out
 as XInput A/B/X/Y in the game's own `XInputGetState` calls, and MW5 showed its gamepad "(A) Skip"
-prompt in response. Not yet tried: sticks/triggers in gameplay, a real Steam Controller, gyro.
+prompt in response. **PRAGMATA** (RE Engine, SteamOS) works the same way: a virtual A press
+took it from "Press any button" to the main menu. No REFramework plugin is needed for input.
+Not yet tried: sticks/triggers in gameplay, a real Steam Controller, gyro.
 
 Testing notes:
+- Games may ask `XInputGetCapabilities` before ever reading state (PRAGMATA does), so Steam
+  Input is started from a thread at load and pad 0 reports connected once it is active. Exports
+  keep the real DLL's ordinals (`xinput1_4.def`, incl. `XInputGetStateEx` @100).
 - Steam only exposes a pad to the game's Steam Input if Steam Input is on for that pad type.
   With "Xbox configuration support" off, the game sees 0 controllers until the per-game
   override is Enabled (`SteamClient.Apps.SetThirdPartyControllerConfiguration(appid, 2)` in
@@ -39,4 +44,4 @@ Testing notes:
 Example data:
 `src/mods/mw5-clans-steam-input/controller_config/`.
 
-Build: `zig cc -target x86_64-windows-gnu -O2 -shared -o xinput1_4.dll bridge.c`.
+Build: `zig cc -target x86_64-windows-gnu -O2 -shared -o xinput1_4.dll bridge.c xinput1_4.def`.

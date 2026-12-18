@@ -97,3 +97,13 @@ sets follow the game's context (gameplay, aiming/hacking, menus). The mechanism 
    Build: `zig cc -target x86_64-windows-gnu -O2 -shared -o pragmata_steam_input.dll pragmata_steam_input.c vpad.c`.
 5. Playtest, then action sets: `Aim` layer (gyro on, face buttons named as hack directions) and
    `Menu`.
+
+## Update 2026-12-18: the XInput bridge replaces the plugin route
+
+PRAGMATA loads `XINPUT1_4.dll` by name, so [`steam-input-bridge`](../../apps/steam-input-bridge/)
+works for it directly: `controller_config/xinput_bridge.txt` maps each Steam action to the game's
+default Xbox button, and the bridge feeds them to the game's own XInput path. Verified with a
+virtual pad: Steam actions → bridge → XInput A/B/X/Y in the game, and A advanced the title
+screen to the main menu (Xbox prompts). The memory-injection plugin and virtual DualSense above
+are no longer needed for input. Install: bridge as `xinput1_4.dll` next to `PRAGMATA.exe`,
+`controller_config/` beside it, `"xinput1_4"="native,builtin"` in the prefix's DllOverrides.
