@@ -18,11 +18,36 @@ local function write_state(st)
     print("[SteamInputState] " .. st .. "\n")
 end
 
-local function live(cls)
+-- FindAllOf walks the whole object array (slow, and on every call when
+-- UE4SS's hash lookups are off), so found objects are kept while valid, and a class that
+-- isn't there yet is looked for again only every RETRY ticks.
+local RETRY, tick = 8, 0
+local found, missed = {}, {}
+
+local function all_live(cls)
+    local out = {}
     for _, o in ipairs(FindAllOf(cls) or {}) do
-        if o:IsValid() and not o:GetFullName():find("Default__") then return o end
+        if o:IsValid() and not o:GetFullName():find("Default__") then out[#out + 1] = o end
     end
+    return out
 end
+
+-- Every live instance of cls (cached; rescanned when one dies or none were found a while ago).
+local function lives(cls)
+    local list = found[cls]
+    if list then
+        local ok = #list > 0
+        for _, o in ipairs(list) do if not o:IsValid() then ok = false end end
+        if ok then return list end
+        if #list == 0 and tick - (missed[cls] or -RETRY) < RETRY then return list end
+    end
+    list = all_live(cls)
+    found[cls] = list
+    if #list == 0 then missed[cls] = tick end
+    return list
+end
+
+local function live(cls) return lives(cls)[1] end
 
 -- Screens shown on the KelScreensSubSystem's layers: { {name=, mode=EKelScreenInputMode} }
 local function screens()
@@ -45,8 +70,8 @@ local function screens()
 end
 
 local function wheel_open()
-    for _, w in ipairs(FindAllOf("RadialMenuWidget_C") or {}) do
-        if w:IsValid() and not w:GetFullName():find("Default__") and w.bSelectionWheelVisible then return true end
+    for _, w in ipairs(lives("RadialMenuWidget_C")) do
+        if w:IsValid() and w.bSelectionWheelVisible then return true end
     end
     return false
 end
@@ -90,8 +115,8 @@ local function export_bindings()
         end
         f:write(string.format("obj %x\nobj %x\n", pc:GetAddress(), pawn:GetAddress()))
         local pn = pawn:GetFName():ToString() .. "."
-        for _, h in ipairs(FindAllOf("MWMechInputHandler") or {}) do
-            if h:IsValid() and h:GetFullName():find(pn, 1, true) then f:write(string.format("obj %x\n", h:GetAddress())) end
+        for _, h in ipairs(all_live("MWMechInputHandler")) do -- once per mech
+            if h:GetFullName():find(pn, 1, true) then f:write(string.format("obj %x\n", h:GetAddress())) end
         end
         local settings = StaticFindObject("/Script/Engine.Default__InputSettings")
         for _, field in ipairs({ "ActionMappings", "AxisMappings" }) do
@@ -109,6 +134,7 @@ local function export_bindings()
 end
 
 LoopInGameThreadWithDelay(250, function()
+    tick = tick + 1
     local ok, st = pcall(game_state)
     if ok then write_state(st) else print("[SteamInputState] " .. tostring(st) .. "\n") end
     local ok2, err = pcall(export_bindings)

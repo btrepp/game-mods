@@ -354,12 +354,28 @@ static void dev_calls(void) {
 }
 #endif
 
+// Every 10 s: how often the game polled pad 0 and its longest gap (frame hitches show here).
+static void poll_stats(void) {
+    static ULONGLONG start, prev, worst;
+    static int polls;
+    ULONGLONG now = GetTickCount64();
+    if (!start) start = prev = now;
+    if (now - prev > worst) worst = now - prev;
+    prev = now;
+    polls++;
+    if (now - start >= 10000) {
+        say("polls %.0f/s, longest gap %llu ms", polls * 1000.0 / (double)(now - start), worst);
+        start = now; polls = 0; worst = 0;
+    }
+}
+
 // Pad 0 from Steam actions; false only when Steam Input is not active.
 static bool steam_state(XState* out) {
 #ifdef BRIDGE_DEV
     dev_calls();
 #endif
     if (state != 1) return false;
+    poll_stats();
     api.run_frame(api.si, false);
     resolve_later();
     Handle pads[16] = {0};
@@ -378,7 +394,7 @@ static bool steam_state(XState* out) {
     Handle set = sets[current_set].handle ? sets[current_set].handle : sets[0].handle;
     api.activate(api.si, pads[0], set);
     for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
-    if (g.wButtons != last_buttons) { say("buttons %04x", g.wButtons); last_buttons = g.wButtons; }
+    if (g.wButtons != last_buttons) { say("buttons %04x at %llu", g.wButtons, GetTickCount64() % 100000); last_buttons = g.wButtons; }
     if (memcmp(&g, &out->Gamepad, sizeof(g)) != 0) packet++;
     out->dwPacketNumber = packet;
     out->Gamepad = g;
