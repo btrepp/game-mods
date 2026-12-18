@@ -127,6 +127,35 @@ static bool load_steam(void) {
 }
 
 // Try to switch Steam Input on: needs the game to have initialised the Steam API.
+// Look up the action set and any action handles still missing; returns how many are missing.
+// Right after SetInputActionManifestFilePath Steam may not have every action yet.
+static int resolve(void) {
+    if (!action_set) action_set = api.set_handle(api.si, set_name);
+    int missing = 0;
+    for (int i = 0; i < map_count; i++) {
+        Mapping* m = &maps[i];
+        if (m->digital || m->analog) continue;
+        if (m->kind == T_BUTTON) m->digital = api.digital_handle(api.si, m->action);
+        else m->analog = api.analog_handle(api.si, m->action);
+        if ((m->kind == T_LT || m->kind == T_RT) && !m->analog) m->digital = api.digital_handle(api.si, m->action);
+        if (!m->digital && !m->analog) missing++;
+    }
+    return missing;
+}
+
+// Retry missing handles for a while (about every 2 s at 60 polls/s), then name any left.
+static void resolve_later(void) {
+    static int tries, done;
+    if (done || ++tries % 120) return;
+    int missing = resolve();
+    if (missing == 0) { done = 1; say("all %d actions resolved", map_count); return; }
+    if (tries >= 120 * 30) {
+        done = 1;
+        for (int i = 0; i < map_count; i++)
+            if (!maps[i].digital && !maps[i].analog) say("action not in manifest: %s", maps[i].action);
+    }
+}
+
 // Called from a starter thread (so XInputGetCapabilities can report pad 0 before the game
 // ever asks for its state) and from XInputGetState; `busy` keeps the two from overlapping.
 static volatile LONG busy;
@@ -141,17 +170,9 @@ static void start_now(void) {
     say("Steam Input Init=%d manifest(%s)=%d", ok_init, path, ok);
     if (!ok) { state = -1; busy = 0; return; }
     api.run_frame(api.si, false);
-    action_set = api.set_handle(api.si, set_name);
-    for (int i = 0; i < map_count; i++) {
-        Mapping* m = &maps[i];
-        m->digital = m->kind == T_BUTTON ? api.digital_handle(api.si, m->action) : 0;
-        m->analog = m->kind != T_BUTTON ? api.analog_handle(api.si, m->action) : 0;
-        if (m->kind == T_LT || m->kind == T_RT) {
-            if (!m->analog) m->digital = api.digital_handle(api.si, m->action);
-        }
-        if (!m->digital && !m->analog) say("action not in manifest: %s", m->action);
-    }
-    say("action set %s = %llu", set_name, (unsigned long long)action_set);
+    int missing = resolve();
+    say("action set %s = %llu, %d/%d actions resolved%s", set_name, (unsigned long long)action_set,
+        map_count - missing, map_count, missing ? " (retrying the rest)" : "");
     state = 1;
     busy = 0;
 }
@@ -190,19 +211,22 @@ static void apply(const Mapping* m, Handle pad, XGamepad* g) {
     if (m->kind == T_LT) g->bLeftTrigger = b; else g->bRightTrigger = b;
 }
 
-// Pad 0 from Steam actions; false when Steam Input isn't driving it.
+// Pad 0 from Steam actions; false only when Steam Input is not active.
 static bool steam_state(XState* out) {
     if (state != 1) return false;
     api.run_frame(api.si, false);
+    resolve_later();
     Handle pads[16] = {0};
     static int last_count = -1;
     static WORD last_buttons;
     int count = api.connected(api.si, pads);
     if (count != last_count) { say("controllers connected: %d", count); last_count = count; }
-    if (count < 1) return false;
-    api.activate(api.si, pads[0], action_set);
     XGamepad g;
     memset(&g, 0, sizeof(g));
+    // No controller yet: still report pad 0 (neutral). Unreal only re-polls an empty slot
+    // after a Windows device-change message, which never comes for Steam-hidden pads.
+    if (count < 1) { out->Gamepad = g; out->dwPacketNumber = packet; return true; }
+    api.activate(api.si, pads[0], action_set);
     for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
     if (g.wButtons != last_buttons) { say("buttons %04x", g.wButtons); last_buttons = g.wButtons; }
     if (memcmp(&g, &out->Gamepad, sizeof(g)) != 0) packet++;

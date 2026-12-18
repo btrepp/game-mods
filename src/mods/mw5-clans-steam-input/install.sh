@@ -42,6 +42,7 @@ CC="${GAME:?}/controller_config"
 
 if [[ ${1:-} == --uninstall ]]; then
     rm -f "${DLL:?}" "${GAME:?}/${EXEDIR:?}/steam_input_bridge.log"
+    [[ -d $CC ]] && chmod -R u+w "$CC"
     rm -rf "${CC:?}"
     sed -i '/^"xinput1_4"="native,builtin"\r\?$/d' "$REG"
     echo "Removed."
@@ -61,8 +62,9 @@ if [[ -e $DLL ]] && ! grep -q steam-input-bridge "$DLL"; then
 fi
 
 install -m644 xinput1_4.dll "$DLL"
+[[ -d $CC ]] && chmod -R u+w "$CC"
 rm -rf "${CC:?}"
-cp -r controller_config "$CC"
+cp -r --no-preserve=mode controller_config "$CC"
 
 # Load xinput1_4.dll from the game folder without a launch option.
 if ! grep -q '^"xinput1_4"=' "$REG"; then
