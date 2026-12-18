@@ -105,5 +105,5 @@ works for it directly: `controller_config/xinput_bridge.txt` maps each Steam act
 default Xbox button, and the bridge feeds them to the game's own XInput path. Verified with a
 virtual pad: Steam actions → bridge → XInput A/B/X/Y in the game, and A advanced the title
 screen to the main menu (Xbox prompts). The memory-injection plugin and virtual DualSense above
-are no longer needed for input. Install: bridge as `xinput1_4.dll` next to `PRAGMATA.exe`,
+are no longer needed for input and were removed (see git history). Install: bridge as `xinput1_4.dll` next to `PRAGMATA.exe`,
 `controller_config/` beside it, `"xinput1_4"="native,builtin"` in the prefix's DllOverrides.

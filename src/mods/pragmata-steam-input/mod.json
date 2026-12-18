@@ -1,0 +1,7 @@
+{
+  "game": "PRAGMATA",
+  "steam_appid": 3357650,
+  "kind": "code",
+  "builds": { "min": 24543093, "max": 24543093 },
+  "requires": "steam-input-bridge (built in)"
+}

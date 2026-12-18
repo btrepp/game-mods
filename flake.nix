@@ -7,14 +7,18 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+      steam-input-bridge = pkgs.callPackage ./src/apps/steam-input-bridge { };
       mods = {
         mw5-clans-console-mode = pkgs.callPackage ./src/mods/mw5-clans-console-mode { };
+        mw5-clans-steam-input = pkgs.callPackage ./src/mods/mw5-clans-steam-input { inherit steam-input-bridge; };
+        pragmata-steam-input = pkgs.callPackage ./src/mods/pragmata-steam-input { inherit steam-input-bridge; };
         pragmata-suppress-mouse-switch = pkgs.callPackage ./src/mods/pragmata-suppress-mouse-switch { };
       };
     in {
       # nix build .#pragmata-suppress-mouse-switch && ./result/install.sh
       packages.${system} = mods // {
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
+        inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         dist = pkgs.callPackage ./dist { inherit mods; };
       };
