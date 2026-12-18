@@ -50,3 +50,11 @@ and writes it to `steam_input_state.txt`; the bridge activates the set that
 - Hot reload (`EnableHotReloadSystem`) crashes; it is off by default.
 - The mouse cursor is no signal: under Proton, `GetCursorInfo`/`GetClipCursor` read
   "shown, free" throughout (cockpit, pause, battle grid).
+
+## Keyboard-only controls (for later action sets)
+
+When mouse input switches the game to keyboard mode, the cockpit prompts show
+**F1 "Order all starmates"** and **F2–F5** for each lancemate: direct lance orders the
+pad only reaches through the command wheel. [seen] A bridge that also sends keys could
+put them in a Steam action set (needs console mode so the keys don't flip the prompts;
+unverified).

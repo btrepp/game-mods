@@ -17,8 +17,11 @@ reads Steam's actions and hands them to the game as Xbox buttons and sticks.
 Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled for (for Xbox
 or generic pads, turn Steam Input on in the game's Properties → Controller).
 
-**Gyro aim:** the default layout sends gyro as mouse. Install [mw5-clans-console-mode](../mw5-clans-console-mode/) too so the game
-doesn't flip between controller and mouse modes.
+**Gyro aim:** in the cockpit (Piloting set), gyro aims as mouse while your thumb rests on the
+right stick or right pad (Steam's default). Install [mw5-clans-console-mode](../mw5-clans-console-mode/)
+too: without it, every gyro movement flips the game's prompts to keyboard and back.
+[verified with a virtual Steam Controller: torso follows gyro; prompts stay gamepad with
+console mode, flip without it]
 
 **If you had your own layout for this game** (made before the mod), Steam keeps using it, and
 it sends Xbox buttons the game no longer listens to. In the game's controller settings, pick the
