@@ -2,7 +2,7 @@
 """virtual-xpad: a scriptable virtual Xbox 360 pad (Linux uinput), so controller paths can be
 tested without hands on a real controller.
 
-  xpad.py [--hold SECONDS] [press BUTTON|hold BUTTON SECONDS|wait SECONDS|axis AXIS VALUE ...]
+  xpad.py [--hold SECONDS | --stdin] [press BUTTON|hold BUTTON SECONDS|wait SECONDS|axis AXIS VALUE ...]
 
 Buttons: A B X Y LB RB BACK START GUIDE L3 R3. Axes: LX LY RX RY (-32768..32767), LT RT
 (0..255), HX HY (-1..1). With no steps it just exists for --hold seconds (default 10).
@@ -70,6 +70,18 @@ def main(argv):
     hold = 10.0
     if argv[:1] == ["--hold"]:
         hold, argv = float(argv[1]), argv[2:]
+    if argv[:1] == ["--stdin"]:
+        fd = create()
+        print(f"{time.strftime('%T')} virtual pad up (stdin)", flush=True)
+        try:
+            for line in sys.stdin:
+                if line.split():
+                    run(fd, line.split())
+                    print("ok", flush=True)
+        finally:
+            fcntl.ioctl(fd, UI_DEV_DESTROY)
+            os.close(fd)
+        return
     fd = create()
     print(f"{time.strftime('%T')} virtual pad up", flush=True)
     try:
