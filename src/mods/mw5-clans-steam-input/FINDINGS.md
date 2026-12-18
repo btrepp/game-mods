@@ -58,3 +58,23 @@ When mouse input switches the game to keyboard mode, the cockpit prompts show
 pad only reaches through the command wheel. [seen] A bridge that also sends keys could
 put them in a Steam action set (needs console mode so the keys don't flip the prompts;
 unverified).
+
+## Binding Steam actions to game controls (Dec 2026, in progress)
+
+- Input is Unreal's legacy action/axis mappings (`Default__InputSettings`); the player
+  input object is `EnhancedPlayerInput`, but there are no Enhanced Input action assets.
+  [verified]
+- About 150 named actions. Gamepad keys cover only some; keyboard-only ones include
+  `DispatchLanceMate1-4`, `DispatchLance`, `CancelOrders`, `FireWeaponGroup3/4/6`,
+  `SetThrottleTo10..90/Max`, `CenterTorso`, `TargetNextHostile`/`Prev`,
+  `ToggleNightVision`, `ToggleMASC`, `ToggleFreeLook`, `CycleECMMode`, `IssueOrder6/7`.
+  Look axes: `GamepadLookHorizontal/Vertical`, `MouseLookHorizontal/Vertical`,
+  `JoystickLook*`. [verified]
+- Torso aim: `MWTorsoTwistComponent.TorsoInput.TorsoTarget.{Yaw,Pitch}` is an absolute
+  target in degrees that `TorsoTwistState.CurrentPosition` eases to. Native code
+  recomputes it every tick from the look axes: writing it from Lua, `ServerSendInput`,
+  `SetFirstPersonControlYaw` and `AddYawInput` all have no lasting effect. [verified]
+  So aim reaches the game through a look axis (mouse = full precision) or a native hook.
+- Direct calls that exist: `MWMechWeaponSystemComponent.StartFireByWeaponGroup(enum)` /
+  `StopFireByWeaponGroup`, `MWPlayerController.PostSquadOrder(Order, SquadCommandOrderInfo)`.
+  Untested (weapons are disabled in the training mission; orders need an order object).
