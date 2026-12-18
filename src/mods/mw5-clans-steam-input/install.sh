@@ -56,7 +56,10 @@ if [[ ${1:-} == --uninstall ]]; then
     rm -rf "${BIN:?}/ue4ss/Mods/SteamInputState"
     rm -f "${BIN:?}/steam_input_state.txt"
     [[ -f ${BIN:?}/ue4ss/Mods/mods.txt ]] && sed -i '/^SteamInputState : /d' "$BIN/ue4ss/Mods/mods.txt"
-    if [[ -f $MARK ]]; then rm -rf "${BIN:?}/ue4ss" "${BIN:?}/dwmapi.dll"; fi
+    if [[ -f $MARK ]]; then
+        rm -rf "${BIN:?}/ue4ss" "${BIN:?}/dwmapi.dll"
+        sed -i '/^"dwmapi"="native,builtin"\r\?$/d' "$REG"
+    fi
     echo "Removed."
     exit 0
 fi
@@ -101,21 +104,23 @@ MODS="$BIN/ue4ss/Mods/mods.txt"
 touch "$MODS"
 grep -q '^SteamInputState : ' "$MODS" || printf 'SteamInputState : 1\n' >> "$MODS"
 
-# Load xinput1_4.dll from the game folder without a launch option.
-if ! grep -q '^"xinput1_4"=' "$REG"; then
-    cp "$REG" "$REG.bak-game-mods"
-    python3 - "$REG" <<'PY'
+# Load xinput1_4.dll (the bridge) and dwmapi.dll (UE4SS's loader) from the game folder
+# without a launch option.
+for dll in xinput1_4 dwmapi; do
+    grep -q "^\"$dll\"=" "$REG" && continue
+    [[ -f $REG.bak-game-mods ]] || cp "$REG" "$REG.bak-game-mods"
+    python3 - "$REG" "$dll" <<'PY'
 import sys
-p = sys.argv[1]
+p, dll = sys.argv[1], sys.argv[2]
 lines = open(p, newline='').read().split('\n')
 i = next(n for n, l in enumerate(lines) if l.startswith('[Software\\\\Wine\\\\DllOverrides]'))
 j = i + 1
 while j < len(lines) and lines[j].startswith('#'):
     j += 1
-lines.insert(j, '"xinput1_4"="native,builtin"')
+lines.insert(j, f'"{dll}"="native,builtin"')
 open(p, 'w', newline='').write('\n'.join(lines))
 PY
-fi
+done
 
 echo "Installed into $GAME"
 echo "Steam Input will now show this game's own actions and the mod's default layout."
