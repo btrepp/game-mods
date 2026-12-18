@@ -1,7 +1,7 @@
 "In Game Actions"
 {
-	"major_revision"		"0"
-	"minor_revision"		"2"
+	"major_revision"		"1"
+	"minor_revision"		"0"
 	"configurations"
 	{
 		"controller_triton"	{ "0" { "path" "mw5_gamepad.vdf" } }
