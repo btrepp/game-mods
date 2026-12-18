@@ -7,6 +7,25 @@ Unreal only re-polls an empty pad slot after a Windows device-change message, wh
 comes for pads Steam hides (SteamOS game mode), so the bridge keeps pad 0 "connected" while
 Steam Input is active. [verified, virtual pad: menus, throttle, torso, legs, full stop]
 
+## The game's own Steam Input reader (name collisions)
+
+The exe has Unreal's SteamController plugin. Once Steam Input is initialised in the
+process (the bridge does it), the plugin asks Steam for a digital action named after each
+of the game's input action names (`GetDigitalActionHandle`, ISteamInput006 vtable +0x80)
+and every frame reads those (`GetDigitalActionData`, +0x88), sending a press of the
+gamepad key mapped to that action. [verified: disassembly at 0x146f115a1 / 0x146f11e76]
+So a Steam action named like a game action fires twice: once through the bridge's XInput,
+once through the plugin. "ToggleView" toggled twice (no visible change) and menu presses
+doubled. [seen on a Steam Machine and the PC] The plugin then looks up the action's key;
+for an action with no gamepad key the lookup fails and it reads a null pointer: the crash
+at 0x146f11f90 (EXCEPTION_ACCESS_VIOLATION reading 0x8). [verified in a minidump; which
+action triggered it: unverified, likely the new grip actions CenterTorso /
+TargetNextHostile] Fix: every Steam action is prefixed `SI_`, a prefix no game name has.
+
+A plain virtual Xbox pad with the bridge removed and Steam Input off moved the main menu
+one item per D-pad tap; through the bridge it moved two. [verified] Whether the prefix
+also fixes the D-pad: unverified (no game action is named "Down").
+
 ## UI modes, for switching Steam action sets
 
 The mod switches the Steam action set with the game's mode. A UE4SS Lua script

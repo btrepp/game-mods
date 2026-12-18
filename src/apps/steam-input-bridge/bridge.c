@@ -395,6 +395,14 @@ static bool steam_state(XState* out) {
     api.activate(api.si, pads[0], set);
     for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
     if (g.wButtons != last_buttons) { say("buttons %04x at %llu", g.wButtons, GetTickCount64() % 100000); last_buttons = g.wButtons; }
+#ifdef BRIDGE_DEV
+    static XGamepad prev;
+    if (memcmp(&g, &prev, sizeof(g)) != 0) {
+        say("pad b=%04x lt=%u rt=%u lx=%d ly=%d rx=%d ry=%d at %llu", g.wButtons, g.bLeftTrigger, g.bRightTrigger,
+            g.sThumbLX, g.sThumbLY, g.sThumbRX, g.sThumbRY, GetTickCount64() % 100000);
+        prev = g;
+    }
+#endif
     if (memcmp(&g, &out->Gamepad, sizeof(g)) != 0) packet++;
     out->dwPacketNumber = packet;
     out->Gamepad = g;
@@ -419,19 +427,49 @@ static void load_real(void) {
 // --- Exports (ordinals match the real xinput1_4.dll: see xinput1_4.def) ------------
 #define FIRST_CALL(name) do { static bool seen; if (!seen) { seen = true; say("first call: %s", name); } } while (0)
 
+#ifdef BRIDGE_DEV
+// Log each distinct caller of an export once (which code polls the pad, from which thread).
+static void note_caller(const char* fn, DWORD user, void* ret) {
+    static void* seen[32];
+    static int n;
+    for (int i = 0; i < n; i++) if (seen[i] == ret) return;
+    if (n < 32) seen[n++] = ret;
+    HMODULE m = NULL;
+    char name[MAX_PATH] = "?";
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)ret, &m))
+        GetModuleFileNameA(m, name, sizeof(name));
+    say("caller %s(user %lu) from %s+%llx thread %lu", fn, user, strrchr(name, '\\') ? strrchr(name, '\\') + 1 : name,
+        (unsigned long long)((uintptr_t)ret - (uintptr_t)m), GetCurrentThreadId());
+}
+#define NOTE_CALLER(fn, user) note_caller(fn, user, __builtin_return_address(0))
+#else
+#define NOTE_CALLER(fn, user) ((void)0)
+#endif
+
 __declspec(dllexport) DWORD WINAPI XInputGetState(DWORD user, XState* s) {
     FIRST_CALL("XInputGetState");
+    NOTE_CALLER("XInputGetState", user);
     if (user == 0) {
         try_start();
         static XState last;
         if (steam_state(&last)) { *s = last; return ERROR_SUCCESS; }
     }
-    return real.get_state ? real.get_state(user, s) : ERROR_DEVICE_NOT_CONNECTED;
+    DWORD r = real.get_state ? real.get_state(user, s) : ERROR_DEVICE_NOT_CONNECTED;
+#ifdef BRIDGE_DEV
+    static DWORD lastr[4] = {9, 9, 9, 9};
+    static WORD lastb[4];
+    if (user < 4 && (r != lastr[user] || (r == 0 && s->Gamepad.wButtons != lastb[user]))) {
+        say("real pad %lu: %s buttons %04x", user, r == 0 ? "connected" : "absent", r == 0 ? s->Gamepad.wButtons : 0);
+        lastr[user] = r; lastb[user] = r == 0 ? s->Gamepad.wButtons : 0;
+    }
+#endif
+    return r;
 }
 
 // Ordinal 100: same as XInputGetState plus the Guide button (0x0400); many engines use it.
 __declspec(dllexport) DWORD WINAPI XInputGetStateEx(DWORD user, XState* s) {
     FIRST_CALL("XInputGetStateEx");
+    NOTE_CALLER("XInputGetStateEx", user);
     if (user == 0) {
         try_start();
         static XState last;

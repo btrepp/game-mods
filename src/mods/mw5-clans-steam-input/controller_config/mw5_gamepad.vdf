@@ -15,41 +15,41 @@
 			"legacy_set"		"0"
 			"StickPadGyro"
 			{
-				"Throttle"	{ "title" "#Action_Throttle"	"input_mode" "joystick_move" }
-				"Torso"	{ "title" "#Action_Torso"	"input_mode" "joystick_move" }
-				"Aim"	{ "title" "#Action_Aim"	"input_mode" "absolute_mouse" }
+				"SI_Throttle"	{ "title" "#Action_SI_Throttle"	"input_mode" "joystick_move" }
+				"SI_Torso"	{ "title" "#Action_SI_Torso"	"input_mode" "joystick_move" }
+				"SI_Aim"	{ "title" "#Action_SI_Aim"	"input_mode" "absolute_mouse" }
 			}
 			"AnalogTrigger"
 			{
-				"FireGroup2"		"#Action_FireGroup2"
-				"FireGroup1"		"#Action_FireGroup1"
+				"SI_FireGroup2"		"#Action_SI_FireGroup2"
+				"SI_FireGroup1"		"#Action_SI_FireGroup1"
 			}
 			"Button"
 			{
-				"JumpJets"		"#Action_JumpJets"
-				"Cancel"		"#Action_Cancel"
-				"Stop"		"#Action_Stop"
-				"CenterLegs"		"#Action_CenterLegs"
-				"FireGroup5"		"#Action_FireGroup5"
-				"WeaponSwap"		"#Action_WeaponSwap"
-				"TargetNearest"		"#Action_TargetNearest"
-				"CycleZoom"		"#Action_CycleZoom"
-				"RadialMenu"		"#Action_RadialMenu"
-				"ToggleView"		"#Action_ToggleView"
-				"ScanMode"		"#Action_ScanMode"
-				"EditWeaponGroups"		"#Action_EditWeaponGroups"
-				"Menu"		"#Action_Menu"
-				"BattleGrid"		"#Action_BattleGrid"
-				"FireGroup3"		"#Action_FireGroup3"
-				"FireGroup4"		"#Action_FireGroup4"
-				"FireGroup6"		"#Action_FireGroup6"
-				"CenterTorso"		"#Action_CenterTorso"
-				"TargetNextHostile"		"#Action_TargetNextHostile"
-				"TargetPrevHostile"		"#Action_TargetPrevHostile"
-				"Throttle50"		"#Action_Throttle50"
-				"ThrottleMax"		"#Action_ThrottleMax"
-				"NightVision"		"#Action_NightVision"
-				"MASC"		"#Action_MASC"
+				"SI_JumpJets"		"#Action_SI_JumpJets"
+				"SI_Cancel"		"#Action_SI_Cancel"
+				"SI_Stop"		"#Action_SI_Stop"
+				"SI_CenterLegs"		"#Action_SI_CenterLegs"
+				"SI_FireGroup5"		"#Action_SI_FireGroup5"
+				"SI_WeaponSwap"		"#Action_SI_WeaponSwap"
+				"SI_TargetNearest"		"#Action_SI_TargetNearest"
+				"SI_CycleZoom"		"#Action_SI_CycleZoom"
+				"SI_RadialMenu"		"#Action_SI_RadialMenu"
+				"SI_ToggleView"		"#Action_SI_ToggleView"
+				"SI_ScanMode"		"#Action_SI_ScanMode"
+				"SI_EditWeaponGroups"		"#Action_SI_EditWeaponGroups"
+				"SI_Menu"		"#Action_SI_Menu"
+				"SI_BattleGrid"		"#Action_SI_BattleGrid"
+				"SI_FireGroup3"		"#Action_SI_FireGroup3"
+				"SI_FireGroup4"		"#Action_SI_FireGroup4"
+				"SI_FireGroup6"		"#Action_SI_FireGroup6"
+				"SI_CenterTorso"		"#Action_SI_CenterTorso"
+				"SI_TargetNextHostile"		"#Action_SI_TargetNextHostile"
+				"SI_TargetPrevHostile"		"#Action_SI_TargetPrevHostile"
+				"SI_Throttle50"		"#Action_SI_Throttle50"
+				"SI_ThrottleMax"		"#Action_SI_ThrottleMax"
+				"SI_NightVision"		"#Action_SI_NightVision"
+				"SI_MASC"		"#Action_SI_MASC"
 			}
 		}
 		"Radial"
@@ -58,18 +58,18 @@
 			"legacy_set"		"0"
 			"StickPadGyro"
 			{
-				"WheelSelect"	{ "title" "#Action_WheelSelect"	"input_mode" "joystick_move" }
-				"WheelThrottle"	{ "title" "#Action_WheelThrottle"	"input_mode" "joystick_move" }
+				"SI_WheelSelect"	{ "title" "#Action_SI_WheelSelect"	"input_mode" "joystick_move" }
+				"SI_WheelThrottle"	{ "title" "#Action_SI_WheelThrottle"	"input_mode" "joystick_move" }
 			}
 			"AnalogTrigger"
 			{
-				"WheelConfirm"		"#Action_WheelConfirm"
+				"SI_WheelConfirm"		"#Action_SI_WheelConfirm"
 			}
 			"Button"
 			{
-				"WheelBack"		"#Action_WheelBack"
-				"WheelClose"		"#Action_WheelClose"
-				"WheelMenu"		"#Action_WheelMenu"
+				"SI_WheelBack"		"#Action_SI_WheelBack"
+				"SI_WheelClose"		"#Action_SI_WheelClose"
+				"SI_WheelMenu"		"#Action_SI_WheelMenu"
 			}
 		}
 		"Battlegrid"
@@ -78,30 +78,30 @@
 			"legacy_set"		"0"
 			"StickPadGyro"
 			{
-				"GridCamera"	{ "title" "#Action_GridCamera"	"input_mode" "joystick_move" }
-				"GridCursor"	{ "title" "#Action_GridCursor"	"input_mode" "joystick_move" }
+				"SI_GridCamera"	{ "title" "#Action_SI_GridCamera"	"input_mode" "joystick_move" }
+				"SI_GridCursor"	{ "title" "#Action_SI_GridCursor"	"input_mode" "joystick_move" }
 			}
 			"AnalogTrigger"
 			{
-				"GridZoomOut"		"#Action_GridZoomOut"
-				"GridZoomIn"		"#Action_GridZoomIn"
+				"SI_GridZoomOut"		"#Action_SI_GridZoomOut"
+				"SI_GridZoomIn"		"#Action_SI_GridZoomIn"
 			}
 			"Button"
 			{
-				"GridSelect"		"#Action_GridSelect"
-				"GridClose"		"#Action_GridClose"
-				"GridX"		"#Action_GridX"
-				"GridLegend"		"#Action_GridLegend"
-				"GridAirstrike"		"#Action_GridAirstrike"
-				"GridPause"		"#Action_GridPause"
-				"GridHoldFire"		"#Action_GridHoldFire"
-				"GridFormOnMe"		"#Action_GridFormOnMe"
-				"GridLance1"		"#Action_GridLance1"
-				"GridLance2"		"#Action_GridLance2"
-				"GridLance3"		"#Action_GridLance3"
-				"GridLance4"		"#Action_GridLance4"
-				"GridMenu"		"#Action_GridMenu"
-				"GridExit"		"#Action_GridExit"
+				"SI_GridSelect"		"#Action_SI_GridSelect"
+				"SI_GridClose"		"#Action_SI_GridClose"
+				"SI_GridX"		"#Action_SI_GridX"
+				"SI_GridLegend"		"#Action_SI_GridLegend"
+				"SI_GridAirstrike"		"#Action_SI_GridAirstrike"
+				"SI_GridPause"		"#Action_SI_GridPause"
+				"SI_GridHoldFire"		"#Action_SI_GridHoldFire"
+				"SI_GridFormOnMe"		"#Action_SI_GridFormOnMe"
+				"SI_GridLance1"		"#Action_SI_GridLance1"
+				"SI_GridLance2"		"#Action_SI_GridLance2"
+				"SI_GridLance3"		"#Action_SI_GridLance3"
+				"SI_GridLance4"		"#Action_SI_GridLance4"
+				"SI_GridMenu"		"#Action_SI_GridMenu"
+				"SI_GridExit"		"#Action_SI_GridExit"
 			}
 		}
 		"Menu"
@@ -110,30 +110,30 @@
 			"legacy_set"		"0"
 			"StickPadGyro"
 			{
-				"Navigate"	{ "title" "#Action_Navigate"	"input_mode" "joystick_move" }
-				"Scroll"	{ "title" "#Action_Scroll"	"input_mode" "joystick_move" }
+				"SI_Navigate"	{ "title" "#Action_SI_Navigate"	"input_mode" "joystick_move" }
+				"SI_Scroll"	{ "title" "#Action_SI_Scroll"	"input_mode" "joystick_move" }
 			}
 			"AnalogTrigger"
 			{
-				"MenuLT"		"#Action_MenuLT"
-				"MenuRT"		"#Action_MenuRT"
+				"SI_MenuLT"		"#Action_SI_MenuLT"
+				"SI_MenuRT"		"#Action_SI_MenuRT"
 			}
 			"Button"
 			{
-				"Confirm"		"#Action_Confirm"
-				"Back"		"#Action_Back"
-				"MenuX"		"#Action_MenuX"
-				"MenuY"		"#Action_MenuY"
-				"TabLeft"		"#Action_TabLeft"
-				"TabRight"		"#Action_TabRight"
-				"MenuL3"		"#Action_MenuL3"
-				"MenuR3"		"#Action_MenuR3"
-				"Up"		"#Action_Up"
-				"Right"		"#Action_Right"
-				"Down"		"#Action_Down"
-				"Left"		"#Action_Left"
-				"MenuStart"		"#Action_MenuStart"
-				"MenuView"		"#Action_MenuView"
+				"SI_Confirm"		"#Action_SI_Confirm"
+				"SI_Back"		"#Action_SI_Back"
+				"SI_MenuX"		"#Action_SI_MenuX"
+				"SI_MenuY"		"#Action_SI_MenuY"
+				"SI_TabLeft"		"#Action_SI_TabLeft"
+				"SI_TabRight"		"#Action_SI_TabRight"
+				"SI_MenuL3"		"#Action_SI_MenuL3"
+				"SI_MenuR3"		"#Action_SI_MenuR3"
+				"SI_Up"		"#Action_SI_Up"
+				"SI_Right"		"#Action_SI_Right"
+				"SI_Down"		"#Action_SI_Down"
+				"SI_Left"		"#Action_SI_Left"
+				"SI_MenuStart"		"#Action_SI_MenuStart"
+				"SI_MenuView"		"#Action_SI_MenuView"
 			}
 		}
 	}
@@ -145,77 +145,77 @@
 			"Set_Radial"		"Radial"
 			"Set_Battlegrid"		"Battlegrid"
 			"Set_Menu"		"Menu"
-			"Action_Throttle"		"Throttle / Turn"
-			"Action_Torso"		"Torso / Aim"
-			"Action_Aim"		"Gyro aim"
-			"Action_FireGroup2"		"Fire group 2"
-			"Action_FireGroup1"		"Fire group 1"
-			"Action_JumpJets"		"Jump jets"
-			"Action_Cancel"		"Cancel"
-			"Action_Stop"		"Full stop / Interact"
-			"Action_CenterLegs"		"Center legs"
-			"Action_FireGroup5"		"Fire group 5"
-			"Action_WeaponSwap"		"Weapon swap"
-			"Action_TargetNearest"		"Target nearest"
-			"Action_CycleZoom"		"Cycle zoom"
-			"Action_RadialMenu"		"Command wheel"
-			"Action_ToggleView"		"Toggle view"
-			"Action_ScanMode"		"Scan mode"
-			"Action_EditWeaponGroups"		"Edit weapon groups"
-			"Action_Menu"		"Pause menu"
-			"Action_BattleGrid"		"Battle grid"
-			"Action_FireGroup3"		"Fire group 3"
-			"Action_FireGroup4"		"Fire group 4"
-			"Action_FireGroup6"		"Fire group 6"
-			"Action_CenterTorso"		"Center torso"
-			"Action_TargetNextHostile"		"Next hostile target"
-			"Action_TargetPrevHostile"		"Previous hostile target"
-			"Action_Throttle50"		"Throttle 50%"
-			"Action_ThrottleMax"		"Throttle full"
-			"Action_NightVision"		"Night vision"
-			"Action_MASC"		"MASC"
-			"Action_WheelSelect"		"Wheel: select"
-			"Action_WheelThrottle"		"Throttle / Turn"
-			"Action_WheelConfirm"		"Wheel: confirm"
-			"Action_WheelBack"		"Wheel: back"
-			"Action_WheelClose"		"Wheel: close"
-			"Action_WheelMenu"		"Pause menu"
-			"Action_GridCamera"		"Move camera"
-			"Action_GridCursor"		"Move cursor"
-			"Action_GridZoomOut"		"Zoom out"
-			"Action_GridZoomIn"		"Zoom in"
-			"Action_GridSelect"		"Select / Attack / Move to"
-			"Action_GridClose"		"Close"
-			"Action_GridX"		"X button"
-			"Action_GridLegend"		"Toggle legend"
-			"Action_GridAirstrike"		"Air strike"
-			"Action_GridPause"		"Toggle pause"
-			"Action_GridHoldFire"		"Hold fire"
-			"Action_GridFormOnMe"		"Form on me"
-			"Action_GridLance1"		"Lance slot 1"
-			"Action_GridLance2"		"Lance slot 2"
-			"Action_GridLance3"		"Lance slot 3"
-			"Action_GridLance4"		"Lance slot 4"
-			"Action_GridMenu"		"Pause menu"
-			"Action_GridExit"		"Back to cockpit"
-			"Action_Navigate"		"Navigate"
-			"Action_Scroll"		"Scroll / Rotate"
-			"Action_MenuLT"		"Left trigger"
-			"Action_MenuRT"		"Right trigger"
-			"Action_Confirm"		"Confirm / Skip"
-			"Action_Back"		"Back"
-			"Action_MenuX"		"Option X"
-			"Action_MenuY"		"Option Y"
-			"Action_TabLeft"		"Previous tab"
-			"Action_TabRight"		"Next tab"
-			"Action_MenuL3"		"Left stick click"
-			"Action_MenuR3"		"Right stick click"
-			"Action_Up"		"Up"
-			"Action_Right"		"Right"
-			"Action_Down"		"Down"
-			"Action_Left"		"Left"
-			"Action_MenuStart"		"Start"
-			"Action_MenuView"		"View"
+			"Action_SI_Throttle"		"Throttle / Turn"
+			"Action_SI_Torso"		"Torso / Aim"
+			"Action_SI_Aim"		"Gyro aim"
+			"Action_SI_FireGroup2"		"Fire group 2"
+			"Action_SI_FireGroup1"		"Fire group 1"
+			"Action_SI_JumpJets"		"Jump jets"
+			"Action_SI_Cancel"		"Cancel"
+			"Action_SI_Stop"		"Full stop / Interact"
+			"Action_SI_CenterLegs"		"Center legs"
+			"Action_SI_FireGroup5"		"Fire group 5"
+			"Action_SI_WeaponSwap"		"Weapon swap"
+			"Action_SI_TargetNearest"		"Target nearest"
+			"Action_SI_CycleZoom"		"Cycle zoom"
+			"Action_SI_RadialMenu"		"Command wheel"
+			"Action_SI_ToggleView"		"Toggle view"
+			"Action_SI_ScanMode"		"Scan mode"
+			"Action_SI_EditWeaponGroups"		"Edit weapon groups"
+			"Action_SI_Menu"		"Pause menu"
+			"Action_SI_BattleGrid"		"Battle grid"
+			"Action_SI_FireGroup3"		"Fire group 3"
+			"Action_SI_FireGroup4"		"Fire group 4"
+			"Action_SI_FireGroup6"		"Fire group 6"
+			"Action_SI_CenterTorso"		"Center torso"
+			"Action_SI_TargetNextHostile"		"Next hostile target"
+			"Action_SI_TargetPrevHostile"		"Previous hostile target"
+			"Action_SI_Throttle50"		"Throttle 50%"
+			"Action_SI_ThrottleMax"		"Throttle full"
+			"Action_SI_NightVision"		"Night vision"
+			"Action_SI_MASC"		"MASC"
+			"Action_SI_WheelSelect"		"Wheel: select"
+			"Action_SI_WheelThrottle"		"Throttle / Turn"
+			"Action_SI_WheelConfirm"		"Wheel: confirm"
+			"Action_SI_WheelBack"		"Wheel: back"
+			"Action_SI_WheelClose"		"Wheel: close"
+			"Action_SI_WheelMenu"		"Pause menu"
+			"Action_SI_GridCamera"		"Move camera"
+			"Action_SI_GridCursor"		"Move cursor"
+			"Action_SI_GridZoomOut"		"Zoom out"
+			"Action_SI_GridZoomIn"		"Zoom in"
+			"Action_SI_GridSelect"		"Select / Attack / Move to"
+			"Action_SI_GridClose"		"Close"
+			"Action_SI_GridX"		"X button"
+			"Action_SI_GridLegend"		"Toggle legend"
+			"Action_SI_GridAirstrike"		"Air strike"
+			"Action_SI_GridPause"		"Toggle pause"
+			"Action_SI_GridHoldFire"		"Hold fire"
+			"Action_SI_GridFormOnMe"		"Form on me"
+			"Action_SI_GridLance1"		"Lance slot 1"
+			"Action_SI_GridLance2"		"Lance slot 2"
+			"Action_SI_GridLance3"		"Lance slot 3"
+			"Action_SI_GridLance4"		"Lance slot 4"
+			"Action_SI_GridMenu"		"Pause menu"
+			"Action_SI_GridExit"		"Back to cockpit"
+			"Action_SI_Navigate"		"Navigate"
+			"Action_SI_Scroll"		"Scroll / Rotate"
+			"Action_SI_MenuLT"		"Left trigger"
+			"Action_SI_MenuRT"		"Right trigger"
+			"Action_SI_Confirm"		"Confirm / Skip"
+			"Action_SI_Back"		"Back"
+			"Action_SI_MenuX"		"Option X"
+			"Action_SI_MenuY"		"Option Y"
+			"Action_SI_TabLeft"		"Previous tab"
+			"Action_SI_TabRight"		"Next tab"
+			"Action_SI_MenuL3"		"Left stick click"
+			"Action_SI_MenuR3"		"Right stick click"
+			"Action_SI_Up"		"Up"
+			"Action_SI_Right"		"Right"
+			"Action_SI_Down"		"Down"
+			"Action_SI_Left"		"Left"
+			"Action_SI_MenuStart"		"Start"
+			"Action_SI_MenuView"		"View"
 		}
 	}
 	"group"
@@ -224,10 +224,10 @@
 		"mode"		"four_buttons"
 		"inputs"
 		{
-			"button_a" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting JumpJets, , " } } } }
-			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting Cancel, , " } } } }
-			"button_x" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting Stop, , " } } } }
-			"button_y" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting CenterLegs, , " } } } }
+			"button_a" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_JumpJets, , " } } } }
+			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Cancel, , " } } } }
+			"button_x" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Stop, , " } } } }
+			"button_y" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CenterLegs, , " } } } }
 		}
 	}
 	"group"
@@ -236,14 +236,14 @@
 		"mode"		"switches"
 		"inputs"
 		{
-			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting FireGroup5, , " } } } }
-			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting WeaponSwap, , " } } } }
-			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting Menu, , " } } } }
-			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting BattleGrid, , " } } } }
-			"button_back_left" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting FireGroup3, , " } } } }
-			"button_back_right" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting FireGroup4, , " } } } }
-			"button_back_left_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting CenterTorso, , " } } } }
-			"button_back_right_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting TargetNextHostile, , " } } } }
+			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_FireGroup5, , " } } } }
+			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_WeaponSwap, , " } } } }
+			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Menu, , " } } } }
+			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_BattleGrid, , " } } } }
+			"button_back_left" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_FireGroup3, , " } } } }
+			"button_back_right" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_FireGroup4, , " } } } }
+			"button_back_left_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CenterTorso, , " } } } }
+			"button_back_right_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetNextHostile, , " } } } }
 		}
 	}
 	"group"
@@ -252,11 +252,11 @@
 		"mode"		"joystick_move"
 		"inputs"
 		{
-			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting TargetNearest, , " } } } }
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetNearest, , " } } } }
 		}
 		"gameactions"
 		{
-			"Piloting"		"Throttle"
+			"Piloting"		"SI_Throttle"
 		}
 	}
 	"group"
@@ -265,11 +265,11 @@
 		"mode"		"joystick_move"
 		"inputs"
 		{
-			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting CycleZoom, , " } } } }
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CycleZoom, , " } } } }
 		}
 		"gameactions"
 		{
-			"Piloting"		"Torso"
+			"Piloting"		"SI_Torso"
 		}
 	}
 	"group"
@@ -278,10 +278,10 @@
 		"mode"		"dpad"
 		"inputs"
 		{
-			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting RadialMenu, , " } } } }
-			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting ToggleView, , " } } } }
-			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting ScanMode, , " } } } }
-			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting EditWeaponGroups, , " } } } }
+			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_RadialMenu, , " } } } }
+			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ToggleView, , " } } } }
+			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ScanMode, , " } } } }
+			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_EditWeaponGroups, , " } } } }
 		}
 	}
 	"group"
@@ -293,7 +293,7 @@
 		}
 		"gameactions"
 		{
-			"Piloting"		"FireGroup2"
+			"Piloting"		"SI_FireGroup2"
 		}
 	}
 	"group"
@@ -305,7 +305,7 @@
 		}
 		"gameactions"
 		{
-			"Piloting"		"FireGroup1"
+			"Piloting"		"SI_FireGroup1"
 		}
 	}
 	"group"
@@ -317,7 +317,7 @@
 		}
 		"gameactions"
 		{
-			"Piloting"		"Aim"
+			"Piloting"		"SI_Aim"
 		}
 	}
 	"preset"
@@ -342,7 +342,7 @@
 		"mode"		"four_buttons"
 		"inputs"
 		{
-			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Radial WheelBack, , " } } } }
+			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Radial SI_WheelBack, , " } } } }
 		}
 	}
 	"group"
@@ -351,7 +351,7 @@
 		"mode"		"switches"
 		"inputs"
 		{
-			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Radial WheelMenu, , " } } } }
+			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Radial SI_WheelMenu, , " } } } }
 		}
 	}
 	"group"
@@ -363,7 +363,7 @@
 		}
 		"gameactions"
 		{
-			"Radial"		"WheelThrottle"
+			"Radial"		"SI_WheelThrottle"
 		}
 	}
 	"group"
@@ -375,7 +375,7 @@
 		}
 		"gameactions"
 		{
-			"Radial"		"WheelSelect"
+			"Radial"		"SI_WheelSelect"
 		}
 	}
 	"group"
@@ -384,7 +384,7 @@
 		"mode"		"dpad"
 		"inputs"
 		{
-			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Radial WheelClose, , " } } } }
+			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Radial SI_WheelClose, , " } } } }
 		}
 	}
 	"group"
@@ -396,7 +396,7 @@
 		}
 		"gameactions"
 		{
-			"Radial"		"WheelConfirm"
+			"Radial"		"SI_WheelConfirm"
 		}
 	}
 	"preset"
@@ -419,10 +419,10 @@
 		"mode"		"four_buttons"
 		"inputs"
 		{
-			"button_a" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridSelect, , " } } } }
-			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridClose, , " } } } }
-			"button_x" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridX, , " } } } }
-			"button_y" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridLegend, , " } } } }
+			"button_a" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridSelect, , " } } } }
+			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridClose, , " } } } }
+			"button_x" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridX, , " } } } }
+			"button_y" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridLegend, , " } } } }
 		}
 	}
 	"group"
@@ -431,10 +431,10 @@
 		"mode"		"switches"
 		"inputs"
 		{
-			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridAirstrike, , " } } } }
-			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridPause, , " } } } }
-			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridMenu, , " } } } }
-			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridExit, , " } } } }
+			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridAirstrike, , " } } } }
+			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridPause, , " } } } }
+			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridMenu, , " } } } }
+			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridExit, , " } } } }
 		}
 	}
 	"group"
@@ -443,11 +443,11 @@
 		"mode"		"joystick_move"
 		"inputs"
 		{
-			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridHoldFire, , " } } } }
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridHoldFire, , " } } } }
 		}
 		"gameactions"
 		{
-			"Battlegrid"		"GridCamera"
+			"Battlegrid"		"SI_GridCamera"
 		}
 	}
 	"group"
@@ -456,11 +456,11 @@
 		"mode"		"joystick_move"
 		"inputs"
 		{
-			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridFormOnMe, , " } } } }
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridFormOnMe, , " } } } }
 		}
 		"gameactions"
 		{
-			"Battlegrid"		"GridCursor"
+			"Battlegrid"		"SI_GridCursor"
 		}
 	}
 	"group"
@@ -469,10 +469,10 @@
 		"mode"		"dpad"
 		"inputs"
 		{
-			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridLance1, , " } } } }
-			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridLance2, , " } } } }
-			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridLance3, , " } } } }
-			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid GridLance4, , " } } } }
+			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridLance1, , " } } } }
+			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridLance2, , " } } } }
+			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridLance3, , " } } } }
+			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Battlegrid SI_GridLance4, , " } } } }
 		}
 	}
 	"group"
@@ -484,7 +484,7 @@
 		}
 		"gameactions"
 		{
-			"Battlegrid"		"GridZoomOut"
+			"Battlegrid"		"SI_GridZoomOut"
 		}
 	}
 	"group"
@@ -496,7 +496,7 @@
 		}
 		"gameactions"
 		{
-			"Battlegrid"		"GridZoomIn"
+			"Battlegrid"		"SI_GridZoomIn"
 		}
 	}
 	"preset"
@@ -520,10 +520,10 @@
 		"mode"		"four_buttons"
 		"inputs"
 		{
-			"button_a" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu Confirm, , " } } } }
-			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu Back, , " } } } }
-			"button_x" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu MenuX, , " } } } }
-			"button_y" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu MenuY, , " } } } }
+			"button_a" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_Confirm, , " } } } }
+			"button_b" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_Back, , " } } } }
+			"button_x" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_MenuX, , " } } } }
+			"button_y" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_MenuY, , " } } } }
 		}
 	}
 	"group"
@@ -532,10 +532,10 @@
 		"mode"		"switches"
 		"inputs"
 		{
-			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu TabLeft, , " } } } }
-			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu TabRight, , " } } } }
-			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu MenuStart, , " } } } }
-			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu MenuView, , " } } } }
+			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_TabLeft, , " } } } }
+			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_TabRight, , " } } } }
+			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_MenuStart, , " } } } }
+			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_MenuView, , " } } } }
 		}
 	}
 	"group"
@@ -544,11 +544,11 @@
 		"mode"		"joystick_move"
 		"inputs"
 		{
-			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu MenuL3, , " } } } }
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_MenuL3, , " } } } }
 		}
 		"gameactions"
 		{
-			"Menu"		"Navigate"
+			"Menu"		"SI_Navigate"
 		}
 	}
 	"group"
@@ -557,11 +557,11 @@
 		"mode"		"joystick_move"
 		"inputs"
 		{
-			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu MenuR3, , " } } } }
+			"click" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_MenuR3, , " } } } }
 		}
 		"gameactions"
 		{
-			"Menu"		"Scroll"
+			"Menu"		"SI_Scroll"
 		}
 	}
 	"group"
@@ -570,10 +570,10 @@
 		"mode"		"dpad"
 		"inputs"
 		{
-			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu Up, , " } } } }
-			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu Right, , " } } } }
-			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu Down, , " } } } }
-			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu Left, , " } } } }
+			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_Up, , " } } } }
+			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_Right, , " } } } }
+			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_Down, , " } } } }
+			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Menu SI_Left, , " } } } }
 		}
 	}
 	"group"
@@ -585,7 +585,7 @@
 		}
 		"gameactions"
 		{
-			"Menu"		"MenuLT"
+			"Menu"		"SI_MenuLT"
 		}
 	}
 	"group"
@@ -597,7 +597,7 @@
 		}
 		"gameactions"
 		{
-			"Menu"		"MenuRT"
+			"Menu"		"SI_MenuRT"
 		}
 	}
 	"preset"

@@ -100,6 +100,14 @@ SETS = {
     ],
 }
 
+# The game's built-in Unreal SteamController plugin asks Steam for a digital action named
+# after each of the game's own input actions and turns presses into that action's gamepad
+# key: a Steam action sharing a game name fires twice (once through the bridge), and one
+# whose game action has no gamepad key crashes the game. So every Steam action gets a
+# prefix no game input name has. See FINDINGS.md.
+PREFIX = "SI_"
+SETS = {s: [(PREFIX + n, t, title) for n, t, title in acts] for s, acts in SETS.items()}
+
 STICKS, TRIGGERS = {"LS", "RS"}, {"LT", "RT"}
 # XInput target -> (layout group source, input name inside that group)
 BUTTONS = {
@@ -116,11 +124,11 @@ SOURCES = {"button_diamond": "four_buttons", "switch": "switches", "joystick": "
            "right_trigger": "trigger"}
 # game: actions with a default button (the back grips, which an Xbox pad lacks);
 # the rest are left unbound for the player to place in Steam's layout editor.
-GAME_DEFAULTS = {
+GAME_DEFAULTS = {PREFIX + n: src for n, src in {
     "FireGroup3": ("switch", "button_back_left"), "FireGroup4": ("switch", "button_back_right"),
     "CenterTorso": ("switch", "button_back_left_upper"),
     "TargetNextHostile": ("switch", "button_back_right_upper"),
-}
+}.items()}
 # The game's mouse-look axes, and the scale from Steam's mouse delta to their input.
 AIM = "game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025"
 ANALOG_SOURCE = {"LS": "joystick", "RS": "right_joystick", "LT": "left_trigger", "RT": "right_trigger"}

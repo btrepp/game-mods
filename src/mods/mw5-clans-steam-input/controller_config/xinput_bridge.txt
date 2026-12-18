@@ -9,74 +9,74 @@ state menu Menu
 state cinematic Menu
 state battlegrid Battlegrid
 state radial Radial
-Throttle LS
-Torso RS
-Aim game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025
-FireGroup2 LT
-FireGroup1 RT
-JumpJets A
-Cancel B
-Stop X
-CenterLegs Y
-FireGroup5 LB
-WeaponSwap RB
-TargetNearest L3
-CycleZoom R3
-RadialMenu DUP
-ToggleView DRIGHT
-ScanMode DDOWN
-EditWeaponGroups DLEFT
-Menu START
-BattleGrid BACK
-FireGroup3 game FireWeaponGroup3
-FireGroup4 game FireWeaponGroup4
-FireGroup6 game FireWeaponGroup6
-CenterTorso game CenterTorso
-TargetNextHostile game TargetNextHostile
-TargetPrevHostile game TargetPrevHostile
-Throttle50 game SetThrottleTo50
-ThrottleMax game SetThrottleToMax
-NightVision game ToggleNightVision
-MASC game ToggleMASC
-WheelSelect RS
-WheelThrottle LS
-WheelConfirm RT
-WheelBack B
-WheelClose DUP
-WheelMenu START
-GridCamera LS
-GridCursor RS
-GridZoomOut LT
-GridZoomIn RT
-GridSelect A
-GridClose B
-GridX X
-GridLegend Y
-GridAirstrike LB
-GridPause RB
-GridHoldFire L3
-GridFormOnMe R3
-GridLance1 DUP
-GridLance2 DRIGHT
-GridLance3 DDOWN
-GridLance4 DLEFT
-GridMenu START
-GridExit BACK
-Navigate LS
-Scroll RS
-MenuLT LT
-MenuRT RT
-Confirm A
-Back B
-MenuX X
-MenuY Y
-TabLeft LB
-TabRight RB
-MenuL3 L3
-MenuR3 R3
-Up DUP
-Right DRIGHT
-Down DDOWN
-Left DLEFT
-MenuStart START
-MenuView BACK
+SI_Throttle LS
+SI_Torso RS
+SI_Aim game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025
+SI_FireGroup2 LT
+SI_FireGroup1 RT
+SI_JumpJets A
+SI_Cancel B
+SI_Stop X
+SI_CenterLegs Y
+SI_FireGroup5 LB
+SI_WeaponSwap RB
+SI_TargetNearest L3
+SI_CycleZoom R3
+SI_RadialMenu DUP
+SI_ToggleView DRIGHT
+SI_ScanMode DDOWN
+SI_EditWeaponGroups DLEFT
+SI_Menu START
+SI_BattleGrid BACK
+SI_FireGroup3 game FireWeaponGroup3
+SI_FireGroup4 game FireWeaponGroup4
+SI_FireGroup6 game FireWeaponGroup6
+SI_CenterTorso game CenterTorso
+SI_TargetNextHostile game TargetNextHostile
+SI_TargetPrevHostile game TargetPrevHostile
+SI_Throttle50 game SetThrottleTo50
+SI_ThrottleMax game SetThrottleToMax
+SI_NightVision game ToggleNightVision
+SI_MASC game ToggleMASC
+SI_WheelSelect RS
+SI_WheelThrottle LS
+SI_WheelConfirm RT
+SI_WheelBack B
+SI_WheelClose DUP
+SI_WheelMenu START
+SI_GridCamera LS
+SI_GridCursor RS
+SI_GridZoomOut LT
+SI_GridZoomIn RT
+SI_GridSelect A
+SI_GridClose B
+SI_GridX X
+SI_GridLegend Y
+SI_GridAirstrike LB
+SI_GridPause RB
+SI_GridHoldFire L3
+SI_GridFormOnMe R3
+SI_GridLance1 DUP
+SI_GridLance2 DRIGHT
+SI_GridLance3 DDOWN
+SI_GridLance4 DLEFT
+SI_GridMenu START
+SI_GridExit BACK
+SI_Navigate LS
+SI_Scroll RS
+SI_MenuLT LT
+SI_MenuRT RT
+SI_Confirm A
+SI_Back B
+SI_MenuX X
+SI_MenuY Y
+SI_TabLeft LB
+SI_TabRight RB
+SI_MenuL3 L3
+SI_MenuR3 R3
+SI_Up DUP
+SI_Right DRIGHT
+SI_Down DDOWN
+SI_Left DLEFT
+SI_MenuStart START
+SI_MenuView BACK
