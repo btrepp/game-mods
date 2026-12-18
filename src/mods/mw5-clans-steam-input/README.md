@@ -24,20 +24,58 @@ doesn't flip between controller and mouse modes.
 it sends Xbox buttons the game no longer listens to. In the game's controller settings, pick the
 mod's layout (it shows as the official/developer layout) instead.
 
+## Action sets follow the game
+
+Steam switches the action set with what the game is doing, so each mode can have its own
+bindings (and gyro, labels, ...) in Steam's controller settings:
+
+| game mode | action set |
+|---|---|
+| cockpit | Piloting |
+| command wheel open | Radial |
+| battle grid | Battlegrid |
+| menus, pause, cinematics | Menu |
+
+The mode comes from the game's own state (a small [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS)
+script, `SteamInputState`, that install.sh sets up), not from tracking buttons, so it can't
+drift out of sync. install.sh downloads a pinned UE4SS release and turns off the UE4SS hooks
+that crash this game. If you already have UE4SS installed, it is left alone (see FINDINGS.md).
+
 ## Default controls
 
-| Steam action | pad |
+The defaults match the game's own gamepad controls in every set.
+
+| Piloting | pad |
 |---|---|
 | Throttle / Torso | left / right stick |
 | Fire group 1 / 2 | RT / LT |
-| Jump jets / Cancel / Stop / Center legs | A / B / X / Y |
+| Jump jets / Cancel / Full stop / Center legs | A / B / X / Y |
 | Fire group 5 / Weapon swap | LB / RB |
 | Target nearest / Cycle zoom | L3 / R3 |
-| Radial menu / Toggle view / Scan / Edit weapon groups | D-pad ↑ → ↓ ← |
-| Menu / Battle grid | Start / Back |
+| Command wheel / Toggle view / Scan / Edit weapon groups | D-pad ↑ → ↓ ← |
+| Pause menu / Battle grid | Start / Back |
+
+| Radial | pad |
+|---|---|
+| Select / Throttle | right / left stick |
+| Confirm / Back / Close | RT / B / D-pad ↑ |
+
+| Battlegrid | pad |
+|---|---|
+| Camera / Cursor | left / right stick |
+| Zoom out / in | LT / RT |
+| Select-attack-move / Close / Legend | A / B / Y |
+| Air strike / Pause | LB / RB |
+| Hold fire / Form on me | L3 / R3 |
+| Lance slots 1-4 | D-pad ↑ → ↓ ← |
+| Back to cockpit | Back |
+
+Menu is the plain pad (Navigate, Confirm A, Back B, tabs LB/RB, ...).
 
 Change anything in Steam's controller settings for the game; it edits the game's actions,
-not keys.
+not keys. The sets come from `controller_config.py` (edit it and rerun to regenerate
+`controller_config/`).
 
-**Tested:** Steam Input → game input verified with a virtual pad (buttons arrive, menus
-respond). Not yet playtested by hand.
+**Tested:** with a virtual pad, the sets switch with the game (menus → cinematic →
+cockpit → wheel → battle grid → pause and back), and each set's buttons work in its mode.
+Not yet playtested by hand.

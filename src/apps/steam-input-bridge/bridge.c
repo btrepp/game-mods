@@ -6,9 +6,12 @@
 //
 // Per game, next to the executable's install root in controller_config/:
 //   game_actions_<appid>.vdf   the action manifest (+ its default layouts)
-//   xinput_bridge.txt          "set <ActionSet>" and "<Action> <target>" lines;
-//                              targets: A B X Y LB RB LT RT L3 R3 BACK START
-//                              DUP DDOWN DLEFT DRIGHT LS RS
+//   xinput_bridge.txt          "set <ActionSet>" (the first is the default),
+//                              "state <game state> <ActionSet>" and
+//                              "<Action> <target>" lines; targets: A B X Y LB RB
+//                              LT RT L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS
+// Game state: a mod (e.g. a UE4SS script) writes one word to steam_input_state.txt
+// next to the executable; the bridge activates the set its "state" line names.
 // Other pads, and pad 0 when Steam Input isn't active, go to the real XInput.
 // Logs to steam_input_bridge.log next to the executable.
 #include <stdarg.h>
@@ -56,8 +59,14 @@ typedef enum { T_BUTTON, T_LT, T_RT, T_LS, T_RS } TargetKind;
 typedef struct { char action[64]; TargetKind kind; WORD bit; Handle digital, analog; } Mapping;
 static Mapping maps[64];
 static int map_count;
-static char set_name[64] = "Gameplay";
-static Handle action_set;
+typedef struct { char name[64]; Handle handle; } ActionSet;
+static ActionSet sets[16];
+static int set_count;
+typedef struct { char state[64]; int set; } StateRule;
+static StateRule rules[32];
+static int rule_count;
+static int current_set;       // index into sets
+static char state_path[MAX_PATH];
 
 static FILE* logf;
 static int state;          // 0 = not tried, 1 = active, -1 = gave up
@@ -89,6 +98,21 @@ static bool parse_target(const char* t, Mapping* m) {
     return false;
 }
 
+static int find_set(const char* name) {
+    for (int i = 0; i < set_count; i++) if (strcmp(sets[i].name, name) == 0) return i;
+    return -1;
+}
+
+static void add_rule(const char* line) {
+    char st[64], set[64];
+    if (rule_count >= 32 || sscanf(line, "state %63s %63s", st, set) != 2) return;
+    int i = find_set(set);
+    if (i < 0 && set_count < 16) { i = set_count; snprintf(sets[set_count++].name, 64, "%s", set); }
+    if (i < 0) return;
+    snprintf(rules[rule_count].state, 64, "%s", st);
+    rules[rule_count++].set = i;
+}
+
 static void load_mapping(void) {
     char path[MAX_PATH];
     snprintf(path, sizeof(path), "%s\\controller_config\\xinput_bridge.txt", root);
@@ -97,14 +121,16 @@ static void load_mapping(void) {
     char line[256], a[64], t[64];
     while (fgets(line, sizeof(line), f) && map_count < 64) {
         if (line[0] == '#' || sscanf(line, "%63s %63s", a, t) != 2) continue;
-        if (strcmp(a, "set") == 0) { snprintf(set_name, sizeof(set_name), "%s", t); continue; }
+        if (strcmp(a, "set") == 0) { if (find_set(t) < 0 && set_count < 16) snprintf(sets[set_count++].name, 64, "%s", t); continue; }
+        if (strcmp(a, "state") == 0) { add_rule(line); continue; }
         Mapping* m = &maps[map_count];
         memset(m, 0, sizeof(*m));
         snprintf(m->action, sizeof(m->action), "%s", a);
         if (parse_target(t, m)) map_count++; else say("unknown target %s for %s", t, a);
     }
     fclose(f);
-    say("mapping: %d actions, set %s", map_count, set_name);
+    if (set_count == 0) snprintf(sets[set_count++].name, 64, "Gameplay");
+    say("mapping: %d actions, %d sets (default %s), %d state rules", map_count, set_count, sets[0].name, rule_count);
 }
 
 static bool load_steam(void) {
@@ -130,8 +156,11 @@ static bool load_steam(void) {
 // Look up the action set and any action handles still missing; returns how many are missing.
 // Right after SetInputActionManifestFilePath Steam may not have every action yet.
 static int resolve(void) {
-    if (!action_set) action_set = api.set_handle(api.si, set_name);
     int missing = 0;
+    for (int i = 0; i < set_count; i++) {
+        if (!sets[i].handle) sets[i].handle = api.set_handle(api.si, sets[i].name);
+        if (!sets[i].handle) missing++;
+    }
     for (int i = 0; i < map_count; i++) {
         Mapping* m = &maps[i];
         if (m->digital || m->analog) continue;
@@ -148,9 +177,11 @@ static void resolve_later(void) {
     static int tries, done;
     if (done || ++tries % 120) return;
     int missing = resolve();
-    if (missing == 0) { done = 1; say("all %d actions resolved", map_count); return; }
+    if (missing == 0) { done = 1; say("all %d actions and %d sets resolved", map_count, set_count); return; }
     if (tries >= 120 * 30) {
         done = 1;
+        for (int i = 0; i < set_count; i++)
+            if (!sets[i].handle) say("action set not in manifest: %s", sets[i].name);
         for (int i = 0; i < map_count; i++)
             if (!maps[i].digital && !maps[i].analog) say("action not in manifest: %s", maps[i].action);
     }
@@ -171,8 +202,8 @@ static void start_now(void) {
     if (!ok) { state = -1; busy = 0; return; }
     api.run_frame(api.si, false);
     int missing = resolve();
-    say("action set %s = %llu, %d/%d actions resolved%s", set_name, (unsigned long long)action_set,
-        map_count - missing, map_count, missing ? " (retrying the rest)" : "");
+    say("%d sets + %d actions, %d unresolved%s", set_count, map_count, missing,
+        missing ? " (retrying)" : "");
     state = 1;
     busy = 0;
 }
@@ -201,6 +232,7 @@ static void apply(const Mapping* m, Handle pad, XGamepad* g) {
     }
     if (m->kind == T_LS || m->kind == T_RS) {
         AnalogData d = api.analog(api.si, pad, m->analog);
+        if (!d.active) return; // action not in the active set: leave the stick to the one that is
         if (m->kind == T_LS) { g->sThumbLX = axis(d.x); g->sThumbLY = axis(d.y); }
         else { g->sThumbRX = axis(d.x); g->sThumbRY = axis(d.y); }
         return;
@@ -208,7 +240,24 @@ static void apply(const Mapping* m, Handle pad, XGamepad* g) {
     float v = m->analog ? api.analog(api.si, pad, m->analog).x
                         : (api.digital(api.si, pad, m->digital).state ? 1.0f : 0.0f);
     BYTE b = (BYTE)(v < 0 ? 0 : (v > 1 ? 255 : v * 255.0f));
-    if (m->kind == T_LT) g->bLeftTrigger = b; else g->bRightTrigger = b;
+    BYTE* out = m->kind == T_LT ? &g->bLeftTrigger : &g->bRightTrigger;
+    if (b > *out) *out = b; // several sets may map the same trigger
+}
+
+// Every ~quarter second: read the game state word and pick the action set for it.
+static void follow_state(void) {
+    static int tick;
+    static char last[64];
+    if (rule_count == 0 || tick++ % 15) return;
+    char word[64] = "";
+    FILE* f = fopen(state_path, "r");
+    if (f) { if (fscanf(f, "%63s", word) != 1) word[0] = 0; fclose(f); }
+    if (strcmp(word, last) == 0) return;
+    snprintf(last, sizeof(last), "%s", word);
+    int set = 0;
+    for (int i = 0; i < rule_count; i++) if (strcmp(rules[i].state, word) == 0) { set = rules[i].set; break; }
+    if (set != current_set) say("state %s -> set %s", word[0] ? word : "(none)", sets[set].name);
+    current_set = set;
 }
 
 // Pad 0 from Steam actions; false only when Steam Input is not active.
@@ -226,7 +275,9 @@ static bool steam_state(XState* out) {
     // No controller yet: still report pad 0 (neutral). Unreal only re-polls an empty slot
     // after a Windows device-change message, which never comes for Steam-hidden pads.
     if (count < 1) { out->Gamepad = g; out->dwPacketNumber = packet; return true; }
-    api.activate(api.si, pads[0], action_set);
+    follow_state();
+    Handle set = sets[current_set].handle ? sets[current_set].handle : sets[0].handle;
+    api.activate(api.si, pads[0], set);
     for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
     if (g.wButtons != last_buttons) { say("buttons %04x", g.wButtons); last_buttons = g.wButtons; }
     if (memcmp(&g, &out->Gamepad, sizeof(g)) != 0) packet++;
@@ -326,6 +377,9 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID unused) {
         char* s = strrchr(root, '\\');
         if (s) *s = 0;
     }
+    snprintf(state_path, sizeof(state_path), "%s", exe);
+    char* sl = strrchr(state_path, '\\');
+    if (sl) strcpy(sl + 1, "steam_input_state.txt");
     say("steam-input-bridge loaded into %s (root %s)", exe, root);
     load_real();
     load_mapping();

@@ -16,8 +16,16 @@ Proton it needs `"xinput1_4"="native,builtin"` in the prefix `user.reg`. Per gam
   `configurations` with a default layout per controller type, and `legacy_set "0"`. See
   `../siapi-spike/`.
 - the default layout(s) it names;
-- `xinput_bridge.txt`: `set <ActionSet>` plus `<Action> <target>` lines (`A B X Y LB RB LT RT
-  L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS`).
+- `xinput_bridge.txt`: `set <ActionSet>` lines (the first is the default), `<Action> <target>`
+  lines (`A B X Y LB RB LT RT L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS`), and optional
+  `state <word> <ActionSet>` lines.
+
+**Switching sets by game state:** a game-side mod writes one word to
+`steam_input_state.txt` next to the executable; about four times a second the bridge reads
+it and activates the set its `state` line names (unknown word → the default set). Actions of
+every set are read each frame: buttons are OR'd, sticks only come from actions Steam reports
+active, so an inactive set never zeroes a stick. MW5 uses a UE4SS script for this
+(`../../mods/mw5-clans-steam-input/`).
 
 Other pads, and pad 0 when Steam Input isn't active, pass through to the real XInput.
 Logs to `steam_input_bridge.log` next to the executable.

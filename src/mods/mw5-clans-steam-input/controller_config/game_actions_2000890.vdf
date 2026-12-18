@@ -1,7 +1,7 @@
 "In Game Actions"
 {
 	"major_revision"		"0"
-	"minor_revision"		"1"
+	"minor_revision"		"2"
 	"configurations"
 	{
 		"controller_triton"	{ "0" { "path" "mw5_gamepad.vdf" } }
@@ -44,30 +44,159 @@
 				"BattleGrid"		"#Action_BattleGrid"
 			}
 		}
+		"Radial"
+		{
+			"title"		"#Set_Radial"
+			"legacy_set"		"0"
+			"StickPadGyro"
+			{
+				"WheelSelect"	{ "title" "#Action_WheelSelect"	"input_mode" "joystick_move" }
+				"WheelThrottle"	{ "title" "#Action_WheelThrottle"	"input_mode" "joystick_move" }
+			}
+			"AnalogTrigger"
+			{
+				"WheelConfirm"		"#Action_WheelConfirm"
+			}
+			"Button"
+			{
+				"WheelBack"		"#Action_WheelBack"
+				"WheelClose"		"#Action_WheelClose"
+				"WheelMenu"		"#Action_WheelMenu"
+			}
+		}
+		"Battlegrid"
+		{
+			"title"		"#Set_Battlegrid"
+			"legacy_set"		"0"
+			"StickPadGyro"
+			{
+				"GridCamera"	{ "title" "#Action_GridCamera"	"input_mode" "joystick_move" }
+				"GridCursor"	{ "title" "#Action_GridCursor"	"input_mode" "joystick_move" }
+			}
+			"AnalogTrigger"
+			{
+				"GridZoomOut"		"#Action_GridZoomOut"
+				"GridZoomIn"		"#Action_GridZoomIn"
+			}
+			"Button"
+			{
+				"GridSelect"		"#Action_GridSelect"
+				"GridClose"		"#Action_GridClose"
+				"GridX"		"#Action_GridX"
+				"GridLegend"		"#Action_GridLegend"
+				"GridAirstrike"		"#Action_GridAirstrike"
+				"GridPause"		"#Action_GridPause"
+				"GridHoldFire"		"#Action_GridHoldFire"
+				"GridFormOnMe"		"#Action_GridFormOnMe"
+				"GridLance1"		"#Action_GridLance1"
+				"GridLance2"		"#Action_GridLance2"
+				"GridLance3"		"#Action_GridLance3"
+				"GridLance4"		"#Action_GridLance4"
+				"GridMenu"		"#Action_GridMenu"
+				"GridExit"		"#Action_GridExit"
+			}
+		}
+		"Menu"
+		{
+			"title"		"#Set_Menu"
+			"legacy_set"		"0"
+			"StickPadGyro"
+			{
+				"Navigate"	{ "title" "#Action_Navigate"	"input_mode" "joystick_move" }
+				"Scroll"	{ "title" "#Action_Scroll"	"input_mode" "joystick_move" }
+			}
+			"AnalogTrigger"
+			{
+				"MenuLT"		"#Action_MenuLT"
+				"MenuRT"		"#Action_MenuRT"
+			}
+			"Button"
+			{
+				"Confirm"		"#Action_Confirm"
+				"Back"		"#Action_Back"
+				"MenuX"		"#Action_MenuX"
+				"MenuY"		"#Action_MenuY"
+				"TabLeft"		"#Action_TabLeft"
+				"TabRight"		"#Action_TabRight"
+				"MenuL3"		"#Action_MenuL3"
+				"MenuR3"		"#Action_MenuR3"
+				"Up"		"#Action_Up"
+				"Right"		"#Action_Right"
+				"Down"		"#Action_Down"
+				"Left"		"#Action_Left"
+				"MenuStart"		"#Action_MenuStart"
+				"MenuView"		"#Action_MenuView"
+			}
+		}
 	}
 	"localization"
 	{
 		"english"
 		{
 			"Set_Piloting"		"Piloting"
+			"Set_Radial"		"Radial"
+			"Set_Battlegrid"		"Battlegrid"
+			"Set_Menu"		"Menu"
 			"Action_Throttle"		"Throttle / Turn"
 			"Action_Torso"		"Torso / Aim"
-			"Action_FireGroup2"		"Fire group 2 / Zoom out"
-			"Action_FireGroup1"		"Fire group 1 / Select"
-			"Action_JumpJets"		"Jump jets / Confirm"
-			"Action_Cancel"		"Cancel / Close panel"
-			"Action_Stop"		"Stop / Interact"
+			"Action_FireGroup2"		"Fire group 2"
+			"Action_FireGroup1"		"Fire group 1"
+			"Action_JumpJets"		"Jump jets"
+			"Action_Cancel"		"Cancel"
+			"Action_Stop"		"Full stop / Interact"
 			"Action_CenterLegs"		"Center legs"
-			"Action_FireGroup5"		"Fire group 5 / Air strike NARC"
-			"Action_WeaponSwap"		"Weapon swap / Pause (battle grid)"
-			"Action_TargetNearest"		"Target nearest / Hold fire (battle grid)"
-			"Action_CycleZoom"		"Cycle zoom / Form on me (battle grid)"
-			"Action_RadialMenu"		"Radial menu / Lance slot 1"
-			"Action_ToggleView"		"Toggle view / Lance slot 2"
-			"Action_ScanMode"		"Scan mode / Lance slot 3"
-			"Action_EditWeaponGroups"		"Edit weapon groups / Lance slot 4"
-			"Action_Menu"		"Menu"
+			"Action_FireGroup5"		"Fire group 5"
+			"Action_WeaponSwap"		"Weapon swap"
+			"Action_TargetNearest"		"Target nearest"
+			"Action_CycleZoom"		"Cycle zoom"
+			"Action_RadialMenu"		"Command wheel"
+			"Action_ToggleView"		"Toggle view"
+			"Action_ScanMode"		"Scan mode"
+			"Action_EditWeaponGroups"		"Edit weapon groups"
+			"Action_Menu"		"Pause menu"
 			"Action_BattleGrid"		"Battle grid"
+			"Action_WheelSelect"		"Wheel: select"
+			"Action_WheelThrottle"		"Throttle / Turn"
+			"Action_WheelConfirm"		"Wheel: confirm"
+			"Action_WheelBack"		"Wheel: back"
+			"Action_WheelClose"		"Wheel: close"
+			"Action_WheelMenu"		"Pause menu"
+			"Action_GridCamera"		"Move camera"
+			"Action_GridCursor"		"Move cursor"
+			"Action_GridZoomOut"		"Zoom out"
+			"Action_GridZoomIn"		"Zoom in"
+			"Action_GridSelect"		"Select / Attack / Move to"
+			"Action_GridClose"		"Close"
+			"Action_GridX"		"X button"
+			"Action_GridLegend"		"Toggle legend"
+			"Action_GridAirstrike"		"Air strike"
+			"Action_GridPause"		"Toggle pause"
+			"Action_GridHoldFire"		"Hold fire"
+			"Action_GridFormOnMe"		"Form on me"
+			"Action_GridLance1"		"Lance slot 1"
+			"Action_GridLance2"		"Lance slot 2"
+			"Action_GridLance3"		"Lance slot 3"
+			"Action_GridLance4"		"Lance slot 4"
+			"Action_GridMenu"		"Pause menu"
+			"Action_GridExit"		"Back to cockpit"
+			"Action_Navigate"		"Navigate"
+			"Action_Scroll"		"Scroll / Rotate"
+			"Action_MenuLT"		"Left trigger"
+			"Action_MenuRT"		"Right trigger"
+			"Action_Confirm"		"Confirm / Skip"
+			"Action_Back"		"Back"
+			"Action_MenuX"		"Option X"
+			"Action_MenuY"		"Option Y"
+			"Action_TabLeft"		"Previous tab"
+			"Action_TabRight"		"Next tab"
+			"Action_MenuL3"		"Left stick click"
+			"Action_MenuR3"		"Right stick click"
+			"Action_Up"		"Up"
+			"Action_Right"		"Right"
+			"Action_Down"		"Down"
+			"Action_Left"		"Left"
+			"Action_MenuStart"		"Start"
+			"Action_MenuView"		"View"
 		}
 	}
 }

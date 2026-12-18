@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install native Steam Input for MechWarrior 5: Clans on Linux / SteamOS (Proton).
-#   ./install.sh             install the bridge DLL + controller_config, set the xinput1_4 override
+#   ./install.sh             install the bridge DLL + controller_config, set the xinput1_4 override,
+#                            and UE4SS + the SteamInputState script (switches action sets by game mode)
 #   ./install.sh --uninstall remove them again
 #   ./install.sh --force     install even if the game build is outside mod.json's tested range
 # Run with the game closed.
@@ -8,6 +9,11 @@ APPID=2000890
 GAMEDIR="MechWarrior 5 Clans"
 EXEDIR="MW5Clans/Binaries/Win64"
 PROCESS='MechWarrior-Win64-Shipping[.]exe'
+UE4SS_VER=v4.0.0
+UE4SS_SHA=251ad0d1381a241750e036f5918cbf2b5d7ec58ebc608cb2dd09d459d0c81e45
+UE4SS_ZIP=vendor/UE4SS_$UE4SS_VER.zip
+# UE4SS hooks that crash this game ~16 s after start (FINDINGS.md); the script needs none.
+UE4SS_OFF=(InitGameState LoadMap CallFunctionByNameWithArguments BeginPlay EndPlay LocalPlayerExec AActorTick GameViewportClientTick ProcessConsoleExec UStructLink)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -39,12 +45,18 @@ done < <(sed -n 's/^\s*"path"\s*"\(.*\)"/\1/p' "$HOME/.local/share/Steam/steamap
 REG="$PFX/user.reg"
 DLL="${GAME:?}/${EXEDIR:?}/xinput1_4.dll"
 CC="${GAME:?}/controller_config"
+BIN="${GAME:?}/${EXEDIR:?}"
+MARK="$BIN/ue4ss/.installed-by-game-mods"
 
 if [[ ${1:-} == --uninstall ]]; then
     rm -f "${DLL:?}" "${GAME:?}/${EXEDIR:?}/steam_input_bridge.log"
     [[ -d $CC ]] && chmod -R u+w "$CC"
     rm -rf "${CC:?}"
     sed -i '/^"xinput1_4"="native,builtin"\r\?$/d' "$REG"
+    rm -rf "${BIN:?}/ue4ss/Mods/SteamInputState"
+    rm -f "${BIN:?}/steam_input_state.txt"
+    [[ -f ${BIN:?}/ue4ss/Mods/mods.txt ]] && sed -i '/^SteamInputState : /d' "$BIN/ue4ss/Mods/mods.txt"
+    if [[ -f $MARK ]]; then rm -rf "${BIN:?}/ue4ss" "${BIN:?}/dwmapi.dll"; fi
     echo "Removed."
     exit 0
 fi
@@ -65,6 +77,29 @@ install -m644 xinput1_4.dll "$DLL"
 [[ -d $CC ]] && chmod -R u+w "$CC"
 rm -rf "${CC:?}"
 cp -r --no-preserve=mode controller_config "$CC"
+
+# UE4SS runs the SteamInputState script. Keep a UE4SS the player installed themselves.
+if [[ -e $BIN/ue4ss/UE4SS.dll && ! -f $MARK ]]; then
+    echo "UE4SS is already installed: leaving it. If the game crashes, turn these off in" >&2
+    echo "  ue4ss/UE4SS-settings.ini [Hooks]: $(printf "Hook%s " "${UE4SS_OFF[@]}")" >&2
+else
+    if [[ ! -f $UE4SS_ZIP ]]; then
+        mkdir -p vendor
+        curl -fsSL -o "$UE4SS_ZIP" "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/$UE4SS_VER/UE4SS_$UE4SS_VER.zip"
+    fi
+    echo "$UE4SS_SHA  $UE4SS_ZIP" | sha256sum -c --quiet
+    unzip -qo "$UE4SS_ZIP" dwmapi.dll ue4ss/UE4SS.dll ue4ss/LICENSE ue4ss/UE4SS-settings.ini -d "$BIN"
+    touch "$MARK"
+    for h in "${UE4SS_OFF[@]}"; do
+        sed -i -E "s/^(Hook$h\s*=\s*)1/\10/" "$BIN/ue4ss/UE4SS-settings.ini"
+    done
+fi
+mkdir -p "$BIN/ue4ss/Mods"
+rm -rf "${BIN:?}/ue4ss/Mods/SteamInputState"
+cp -r --no-preserve=mode ue4ss/Mods/SteamInputState "$BIN/ue4ss/Mods/"
+MODS="$BIN/ue4ss/Mods/mods.txt"
+touch "$MODS"
+grep -q '^SteamInputState : ' "$MODS" || printf 'SteamInputState : 1\n' >> "$MODS"
 
 # Load xinput1_4.dll from the game folder without a launch option.
 if ! grep -q '^"xinput1_4"=' "$REG"; then
