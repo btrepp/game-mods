@@ -69,9 +69,50 @@ local function game_state()
     return "piloting"
 end
 
+-- For the bridge's "game" targets: where the game's input bindings and their handler objects
+-- live, written to steam_input_bind.txt whenever the piloted mech changes. The bridge reads
+-- the bindings (Unreal's UInputComponent) itself and calls the handlers natively.
+--   comp <addr>          an input component (player controller, pawn)
+--   obj <addr>           an object handlers may be bound to (controller, pawn, mech input handler)
+--   name <index> <Name>  FName comparison index of every input action/axis name
+local bound_pawn = -1
+local function export_bindings()
+    local pc = live("KelPlayerController_C")
+    local pawn = pc and pc.Pawn
+    local key = (pawn and pawn:IsValid()) and pawn:GetAddress() or 0
+    if key == bound_pawn then return end
+    bound_pawn = key
+    local f = io.open("steam_input_bind.tmp", "w")
+    if not f then return end
+    if key ~= 0 then
+        for _, c in ipairs({ pc.InputComponent, pawn.InputComponent }) do
+            if c and c:IsValid() then f:write(string.format("comp %x\n", c:GetAddress())) end
+        end
+        f:write(string.format("obj %x\nobj %x\n", pc:GetAddress(), pawn:GetAddress()))
+        local pn = pawn:GetFName():ToString() .. "."
+        for _, h in ipairs(FindAllOf("MWMechInputHandler") or {}) do
+            if h:IsValid() and h:GetFullName():find(pn, 1, true) then f:write(string.format("obj %x\n", h:GetAddress())) end
+        end
+        local settings = StaticFindObject("/Script/Engine.Default__InputSettings")
+        for _, field in ipairs({ "ActionMappings", "AxisMappings" }) do
+            local arr = settings[field]
+            for i = 1, #arr do
+                local nm = (field == "ActionMappings") and arr[i].ActionName or arr[i].AxisName
+                f:write(string.format("name %d %s\n", nm:GetComparisonIndex(), nm:ToString()))
+            end
+        end
+    end
+    f:close()
+    os.remove("steam_input_bind.txt")
+    os.rename("steam_input_bind.tmp", "steam_input_bind.txt")
+    print("[SteamInputState] bindings exported\n")
+end
+
 LoopInGameThreadWithDelay(250, function()
     local ok, st = pcall(game_state)
     if ok then write_state(st) else print("[SteamInputState] " .. tostring(st) .. "\n") end
+    local ok2, err = pcall(export_bindings)
+    if not ok2 then print("[SteamInputState] bindings: " .. tostring(err) .. "\n") end
     return false
 end)
 write_state("menu")

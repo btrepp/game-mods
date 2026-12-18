@@ -2,10 +2,12 @@
 
 Makes MechWarrior 5: Clans a **native Steam Input game**: Steam's controller settings show the game's own
 actions (Jump, Fire, ...) in an action set, and a default layout is ready out of the box,
-with gyro aiming as mouse. The game itself still sees an ordinary Xbox pad.
+with gyro aiming.
 
 How: a small replacement `xinput1_4.dll` ([steam-input-bridge](../../apps/steam-input-bridge/))
-reads Steam's actions and hands them to the game as Xbox buttons and sticks.
+reads Steam's actions. The pad's controls reach the game as Xbox buttons and sticks; the
+rest (gyro aim, fire groups 3/4/6, center torso, throttle presets, ...) call the game's own
+input handlers directly, so they need no keyboard or mouse and the prompts stay on gamepad.
 
 ## Install (Linux / SteamOS)
 
@@ -57,6 +59,10 @@ The defaults match the game's own gamepad controls in every set.
 | Target nearest / Cycle zoom | L3 / R3 |
 | Command wheel / Toggle view / Scan / Edit weapon groups | D-pad ↑ → ↓ ← |
 | Pause menu / Battle grid | Start / Back |
+| Gyro aim (torso) | gyro, while the right thumb rests on the stick or pad |
+| Center torso / Next hostile target | back grips, upper left / right |
+| Fire group 3 / 4 | back grips, lower left / right |
+| Fire group 6, previous target, throttle 50% / full, night vision, MASC | unbound: add in Steam |
 
 | Radial | pad |
 |---|---|
@@ -79,6 +85,8 @@ Change anything in Steam's controller settings for the game; it edits the game's
 not keys. The sets come from `controller_config.py` (edit it and rerun to regenerate
 `controller_config/`).
 
-**Tested:** with a virtual pad, the sets switch with the game (menus → cinematic →
+**Tested:** with a virtual Steam Controller, gyro turns the torso through the game's
+mouse-look handler at about 1:1 (10° of controller turn → 11° of torso), pitch the right
+way up, and the upper-left grip centers the torso. With a virtual pad, the sets switch with the game (menus → cinematic →
 cockpit → wheel → battle grid → pause and back), and each set's buttons work in its mode.
 Not yet playtested by hand.

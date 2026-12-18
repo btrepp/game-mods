@@ -14,11 +14,15 @@ LAYOUT = "mw5_gamepad.vdf"
 STATES = {"piloting": "Piloting", "menu": "Menu", "cinematic": "Menu",
           "battlegrid": "Battlegrid", "radial": "Radial"}
 
-# set -> [(action, XInput target, title)]
+# set -> [(action, target, title)]. A target is an XInput output (what an Xbox pad
+# would do), "game:<GameAction>" (the bridge calls that game action's own handlers,
+# so it needs no pad button: keyboard-only controls get a Steam action too), or AIM
+# (a mouse-like action the bridge feeds to the game's mouse-look axes, bound to gyro).
 SETS = {
     "Piloting": [
         ("Throttle", "LS", "Throttle / Turn"),
         ("Torso", "RS", "Torso / Aim"),
+        ("Aim", "AIM", "Gyro aim"),
         ("FireGroup2", "LT", "Fire group 2"),
         ("FireGroup1", "RT", "Fire group 1"),
         ("JumpJets", "A", "Jump jets"),
@@ -35,6 +39,16 @@ SETS = {
         ("EditWeaponGroups", "DLEFT", "Edit weapon groups"),
         ("Menu", "START", "Pause menu"),
         ("BattleGrid", "BACK", "Battle grid"),
+        ("FireGroup3", "game:FireWeaponGroup3", "Fire group 3"),
+        ("FireGroup4", "game:FireWeaponGroup4", "Fire group 4"),
+        ("FireGroup6", "game:FireWeaponGroup6", "Fire group 6"),
+        ("CenterTorso", "game:CenterTorso", "Center torso"),
+        ("TargetNextHostile", "game:TargetNextHostile", "Next hostile target"),
+        ("TargetPrevHostile", "game:TargetPrevHostile", "Previous hostile target"),
+        ("Throttle50", "game:SetThrottleTo50", "Throttle 50%"),
+        ("ThrottleMax", "game:SetThrottleToMax", "Throttle full"),
+        ("NightVision", "game:ToggleNightVision", "Night vision"),
+        ("MASC", "game:ToggleMASC", "MASC"),
     ],
     "Radial": [
         ("WheelSelect", "RS", "Wheel: select"),
@@ -100,6 +114,15 @@ BUTTONS = {
 SOURCES = {"button_diamond": "four_buttons", "switch": "switches", "joystick": "joystick_move",
            "right_joystick": "joystick_move", "dpad": "dpad", "left_trigger": "trigger",
            "right_trigger": "trigger"}
+# game: actions with a default button (the back grips, which an Xbox pad lacks);
+# the rest are left unbound for the player to place in Steam's layout editor.
+GAME_DEFAULTS = {
+    "FireGroup3": ("switch", "button_back_left"), "FireGroup4": ("switch", "button_back_right"),
+    "CenterTorso": ("switch", "button_back_left_upper"),
+    "TargetNextHostile": ("switch", "button_back_right_upper"),
+}
+# The game's mouse-look axes, and the scale from Steam's mouse delta to their input.
+AIM = "game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025"
 ANALOG_SOURCE = {"LS": "joystick", "RS": "right_joystick", "LT": "left_trigger", "RT": "right_trigger"}
 
 
@@ -107,12 +130,13 @@ def actions_block() -> str:
     out = ['\t"actions"', "\t{"]
     for s, acts in SETS.items():
         out += [f'\t\t"{s}"', "\t\t{", f'\t\t\t"title"\t\t"#Set_{s}"', '\t\t\t"legacy_set"\t\t"0"']
-        sticks = [a for a in acts if a[1] in STICKS]
+        sticks = [a for a in acts if a[1] in STICKS | {"AIM"}]
         trig = [a for a in acts if a[1] in TRIGGERS]
-        btn = [a for a in acts if a[1] not in STICKS | TRIGGERS]
+        btn = [a for a in acts if a[1] not in STICKS | TRIGGERS | {"AIM"}]
         if sticks:
             out += ['\t\t\t"StickPadGyro"', "\t\t\t{"]
-            out += [f'\t\t\t\t"{n}"\t{{ "title" "#Action_{n}"\t"input_mode" "joystick_move" }}' for n, _, _ in sticks]
+            out += [f'\t\t\t\t"{n}"\t{{ "title" "#Action_{n}"\t"input_mode" '
+                    f'"{"absolute_mouse" if t == "AIM" else "joystick_move"}" }}' for n, t, _ in sticks]
             out += ["\t\t\t}"]
         if trig:
             out += ['\t\t\t"AnalogTrigger"', "\t\t\t{"] + [f'\t\t\t\t"{n}"\t\t"#Action_{n}"' for n, _, _ in trig] + ["\t\t\t}"]
@@ -131,12 +155,15 @@ def layout_groups() -> str:
         groups = {}
         for src in SOURCES:
             groups[src] = {"inputs": [], "analog": None}
+        aim = None
         for n, t, _ in acts:
-            if t in BUTTONS:
-                src, inp = BUTTONS[t]
+            if t == "AIM":
+                aim = n
+            elif t in BUTTONS or n in GAME_DEFAULTS:
+                src, inp = BUTTONS.get(t) or GAME_DEFAULTS[n]
                 groups[src]["inputs"].append(
                     f'\t\t\t"{inp}" {{ "activators" {{ "Full_Press" {{ "bindings" {{ "binding" "game_action {s} {n}, , " }} }} }} }}')
-            else:
+            elif t in ANALOG_SOURCE:
                 groups[ANALOG_SOURCE[t]]["analog"] = n
         bindings = []
         for src, g in groups.items():
@@ -149,9 +176,10 @@ def layout_groups() -> str:
             out += ["\t}"]
             bindings.append(f'\t\t\t"{gid}"\t\t"{src} active"')
             gid += 1
-        if s == "Piloting":  # as before: gyro present but off until the player binds it
+        if aim:  # gyro drives the aim action (Steam's default: while the right thumb rests)
             out += ['\t"group"', "\t{", f'\t\t"id"\t\t"{gid}"', '\t\t"mode"\t\t"gyro_to_mouse"',
-                    '\t\t"inputs"', "\t\t{", "\t\t}", "\t}"]
+                    '\t\t"inputs"', "\t\t{", "\t\t}",
+                    '\t\t"gameactions"', "\t\t{", f'\t\t\t"{s}"\t\t"{aim}"', "\t\t}", "\t}"]
             bindings.append(f'\t\t\t"{gid}"\t\t"gyro active"')
             gid += 1
         out += ['\t"preset"', "\t{", f'\t\t"id"\t\t"{preset}"', f'\t\t"name"\t\t"{s}"',
@@ -178,10 +206,12 @@ def layout() -> str:
 
 def mapping() -> str:
     out = ["# steam-input-bridge mapping for MechWarrior 5: Clans (generated by controller_config.py)",
-           "# Steam action -> XInput output; the first set is the default."]
+           "# Steam action -> XInput output or game action; the first set is the default."]
     out += [f"set {s}" for s in SETS]
     out += [f"state {st} {s}" for st, s in STATES.items()]
-    out += [f"{n} {t}" for acts in SETS.values() for n, t, _ in acts]
+    def target(t: str) -> str:
+        return AIM if t == "AIM" else f"game {t[5:]}" if t.startswith("game:") else t
+    out += [f"{n} {target(t)}" for acts in SETS.values() for n, t, _ in acts]
     return "\n".join(out) + "\n"
 
 

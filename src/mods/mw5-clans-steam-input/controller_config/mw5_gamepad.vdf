@@ -17,6 +17,7 @@
 			{
 				"Throttle"	{ "title" "#Action_Throttle"	"input_mode" "joystick_move" }
 				"Torso"	{ "title" "#Action_Torso"	"input_mode" "joystick_move" }
+				"Aim"	{ "title" "#Action_Aim"	"input_mode" "absolute_mouse" }
 			}
 			"AnalogTrigger"
 			{
@@ -39,6 +40,16 @@
 				"EditWeaponGroups"		"#Action_EditWeaponGroups"
 				"Menu"		"#Action_Menu"
 				"BattleGrid"		"#Action_BattleGrid"
+				"FireGroup3"		"#Action_FireGroup3"
+				"FireGroup4"		"#Action_FireGroup4"
+				"FireGroup6"		"#Action_FireGroup6"
+				"CenterTorso"		"#Action_CenterTorso"
+				"TargetNextHostile"		"#Action_TargetNextHostile"
+				"TargetPrevHostile"		"#Action_TargetPrevHostile"
+				"Throttle50"		"#Action_Throttle50"
+				"ThrottleMax"		"#Action_ThrottleMax"
+				"NightVision"		"#Action_NightVision"
+				"MASC"		"#Action_MASC"
 			}
 		}
 		"Radial"
@@ -136,6 +147,7 @@
 			"Set_Menu"		"Menu"
 			"Action_Throttle"		"Throttle / Turn"
 			"Action_Torso"		"Torso / Aim"
+			"Action_Aim"		"Gyro aim"
 			"Action_FireGroup2"		"Fire group 2"
 			"Action_FireGroup1"		"Fire group 1"
 			"Action_JumpJets"		"Jump jets"
@@ -152,6 +164,16 @@
 			"Action_EditWeaponGroups"		"Edit weapon groups"
 			"Action_Menu"		"Pause menu"
 			"Action_BattleGrid"		"Battle grid"
+			"Action_FireGroup3"		"Fire group 3"
+			"Action_FireGroup4"		"Fire group 4"
+			"Action_FireGroup6"		"Fire group 6"
+			"Action_CenterTorso"		"Center torso"
+			"Action_TargetNextHostile"		"Next hostile target"
+			"Action_TargetPrevHostile"		"Previous hostile target"
+			"Action_Throttle50"		"Throttle 50%"
+			"Action_ThrottleMax"		"Throttle full"
+			"Action_NightVision"		"Night vision"
+			"Action_MASC"		"MASC"
 			"Action_WheelSelect"		"Wheel: select"
 			"Action_WheelThrottle"		"Throttle / Turn"
 			"Action_WheelConfirm"		"Wheel: confirm"
@@ -218,6 +240,10 @@
 			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting WeaponSwap, , " } } } }
 			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting Menu, , " } } } }
 			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting BattleGrid, , " } } } }
+			"button_back_left" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting FireGroup3, , " } } } }
+			"button_back_right" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting FireGroup4, , " } } } }
+			"button_back_left_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting CenterTorso, , " } } } }
+			"button_back_right_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting TargetNextHostile, , " } } } }
 		}
 	}
 	"group"
@@ -288,6 +314,10 @@
 		"mode"		"gyro_to_mouse"
 		"inputs"
 		{
+		}
+		"gameactions"
+		{
+			"Piloting"		"Aim"
 		}
 	}
 	"preset"

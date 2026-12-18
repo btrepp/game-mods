@@ -59,7 +59,7 @@ pad only reaches through the command wheel. [seen] A bridge that also sends keys
 put them in a Steam action set (needs console mode so the keys don't flip the prompts;
 unverified).
 
-## Binding Steam actions to game controls (Dec 2026, in progress)
+## Binding Steam actions to game controls
 
 - Input is Unreal's legacy action/axis mappings (`Default__InputSettings`); the player
   input object is `EnhancedPlayerInput`, but there are no Enhanced Input action assets.
@@ -78,3 +78,23 @@ unverified).
 - Direct calls that exist: `MWMechWeaponSystemComponent.StartFireByWeaponGroup(enum)` /
   `StopFireByWeaponGroup`, `MWPlayerController.PostSquadOrder(Order, SquadCommandOrderInfo)`.
   Untested (weapons are disabled in the training mission; orders need an order object).
+
+### Calling the game's own handlers (what the bridge does)
+
+- The legacy bindings live in each `UInputComponent` (UE 5.5 layout): `AxisBindings` at
+  +0xC0 (0x38-byte entries, axis `FName` index at +4, delegate at +0x10); `ActionBindings`
+  at +0x100 (16-byte `TSharedPtr`s; the binding has `EInputEvent` at +2, 0 pressed / 1
+  released, `FName` at +4, delegate at +0x10). The delegate's instance holds the target
+  object's `FWeakObjectPtr` index at +0x18 and the member function at +0x20; the
+  object's `InternalIndex` is at +0xC. [verified]
+- The pawn's input component binds the cockpit actions and axes to the mech's
+  `MWMechInputHandler` (fire groups, `CenterTorso`, throttle presets, targeting,
+  `MouseLookHorizontal/Vertical`, ...); the player controller's binds `InGameMenu`,
+  `ScanMode`, `ToggleBattleGridPanel` and others. [verified]
+- Calling a handler as `fn(handler_object)` / `fn(handler_object, float)` from the game
+  thread behaves like the input: `CenterTorso` centers the torso; `MouseLookHorizontal`
+  turns it about 1° per unit. [verified] The exe isn't relocated, so the functions sit at
+  the same addresses every run; objects move per mission (the UE4SS script re-exports).
+- `ToggleNightVision` had no pawn binding on the mech tested. [seen]
+- Lance orders (F1–F5) are not in these components; probably a widget's Enhanced Input
+  bindings. [unverified]
