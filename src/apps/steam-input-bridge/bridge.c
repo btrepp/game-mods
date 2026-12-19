@@ -75,7 +75,9 @@ typedef struct {
     int gen;   // ue_generation() the handlers were resolved for
     bool down;
 } Mapping;
-static Mapping maps[64];
+// Steam allows 256 digital and 24 analog actions per game (STEAM_INPUT_MAX_*_ACTIONS).
+#define MAX_MAPS 280
+static Mapping maps[MAX_MAPS];
 static int map_count;
 typedef struct { char name[64]; Handle handle; } ActionSet;
 static ActionSet sets[16];
@@ -137,10 +139,11 @@ static void load_mapping(void) {
     FILE* f = fopen(path, "r");
     if (!f) { say("no mapping file %s", path); return; }
     char line[256], a[64], t[64];
-    while (fgets(line, sizeof(line), f) && map_count < 64) {
+    while (fgets(line, sizeof(line), f)) {
         if (line[0] == '#' || sscanf(line, "%63s %63s", a, t) != 2) continue;
         if (strcmp(a, "set") == 0) { if (find_set(t) < 0 && set_count < 16) snprintf(sets[set_count++].name, 64, "%s", t); continue; }
         if (strcmp(a, "state") == 0) { add_rule(line); continue; }
+        if (map_count == MAX_MAPS) { say("more than %d actions: ignoring %s and the rest", MAX_MAPS, a); break; }
         Mapping* m = &maps[map_count];
         memset(m, 0, sizeof(*m));
         snprintf(m->action, sizeof(m->action), "%s", a);
@@ -208,6 +211,10 @@ static void resolve_later(void) {
         done = 1;
         say("all %d actions and %d sets resolved", map_count, set_count);
         for (int i = 0; i < set_count; i++) say("set %s = %llx", sets[i].name, (unsigned long long)sets[i].handle);
+#ifdef BRIDGE_DEV
+        for (int i = 0; i < map_count; i++)
+            say("handle %s digital %llx analog %llx", maps[i].action, (unsigned long long)maps[i].digital, (unsigned long long)maps[i].analog);
+#endif
         return;
     }
     if (tries >= 120 * 30) {

@@ -11,3 +11,4 @@ tdb_dump.txt
 result
 result-*
 target/
+__pycache__/

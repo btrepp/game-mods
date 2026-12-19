@@ -78,13 +78,13 @@ pad only reaches through the command wheel. [seen] A bridge that also sends keys
 put them in a Steam action set (needs console mode so the keys don't flip the prompts;
 unverified).
 
-## Steam's action limit
+## Steam's action limits
 
-Steam reads at most 48 digital actions per game; analog ones don't count. With 55 digital
-and 12 analog, the 49th digital action on (in manifest order) existed, had a handle, and
-never fired. [seen] An action named in several sets has one handle and counts once, and
-fires in each set it is bound in. [verified] So the generator shares the actions that
-mean the same everywhere (Pause, Back, Battle grid, Command wheel) and checks the count.
+Steam allows 256 digital and 24 analog actions per game (`STEAM_INPUT_MAX_DIGITAL_ACTIONS`,
+`STEAM_INPUT_MAX_ANALOG_ACTIONS` in the SDK); 59 digital + 16 analog all fire. [verified]
+An action named in several sets has one handle and fires in each set it is bound in.
+[verified] (An earlier "48 digital" limit here was the bridge's own 64-entry mapping
+table silently dropping the rest: fixed.)
 
 ## Binding Steam actions to game controls
 

@@ -82,8 +82,7 @@ The defaults match the game's own gamepad controls in every set.
 Menu is the plain pad (Navigate, Confirm A, Back B, tabs LB/RB, ...).
 
 Pause (Start), Back (B), Battle grid (Back) and Command wheel (D-pad ↑) are one Steam action
-each, shared by the sets they appear in: rebinding one moves it everywhere. Steam reads
-only 48 buttons-type actions per game; this layout uses 47.
+each, shared by the sets they appear in: rebinding one moves it everywhere.
 
 Change anything in Steam's controller settings for the game; it edits the game's actions,
 not keys. The sets come from `controller_config.py` (edit it and rerun to regenerate

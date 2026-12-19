@@ -1,8 +1,8 @@
 "controller_mappings"
 {
 	"version"		"3"
-	"revision"		"5"
-	"major_revision"		"3"
+	"revision"		"7"
+	"major_revision"		"5"
 	"minor_revision"		"0"
 	"title"		"MechWarrior 5: Clans (game-mods)"
 	"description"		"Gamepad controls as game actions, one action set per game mode"

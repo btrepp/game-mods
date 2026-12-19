@@ -14,7 +14,7 @@ LAYOUT = "mw5_gamepad.vdf"
 STATES = {"piloting": "Piloting", "menu": "Menu", "cinematic": "Menu",
           "battlegrid": "Battlegrid", "radial": "Radial"}
 
-# One action in several sets (same name, target and title) costs one of Steam's 48 slots.
+# One action in several sets (same name, target and title): rebinding it moves it everywhere.
 PAUSE = ("Pause", "START", "Pause menu / Start")
 BACK = ("Back", "B", "Back / Cancel")
 GRID = ("BattleGrid", "BACK", "Battle grid")
@@ -113,10 +113,9 @@ SETS = {
 # whose game action has no gamepad key crashes the game. So every Steam action gets a
 # prefix no game input name has. See FINDINGS.md.
 PREFIX = "SI_"
-# Steam reads at most 48 digital actions per game: the rest exist but never fire. [seen:
-# with 55 digital and 12 analog, the 49th digital on (the Menu set's D-pad, Start, View)
-# were dead] Counted by name, as an action in several sets has one handle. Checked below.
-MAX_DIGITAL = 48
+# Steam's per-game limits (STEAM_INPUT_MAX_DIGITAL_ACTIONS / _ANALOG_ACTIONS in the SDK),
+# counted by name: an action in several sets has one handle. Checked below.
+MAX_DIGITAL, MAX_ANALOG = 256, 24
 SETS = {s: [(PREFIX + n, t, title) for n, t, title in acts] for s, acts in SETS.items()}
 
 STICKS, TRIGGERS = {"LS", "RS"}, {"LT", "RT"}
@@ -210,13 +209,13 @@ def manifest() -> str:
     cfg = "\n".join(f'\t\t"{c}"\t{{ "0" {{ "path" "{LAYOUT}" }} }}' for c in
                     ["controller_triton", "controller_neptune", "controller_ps5",
                      "controller_xboxone", "controller_xbox360"])
-    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"3"\n\t"minor_revision"\t\t"0"\n'
+    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"5"\n\t"minor_revision"\t\t"0"\n'
             f'\t"configurations"\n\t{{\n{cfg}\n\t}}\n{actions_block()}\n}}\n')
 
 
 def layout() -> str:
-    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"5"\n'
-            '\t"major_revision"\t\t"3"\n\t"minor_revision"\t\t"0"\n'
+    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"7"\n'
+            '\t"major_revision"\t\t"5"\n\t"minor_revision"\t\t"0"\n'
             '\t"title"\t\t"MechWarrior 5: Clans (game-mods)"\n'
             '\t"description"\t\t"Gamepad controls as game actions, one action set per game mode"\n'
             '\t"controller_type"\t\t"controller_neptune"\n'
@@ -244,8 +243,10 @@ def unique() -> list[tuple[str, str, str]]:
 
 
 def check_limits() -> None:
-    digital = sum(1 for _, t, _ in unique() if t not in STICKS | TRIGGERS | {"AIM"})
-    assert digital <= MAX_DIGITAL, f"{digital} digital actions; Steam only reads {MAX_DIGITAL}"
+    analog = sum(1 for _, t, _ in unique() if t in STICKS | TRIGGERS | {"AIM"})
+    digital = len(unique()) - analog
+    assert digital <= MAX_DIGITAL, f"{digital} digital actions; Steam allows {MAX_DIGITAL}"
+    assert analog <= MAX_ANALOG, f"{analog} analog actions; Steam allows {MAX_ANALOG}"
 
 
 def main() -> None:
