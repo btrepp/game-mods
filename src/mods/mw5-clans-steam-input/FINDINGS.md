@@ -120,6 +120,17 @@ table silently dropping the rest: fixed.)
   is true only while RB is held, and `WeaponGroup{1,2,5}Shifted` latch per button so a
   group keeps firing if RB is let go mid-burst. [verified] Its "Alternative 3" layout
   instead has RT 1, LT 2, RB 3, LB 4, Y 5 and no group 6. [seen, Options > Controls]
+- Holding the switch on a back grip: squeezed mid-burst it doesn't change the firing group
+  (RT held fires 1 throughout); grip then RT fires 3 and keeps firing 3 after the grip is
+  let go; left grip + LT fires 4, + LB fires 6. [verified, `FiringWeaponGroupMask`]
+- Free look (`ToggleFreeLook`, a hold): while held, gyro / mouse look moves only the view
+  and the torso stops following; on release the torso swings to the view. [verified] So
+  it is no grip control: held by accident it spoils aim.
+- Steam layout settings (read back from what Steam's editor saves): a trackpad D-pad's
+  `"layout"` is `0` 4-way, `1` 8-way with overlap (the default), then analog emulation,
+  cross gate; `gyro_ratchet_button_mask` bits 4-7 are A/B/X/Y, 20 right pad touch, 47
+  right stick touch (the default enable set); touch menus fire on click by default.
+  [verified]
 - The tutorial disables weapons with `MWMechWeaponSystemComponent.SuppressedWeaponMask`
   (63 = all six groups); writing 0 unsuppresses them. [seen] Teleport for testing:
   `pawn:K2_SetActorLocation(loc, false, {}, true)` (mind the terrain: it drops you).

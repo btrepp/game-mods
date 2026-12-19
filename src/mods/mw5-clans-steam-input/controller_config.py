@@ -159,25 +159,37 @@ SOURCES = {"button_diamond": "four_buttons", "switch": "switches", "joystick": "
 # Group settings by source: the left pad is a 3x3 touch menu (rest a thumb to see the
 # labels, click the one under it).
 MENU = 9
-SETTINGS = {"left_trackpad": {"touch_menu_button_count": str(MENU), "touch_menu_show_labels": "1"}}
+# Right trackpad: 4-way ("layout" 0; the default, 1, is 8-way and fires two commands on a
+# diagonal). [verified: picking 4-way in Steam's editor saves "layout" "0"]
+SETTINGS = {"left_trackpad": {"touch_menu_button_count": str(MENU), "touch_menu_show_labels": "1"},
+            "right_trackpad": {"layout": "0", "requires_click": "1"}}
+# Gyro aim is on while the right thumb touches the stick (bit 47) or pad (20), and while it
+# presses A/B/X/Y (4-7), so jump jets and the other face buttons don't drop the aim.
+GYRO_BUTTONS = sum(1 << b for b in (4, 5, 6, 7, 20, 47))
+# A second input for an action that already has its pad button (source, input).
+# The weapon group switch (a hold) on both lower grips: each hand shifts its own trigger
+# and bumper with its middle finger. A squeeze mid-burst doesn't change the firing group.
+EXTRA = {PREFIX + "WeaponSwap": [("switch", "button_back_right"), ("switch", "button_back_left")]}
 # game: actions with a default button (the back grips, which an Xbox pad lacks);
 # the rest are left unbound for the player to place in Steam's layout editor.
 GAME_DEFAULTS = {PREFIX + n: src for n, src in {
-    # Back grips get only harmless controls: a grip squeezed by accident in a tense moment
-    # must not fire or cost heat. Fire groups 3-6 come from the game's own banks (RB
+    # Back grips get only controls that are harmless when squeezed by accident in a tense
+    # moment: nothing that fires, costs heat, or moves the aim. Fire groups 3-6 come from the game's own banks (RB
     # switches RT 1/3, LT 2/4, LB 5/6; the HUD shows the bank), like its default pad layout.
-    "CenterTorso": ("switch", "button_back_left_upper"),
+    # Upper grips: targeting (a stray press only changes the target). Not center torso: by
+    # accident it snaps the aim back to the legs.
+    "TargetPrevHostile": ("switch", "button_back_left_upper"),
     "TargetNextHostile": ("switch", "button_back_right_upper"),
-    "FreeLook": ("switch", "button_back_left"),
-    "TargetPrevHostile": ("switch", "button_back_right"),
+    # (lower grips: the weapon group switch, see EXTRA. Not free look: held by accident it
+    # stops the torso following the aim.)
     # Right trackpad: 4-way click, with the right thumb already resting there for gyro aim.
-    "Override": ("right_trackpad", "dpad_north"), "ArmLockHold": ("right_trackpad", "dpad_south"),
-    "ClearTarget": ("right_trackpad", "dpad_east"), "TargetFriendly": ("right_trackpad", "dpad_west"),
+    "FreeLook": ("right_trackpad", "dpad_north"), "ArmLockHold": ("right_trackpad", "dpad_south"),
+    "CenterTorso": ("right_trackpad", "dpad_east"), "ClearTarget": ("right_trackpad", "dpad_west"),
     # Left trackpad touch menu (lifts the driving thumb): occasional controls, top left first.
     **{n: ("left_trackpad", f"touch_menu_button_{i}") for i, n in enumerate([
-        "MASC", "NightVision", "ECM",
-        "Power", "Objectives", "ArmLock",
-        "ThrottleMax", "Throttle50", "HUD"])},
+        "Override", "MASC", "NightVision",
+        "ECM", "Power", "Objectives",
+        "ThrottleMax", "Throttle50", "ArmLock"])},
 }.items()}
 # The game's mouse-look axes, and the scale from Steam's mouse delta to their input.
 AIM = "game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025"
@@ -223,6 +235,9 @@ def layout_groups() -> str:
                     f'\t\t\t"{inp}" {{ "activators" {{ "Full_Press" {{ "bindings" {{ "binding" "game_action {s} {n}, , " }} }} }} }}')
             elif t in ANALOG_SOURCE:
                 groups[ANALOG_SOURCE[t]]["analog"] = n
+            for src, inp in EXTRA.get(n, []):
+                groups[src]["inputs"].append(
+                    f'\t\t\t"{inp}" {{ "activators" {{ "Full_Press" {{ "bindings" {{ "binding" "game_action {s} {n}, , " }} }} }} }}')
         bindings = []
         for src, g in groups.items():
             if not g["inputs"] and not g["analog"]:
@@ -239,6 +254,7 @@ def layout_groups() -> str:
         if aim:  # gyro drives the aim action (Steam's default: while the right thumb rests)
             out += ['\t"group"', "\t{", f'\t\t"id"\t\t"{gid}"', '\t\t"mode"\t\t"gyro_to_mouse"',
                     '\t\t"inputs"', "\t\t{", "\t\t}",
+                    '\t\t"settings"', "\t\t{", f'\t\t\t"gyro_ratchet_button_mask"\t\t"{GYRO_BUTTONS}"', "\t\t}",
                     '\t\t"gameactions"', "\t\t{", f'\t\t\t"{s}"\t\t"{aim}"', "\t\t}", "\t}"]
             bindings.append(f'\t\t\t"{gid}"\t\t"gyro active"')
             gid += 1
@@ -251,13 +267,13 @@ def manifest() -> str:
     cfg = "\n".join(f'\t\t"{c}"\t{{ "0" {{ "path" "{LAYOUT}" }} }}' for c in
                     ["controller_triton", "controller_neptune", "controller_ps5",
                      "controller_xboxone", "controller_xbox360"])
-    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"8"\n\t"minor_revision"\t\t"0"\n'
+    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"11"\n\t"minor_revision"\t\t"0"\n'
             f'\t"configurations"\n\t{{\n{cfg}\n\t}}\n{actions_block()}\n}}\n')
 
 
 def layout() -> str:
-    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"10"\n'
-            '\t"major_revision"\t\t"8"\n\t"minor_revision"\t\t"0"\n'
+    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"13"\n'
+            '\t"major_revision"\t\t"11"\n\t"minor_revision"\t\t"0"\n'
             '\t"title"\t\t"MechWarrior 5: Clans (game-mods)"\n'
             '\t"description"\t\t"Gamepad controls as game actions, one action set per game mode"\n'
             '\t"controller_type"\t\t"controller_neptune"\n'

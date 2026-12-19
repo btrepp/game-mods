@@ -1,8 +1,8 @@
 "controller_mappings"
 {
 	"version"		"3"
-	"revision"		"10"
-	"major_revision"		"8"
+	"revision"		"13"
+	"major_revision"		"11"
 	"minor_revision"		"0"
 	"title"		"MechWarrior 5: Clans (game-mods)"
 	"description"		"Gamepad controls as game actions, one action set per game mode"
@@ -276,12 +276,12 @@
 		{
 			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_FireGroup5, , " } } } }
 			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_WeaponSwap, , " } } } }
+			"button_back_right" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_WeaponSwap, , " } } } }
+			"button_back_left" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_WeaponSwap, , " } } } }
 			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Pause, , " } } } }
 			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_BattleGrid, , " } } } }
-			"button_back_left_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CenterTorso, , " } } } }
 			"button_back_right_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetNextHostile, , " } } } }
-			"button_back_right" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetPrevHostile, , " } } } }
-			"button_back_left" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_FreeLook, , " } } } }
+			"button_back_left_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetPrevHostile, , " } } } }
 		}
 	}
 	"group"
@@ -352,13 +352,13 @@
 		"mode"		"touch_menu"
 		"inputs"
 		{
-			"touch_menu_button_1" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_NightVision, , " } } } }
-			"touch_menu_button_3" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Power, , " } } } }
-			"touch_menu_button_2" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ECM, , " } } } }
-			"touch_menu_button_5" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ArmLock, , " } } } }
-			"touch_menu_button_0" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_MASC, , " } } } }
-			"touch_menu_button_4" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Objectives, , " } } } }
-			"touch_menu_button_8" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_HUD, , " } } } }
+			"touch_menu_button_0" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Override, , " } } } }
+			"touch_menu_button_2" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_NightVision, , " } } } }
+			"touch_menu_button_4" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Power, , " } } } }
+			"touch_menu_button_3" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ECM, , " } } } }
+			"touch_menu_button_8" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ArmLock, , " } } } }
+			"touch_menu_button_1" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_MASC, , " } } } }
+			"touch_menu_button_5" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Objectives, , " } } } }
 			"touch_menu_button_7" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Throttle50, , " } } } }
 			"touch_menu_button_6" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ThrottleMax, , " } } } }
 		}
@@ -374,10 +374,15 @@
 		"mode"		"dpad"
 		"inputs"
 		{
-			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Override, , " } } } }
+			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CenterTorso, , " } } } }
+			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_FreeLook, , " } } } }
 			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ArmLockHold, , " } } } }
-			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ClearTarget, , " } } } }
-			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetFriendly, , " } } } }
+			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ClearTarget, , " } } } }
+		}
+		"settings"
+		{
+			"layout"		"0"
+			"requires_click"		"1"
 		}
 	}
 	"group"
@@ -386,6 +391,10 @@
 		"mode"		"gyro_to_mouse"
 		"inputs"
 		{
+		}
+		"settings"
+		{
+			"gyro_ratchet_button_mask"		"140737489404144"
 		}
 		"gameactions"
 		{

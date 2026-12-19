@@ -59,13 +59,12 @@ The defaults match the game's own gamepad controls in every set.
 | Target nearest / Cycle zoom | L3 / R3 |
 | Command wheel / Toggle view / Scan / Edit weapon groups | D-pad ↑ → ↓ ← |
 | Pause menu / Battle grid | Start / Back |
-| Gyro aim (torso) | gyro, while the right thumb rests on the stick or pad |
-| Fire groups 3 / 4 / 6 | hold RB (the game's weapon group switch) + RT / LT / LB |
-| Center torso / Next hostile target | back grips, upper left / right |
-| Free look (hold) / Previous hostile target | back grips, lower left / right |
-| MASC, Night vision, ECM / Power, Objectives, Arm lock / Throttle full, 50%, HUD | left trackpad: 3×3 touch menu (rest a thumb to see it, click) |
-| Heat override / Arm lock (hold) / Clear target / Friendly target | right trackpad click ↑ ↓ → ← |
-| Fire groups 3 / 4 / 6 directly, MASC (hold), zoom in/out, throttle decay, formation speed, throttle 10–90% | unbound: place in Steam |
+| Gyro aim (torso) | gyro, while the right thumb touches the stick or pad, or holds A/B/X/Y |
+| Fire groups 3 / 4 / 6 | hold a lower back grip (or RB): RT / LT / LB fire 3 / 4 / 6 |
+| Previous / Next hostile target | back grips, upper left / right |
+| Free look (hold) / Center torso / Arm lock (hold) / Clear target | right trackpad click ↑ → ↓ ← (4-way) |
+| Heat override, MASC, Night vision / ECM, Power, Objectives / Throttle full, 50%, Arm lock | left trackpad: 3×3 touch menu (rest a thumb to see it, click) |
+| Fire groups 3 / 4 / 6 directly, MASC (hold), friendly target, zoom in/out, HUD, throttle decay, formation speed, throttle 10–90% | unbound: place in Steam |
 
 | Radial | pad |
 |---|---|
@@ -83,6 +82,13 @@ The defaults match the game's own gamepad controls in every set.
 | Back to cockpit | Back |
 
 Menu is the plain pad (Navigate, Confirm A, Back B, tabs LB/RB, ...).
+
+Why it's laid out this way (Steam Controller): the triggers, bumpers and face buttons keep
+the game's own pad layout. The back grips get only controls that are harmless if squeezed
+by accident in a tense moment (the weapon group switch and target cycling), never
+anything that fires, costs heat or moves the aim. The right trackpad is under the aiming
+thumb, so its clicks keep gyro aim on; the left one lifts the driving thumb (throttle
+stays set), so it holds the occasional controls.
 
 Every game control the bridge can call is a Steam action. The Xbox buttons do what they do
 in the game's own pad mode; the keyboard-only controls go on the back grips and trackpads by
