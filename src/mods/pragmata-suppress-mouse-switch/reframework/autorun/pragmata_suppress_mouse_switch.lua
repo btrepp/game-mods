@@ -34,7 +34,12 @@ local function methods(type_name, method_name)
     return out
 end
 
+-- While GetDeviceList runs (in_list > 0) the field must stay mouse/keyboard: hooks
+-- running on other threads meanwhile would otherwise set it back to pad for that
+-- call, and the list it returns would shrink to the pad alone for that frame.
+local in_list = 0
 local function set_mode(v)
+    if in_list > 0 and v ~= KBM then return end
     if device_system then device_system:set_field(FIELD, v) end
 end
 
@@ -75,14 +80,26 @@ local function describe_list(retval)
     end)
     return ok and desc or ("? " .. tostring(desc))
 end
--- Off: the list then flips between all devices and the pad alone for single frames, and
--- each flip cancels a held button (hold A to upgrade failed ~45 of 50 times). The gyro
--- camera doesn't need it (it reads the mouse itself, below).
-local ALL_DEVICES = false
+-- The list must not change from frame to frame: each change cancels a held button
+-- (hold A to upgrade). Gyro needs the mouse in it.
+local ALL_DEVICES = true
+local short_lists, last_report = 0, 0
 for _, m in ipairs(methods("app.hid.DeviceSystem", "GetDeviceList")) do
-    sdk.hook(m, function() if ALL_DEVICES then set_mode(KBM) end end,
+    sdk.hook(m, function()
+                    if ALL_DEVICES then in_list = in_list + 1; set_mode(KBM) end
+                end,
                 function(retval)
-                    if ALL_DEVICES then set_mode(PAD) end
+                    if ALL_DEVICES then
+                        in_list = math.max(0, in_list - 1)
+                        if in_list == 0 then set_mode(PAD) end
+                        local ok, n = pcall(function() return sdk.to_managed_object(retval):call("get_Count") end)
+                        if ok and n == 1 then short_lists = short_lists + 1 end
+                        local now = os.time()
+                        if short_lists > 0 and now - last_report > 10 then
+                            report("pad-only device lists in the last 10 s: " .. short_lists)
+                            short_lists, last_report = 0, now
+                        end
+                    end
                     if list_logged < 30 then
                         local d = describe_list(retval)
                         if d ~= list_seen then
