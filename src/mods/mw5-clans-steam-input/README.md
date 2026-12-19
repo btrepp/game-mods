@@ -60,11 +60,12 @@ The defaults match the game's own gamepad controls in every set.
 | Command wheel / Toggle view / Scan / Edit weapon groups | D-pad ↑ → ↓ ← |
 | Pause menu / Battle grid | Start / Back |
 | Gyro aim (torso) | gyro, while the right thumb rests on the stick or pad |
+| Fire groups 3 / 4 / 6 | hold RB (the game's weapon group switch) + RT / LT / LB |
 | Center torso / Next hostile target | back grips, upper left / right |
-| Fire group 3 / 4 | back grips, lower left / right |
-| Heat override, Fire group 6, Previous target / MASC, Night vision, ECM / Throttle full, Throttle 50%, Power | left trackpad: 3×3 touch menu (rest a thumb to see it, click) |
-| Free look (hold) / Clear target / Arm lock (hold) / Friendly target | right trackpad click ↑ → ↓ ← |
-| MASC (hold), arm lock toggle, zoom in/out, objectives, throttle decay, formation speed, HUD, throttle 10–90% | unbound: place in Steam |
+| Free look (hold) / Previous hostile target | back grips, lower left / right |
+| MASC, Night vision, ECM / Power, Objectives, Arm lock / Throttle full, 50%, HUD | left trackpad: 3×3 touch menu (rest a thumb to see it, click) |
+| Heat override / Arm lock (hold) / Clear target / Friendly target | right trackpad click ↑ ↓ → ← |
+| Fire groups 3 / 4 / 6 directly, MASC (hold), zoom in/out, throttle decay, formation speed, throttle 10–90% | unbound: place in Steam |
 
 | Radial | pad |
 |---|---|

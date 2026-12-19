@@ -115,6 +115,15 @@ table silently dropping the rest: fixed.)
   `ToggleObjectivePanel`, `ToggleHUD`, `MoveAtFormationSpeed` (release only). Not
   callable: lance orders, `SwitchMech`, `ToggleAirstrike`, `CancelOrders`, `Sprint`. [seen]
 
+- Fire groups on a pad: the game's default layout has RT 1/3, LT 2/4, LB 5/6 and RB
+  "Weapon Group Switch" (`WeaponSwap`), a hold: `MWMechInputHandler.bWeaponSwapActive`
+  is true only while RB is held, and `WeaponGroup{1,2,5}Shifted` latch per button so a
+  group keeps firing if RB is let go mid-burst. [verified] Its "Alternative 3" layout
+  instead has RT 1, LT 2, RB 3, LB 4, Y 5 and no group 6. [seen, Options > Controls]
+- The tutorial disables weapons with `MWMechWeaponSystemComponent.SuppressedWeaponMask`
+  (63 = all six groups); writing 0 unsuppresses them. [seen] Teleport for testing:
+  `pawn:K2_SetActorLocation(loc, false, {}, true)` (mind the terrain: it drops you).
+
 ### Calling the game's own handlers (what the bridge does)
 
 - The legacy bindings live in each `UInputComponent` (UE 5.5 layout): `AxisBindings` at

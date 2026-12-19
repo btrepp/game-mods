@@ -163,17 +163,21 @@ SETTINGS = {"left_trackpad": {"touch_menu_button_count": str(MENU), "touch_menu_
 # game: actions with a default button (the back grips, which an Xbox pad lacks);
 # the rest are left unbound for the player to place in Steam's layout editor.
 GAME_DEFAULTS = {PREFIX + n: src for n, src in {
-    "FireGroup3": ("switch", "button_back_left"), "FireGroup4": ("switch", "button_back_right"),
+    # Back grips get only harmless controls: a grip squeezed by accident in a tense moment
+    # must not fire or cost heat. Fire groups 3-6 come from the game's own banks (RB
+    # switches RT 1/3, LT 2/4, LB 5/6; the HUD shows the bank), like its default pad layout.
     "CenterTorso": ("switch", "button_back_left_upper"),
     "TargetNextHostile": ("switch", "button_back_right_upper"),
-    # right trackpad: 4-way click, the hold-type controls
-    "FreeLook": ("right_trackpad", "dpad_north"), "ArmLockHold": ("right_trackpad", "dpad_south"),
+    "FreeLook": ("switch", "button_back_left"),
+    "TargetPrevHostile": ("switch", "button_back_right"),
+    # Right trackpad: 4-way click, with the right thumb already resting there for gyro aim.
+    "Override": ("right_trackpad", "dpad_north"), "ArmLockHold": ("right_trackpad", "dpad_south"),
     "ClearTarget": ("right_trackpad", "dpad_east"), "TargetFriendly": ("right_trackpad", "dpad_west"),
-    # left trackpad touch menu, row by row from the top left
+    # Left trackpad touch menu (lifts the driving thumb): occasional controls, top left first.
     **{n: ("left_trackpad", f"touch_menu_button_{i}") for i, n in enumerate([
-        "Override", "FireGroup6", "TargetPrevHostile",
         "MASC", "NightVision", "ECM",
-        "ThrottleMax", "Throttle50", "Power"])},
+        "Power", "Objectives", "ArmLock",
+        "ThrottleMax", "Throttle50", "HUD"])},
 }.items()}
 # The game's mouse-look axes, and the scale from Steam's mouse delta to their input.
 AIM = "game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025"
@@ -247,13 +251,13 @@ def manifest() -> str:
     cfg = "\n".join(f'\t\t"{c}"\t{{ "0" {{ "path" "{LAYOUT}" }} }}' for c in
                     ["controller_triton", "controller_neptune", "controller_ps5",
                      "controller_xboxone", "controller_xbox360"])
-    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"7"\n\t"minor_revision"\t\t"0"\n'
+    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"8"\n\t"minor_revision"\t\t"0"\n'
             f'\t"configurations"\n\t{{\n{cfg}\n\t}}\n{actions_block()}\n}}\n')
 
 
 def layout() -> str:
-    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"9"\n'
-            '\t"major_revision"\t\t"7"\n\t"minor_revision"\t\t"0"\n'
+    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"10"\n'
+            '\t"major_revision"\t\t"8"\n\t"minor_revision"\t\t"0"\n'
             '\t"title"\t\t"MechWarrior 5: Clans (game-mods)"\n'
             '\t"description"\t\t"Gamepad controls as game actions, one action set per game mode"\n'
             '\t"controller_type"\t\t"controller_neptune"\n'
