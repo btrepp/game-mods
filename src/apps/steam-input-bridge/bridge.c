@@ -285,6 +285,9 @@ static void apply_game(Mapping* m, Handle pad) {
     resolve_game(m);
     if (m->kind == T_GAME) {
         bool now = api.digital(api.si, pad, m->digital).state;
+#ifdef BRIDGE_DEV
+        if (now != m->down) say("action %s %s", m->action, now ? "down" : "up");
+#endif
         if (now && !m->down) ue_call(&m->press);
         if (!now && m->down) ue_call(&m->release);
         m->down = now;

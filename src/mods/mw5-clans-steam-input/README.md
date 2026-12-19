@@ -62,7 +62,9 @@ The defaults match the game's own gamepad controls in every set.
 | Gyro aim (torso) | gyro, while the right thumb rests on the stick or pad |
 | Center torso / Next hostile target | back grips, upper left / right |
 | Fire group 3 / 4 | back grips, lower left / right |
-| Fire group 6, previous target, throttle 50% / full, night vision, MASC | unbound: place in Steam |
+| Fire group 6 / Previous target / Heat override / MASC (hold) | left trackpad click ↑ → ↓ ← (Steam Controller, Deck) |
+| Night vision / Free look (hold) / Arm lock (hold) / Power | right trackpad click ↑ → ↓ ← |
+| ECM, arm lock toggle, MASC toggle, clear target, friendly target, zoom in/out, objectives, throttle decay, formation speed, HUD, throttle 10–90% / full | unbound: place in Steam |
 
 | Radial | pad |
 |---|---|
@@ -81,6 +83,12 @@ The defaults match the game's own gamepad controls in every set.
 
 Menu is the plain pad (Navigate, Confirm A, Back B, tabs LB/RB, ...).
 
+Every game control the bridge can call is a Steam action. The Xbox buttons do what they do
+in the game's own pad mode; the keyboard-only controls go on the back grips and trackpads by
+usefulness (targeting, fire groups, heat, MASC first; throttle presets and HUD last). Lance
+orders (F1–F5), switch mech, air strike and cancel orders can't be called yet: use the
+command wheel / battle grid.
+
 Pause (Start), Back (B), Battle grid (Back) and Command wheel (D-pad ↑) are one Steam action
 each, shared by the sets they appear in: rebinding one moves it everywhere.
 
@@ -93,4 +101,5 @@ mouse-look handler at about 1:1 (10° of controller turn → 11° of torso), pit
 way up, and the upper-left grip centers the torso. With a virtual pad, the sets switch with the game (menus → cinematic →
 cockpit → wheel → battle grid → pause and back), and each set's buttons work in its mode.
 Night vision (bound only on release in the game) and Throttle 50% work through the bridge,
-and the shared actions fire in every set. Not yet playtested by hand.
+and the shared actions fire in every set. The trackpad defaults show in Steam's layout
+view but are untested (the virtual controller's trackpad doesn't reach Steam yet). Not yet playtested by hand.

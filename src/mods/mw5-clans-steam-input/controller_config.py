@@ -49,13 +49,37 @@ SETS = {
         ("FireGroup4", "game:FireWeaponGroup4", "Fire group 4"),
         ("CenterTorso", "game:CenterTorso", "Center torso"),
         ("TargetNextHostile", "game:TargetNextHostile", "Next hostile target"),
-        # No default button: the player places these in Steam's layout editor.
+        # Keyboard-only game controls. The trackpads hold the next most useful ones (see
+        # GAME_DEFAULTS); the rest are unbound, for the player to place in Steam.
         ("FireGroup6", "game:FireWeaponGroup6", "Fire group 6"),
         ("TargetPrevHostile", "game:TargetPrevHostile", "Previous hostile target"),
-        ("Throttle50", "game:SetThrottleTo50", "Throttle 50%"),
-        ("ThrottleMax", "game:SetThrottleToMax", "Throttle full"),
+        ("Override", "game:ToggleOverride", "Heat override"),
+        ("MASCHold", "game:ActivateMASC", "MASC (hold)"),
         ("NightVision", "game:ToggleNightVision", "Night vision"),
-        ("MASC", "game:ToggleMASC", "MASC"),
+        ("FreeLook", "game:ToggleFreeLook", "Free look (hold)"),
+        ("ArmLockHold", "game:TemporaryToggleArmLock", "Arm lock (hold)"),
+        ("Power", "game:TogglePower", "Power up / shut down"),
+        ("ECM", "game:CycleECMMode", "Cycle ECM mode"),
+        ("ArmLock", "game:PermanentToggleArmLock", "Arm lock (toggle)"),
+        ("MASC", "game:ToggleMASC", "MASC (toggle)"),
+        ("ClearTarget", "game:ClearTarget", "Clear target"),
+        ("TargetFriendly", "game:TargetNearestFriendlyToCrosshair", "Target friendly at crosshair"),
+        ("ZoomIn", "game:IncreaseZoom", "Zoom in"),
+        ("ZoomOut", "game:DecreaseZoom", "Zoom out"),
+        ("Objectives", "game:ToggleObjectivePanel", "Objectives panel"),
+        ("ThrottleDecay", "game:ToggleThrottleDecay", "Throttle decay on/off"),
+        ("FormationSpeed", "game:MoveAtFormationSpeed", "Move at formation speed"),
+        ("HUD", "game:ToggleHUD", "Hide / show HUD"),
+        ("Throttle10", "game:SetThrottleTo10", "Throttle 10%"),
+        ("Throttle20", "game:SetThrottleTo20", "Throttle 20%"),
+        ("Throttle30", "game:SetThrottleTo30", "Throttle 30%"),
+        ("Throttle40", "game:SetThrottleTo40", "Throttle 40%"),
+        ("Throttle50", "game:SetThrottleTo50", "Throttle 50%"),
+        ("Throttle60", "game:SetThrottleTo60", "Throttle 60%"),
+        ("Throttle70", "game:SetThrottleTo70", "Throttle 70%"),
+        ("Throttle80", "game:SetThrottleTo80", "Throttle 80%"),
+        ("Throttle90", "game:SetThrottleTo90", "Throttle 90%"),
+        ("ThrottleMax", "game:SetThrottleToMax", "Throttle full"),
     ],
     "Radial": [
         ("WheelSelect", "RS", "Wheel: select"),
@@ -131,13 +155,18 @@ BUTTONS = {
 }
 SOURCES = {"button_diamond": "four_buttons", "switch": "switches", "joystick": "joystick_move",
            "right_joystick": "joystick_move", "dpad": "dpad", "left_trigger": "trigger",
-           "right_trigger": "trigger"}
+           "right_trigger": "trigger", "left_trackpad": "dpad", "right_trackpad": "dpad"}
 # game: actions with a default button (the back grips, which an Xbox pad lacks);
 # the rest are left unbound for the player to place in Steam's layout editor.
 GAME_DEFAULTS = {PREFIX + n: src for n, src in {
     "FireGroup3": ("switch", "button_back_left"), "FireGroup4": ("switch", "button_back_right"),
     "CenterTorso": ("switch", "button_back_left_upper"),
     "TargetNextHostile": ("switch", "button_back_right_upper"),
+    # trackpads as 4-way click pads
+    "FireGroup6": ("left_trackpad", "dpad_north"), "TargetPrevHostile": ("left_trackpad", "dpad_east"),
+    "Override": ("left_trackpad", "dpad_south"), "MASCHold": ("left_trackpad", "dpad_west"),
+    "NightVision": ("right_trackpad", "dpad_north"), "FreeLook": ("right_trackpad", "dpad_east"),
+    "ArmLockHold": ("right_trackpad", "dpad_south"), "Power": ("right_trackpad", "dpad_west"),
 }.items()}
 # The game's mouse-look axes, and the scale from Steam's mouse delta to their input.
 AIM = "game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025"
@@ -209,13 +238,13 @@ def manifest() -> str:
     cfg = "\n".join(f'\t\t"{c}"\t{{ "0" {{ "path" "{LAYOUT}" }} }}' for c in
                     ["controller_triton", "controller_neptune", "controller_ps5",
                      "controller_xboxone", "controller_xbox360"])
-    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"5"\n\t"minor_revision"\t\t"0"\n'
+    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"6"\n\t"minor_revision"\t\t"0"\n'
             f'\t"configurations"\n\t{{\n{cfg}\n\t}}\n{actions_block()}\n}}\n')
 
 
 def layout() -> str:
-    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"7"\n'
-            '\t"major_revision"\t\t"5"\n\t"minor_revision"\t\t"0"\n'
+    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"8"\n'
+            '\t"major_revision"\t\t"6"\n\t"minor_revision"\t\t"0"\n'
             '\t"title"\t\t"MechWarrior 5: Clans (game-mods)"\n'
             '\t"description"\t\t"Gamepad controls as game actions, one action set per game mode"\n'
             '\t"controller_type"\t\t"controller_neptune"\n'

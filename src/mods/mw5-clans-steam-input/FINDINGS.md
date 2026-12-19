@@ -106,6 +106,15 @@ table silently dropping the rest: fixed.)
   `StopFireByWeaponGroup`, `MWPlayerController.PostSquadOrder(Order, SquadCommandOrderInfo)`.
   Untested (weapons are disabled in the training mission; orders need an order object).
 
+- Of the ~100 action mappings, 15 have a gamepad key; 42 keyboard-only ones have a native
+  handler on the controller's or pawn's input component (callable), among them fire
+  groups 3/4/6, `CenterTorso`, `Target{Next,Prev}Hostile`, `ClearTarget`,
+  `TargetNearestFriendlyToCrosshair`, `ToggleOverride`, `TogglePower`, `CycleECMMode`,
+  `ToggleMASC`/`ActivateMASC`, `ToggleFreeLook`, `Temporary`/`PermanentToggleArmLock`,
+  `SetThrottleTo10..90/Max`, `ToggleThrottleDecay`, `Increase`/`DecreaseZoom`,
+  `ToggleObjectivePanel`, `ToggleHUD`, `MoveAtFormationSpeed` (release only). Not
+  callable: lance orders, `SwitchMech`, `ToggleAirstrike`, `CancelOrders`, `Sprint`. [seen]
+
 ### Calling the game's own handlers (what the bridge does)
 
 - The legacy bindings live in each `UInputComponent` (UE 5.5 layout): `AxisBindings` at
