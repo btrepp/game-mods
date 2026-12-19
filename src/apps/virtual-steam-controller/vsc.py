@@ -16,7 +16,8 @@ Steps:
     hold BUTTON SECS
     down BUTTON / up BUTTON
     axis NAME VALUE       LX LY RX RY (-1..1, +Y = up), LT RT (0..1), LPX LPY RPX RPY
-                          (pad touch position; unverified: Steam does not react yet)
+                          (pad touch position, +Y = up; hold *PAD_TOUCH too. Check it
+                          in Steam Settings > Controller > Test Device Inputs)
     gyro YAW PITCH        angular velocity in deg/s (+yaw = turn left), held until changed
     turn YAW PITCH SECS   gyro for SECS, then still
 Buttons: A B X Y L R (bumpers) L3 R3 MENU VIEW STEAM QAM DUP DDOWN DLEFT DRIGHT

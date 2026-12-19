@@ -36,6 +36,10 @@ sudo modprobe uhid
   (`src/joystick/hidapi/steam/controller_structs.h`): buttons, triggers, sticks, pads,
   IMU (gyro ±2000 °/s, accel ±2 g; yaw is gyro Z). The grips report "held" by default.
   [verified: buttons, sticks and gyro reach a game through Steam Input]
+- Trackpads: position (±1, +Y = up) needs the `*PAD_TOUCH` bit held; a pad click also
+  sends full pressure. Steam Settings > Controller > (controller) > Test Device Inputs
+  shows both pads' position and click pressure, no game needed. [verified there; not
+  yet through a game layout]
 
 ## Notes
 
