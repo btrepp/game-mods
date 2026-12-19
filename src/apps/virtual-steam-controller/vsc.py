@@ -17,7 +17,8 @@ Steps:
     down BUTTON / up BUTTON
     axis NAME VALUE       LX LY RX RY (-1..1, +Y = up), LT RT (0..1), LPX LPY RPX RPY
                           (pad touch position, +Y = up; hold *PAD_TOUCH too. Check it
-                          in Steam Settings > Controller > Test Device Inputs)
+                          in Steam Settings > Controller > Test Device Inputs), LPP RPP
+                          (pad pressure 0..1; LPAD/RPAD send full pressure)
     gyro YAW PITCH        angular velocity in deg/s (+yaw = turn left), held until changed
     turn YAW PITCH SECS   gyro for SECS, then still
 Buttons: A B X Y L R (bumpers) L3 R3 MENU VIEW STEAM QAM DUP DDOWN DLEFT DRIGHT
@@ -102,7 +103,8 @@ class Pad:
         self.lock = threading.Lock()
         self.buttons = HELD  # held in both hands; "up LGRIP" / "up RGRIP" to let go
         self.axes = {"LX": 0.0, "LY": 0.0, "RX": 0.0, "RY": 0.0, "LT": 0.0, "RT": 0.0,
-                     "LPX": 0.0, "LPY": 0.0, "RPX": 0.0, "RPY": 0.0}  # trackpad touch position
+                     "LPX": 0.0, "LPY": 0.0, "RPX": 0.0, "RPY": 0.0,  # trackpad touch position
+                     "LPP": 0.0, "RPP": 0.0}  # trackpad pressure (0..1) besides a click
         self.gyro = (0.0, 0.0)  # yaw, pitch in deg/s
         self.reply = b""        # pending answer on the command channel
         self.seq = 0
@@ -163,14 +165,14 @@ class Pad:
             self.seq = (self.seq + 1) & 0xFF
             s16 = lambda v: max(-32768, min(32767, int(v * 32767)))
             trig = lambda v: max(0, min(32767, int(v * 32767)))
-            press = lambda bit: 32767 if b & bit else 0  # pad pressure while clicked
+            press = lambda bit, v: 32767 if b & bit else trig(v)  # a click is full pressure
             dps = lambda v: max(-32768, min(32767, int(v / 2000 * 32768)))
             ts = int((time.monotonic() - t0) * 1e6) & 0xFFFFFFFF
             imu = struct.pack("<I3h3h4h", ts, 0, 0, 16384, dps(pitch), 0, dps(yaw), 32767, 0, 0, 0)
             report = (struct.pack("<BBIhh4h", 0x42, self.seq, b, trig(ax["LT"]), trig(ax["RT"]),
                                   s16(ax["LX"]), s16(ax["LY"]), s16(ax["RX"]), s16(ax["RY"]))
-                      + struct.pack("<hhHhhH", s16(ax["LPX"]), s16(ax["LPY"]), press(BUTTONS["LPAD"]),
-                                    s16(ax["RPX"]), s16(ax["RPY"]), press(BUTTONS["RPAD"]))
+                      + struct.pack("<hhHhhH", s16(ax["LPX"]), s16(ax["LPY"]), press(BUTTONS["LPAD"], ax["LPP"]),
+                                    s16(ax["RPX"]), s16(ax["RPY"]), press(BUTTONS["RPAD"], ax["RPP"]))
                       + imu)
             try:
                 os.write(self.fd, event(UHID_INPUT2, struct.pack("<H", len(report)) + report))

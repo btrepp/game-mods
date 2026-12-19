@@ -38,8 +38,15 @@ sudo modprobe uhid
   [verified: buttons, sticks and gyro reach a game through Steam Input]
 - Trackpads: position (±1, +Y = up) needs the `*PAD_TOUCH` bit held; a pad click also
   sends full pressure. Steam Settings > Controller > (controller) > Test Device Inputs
-  shows both pads' position and click pressure, no game needed. [verified there; not
-  yet through a game layout]
+  shows both pads' position and click pressure, no game needed. [verified there]
+  In a game layout, touch and position work (a touch menu shows and highlights the
+  button under the finger; gyro gated on pad touch turns on), but **pad clicks do not**:
+  no click-gated binding fires, with the click bit, with full pressure, or with a
+  pressure ramp. Steam sets both pads' hardware click pressure to 0xFFFF (feature
+  `0x87`, settings 0x34/0x35) and seems to detect clicks itself in a way the fake
+  does not satisfy yet. [verified: MW5 touch menu and 4-way pad, requires_click]
+- Steam keeps listing a stopped fake controller as connected; a restarted one comes
+  second. [seen]
 
 ## Notes
 
