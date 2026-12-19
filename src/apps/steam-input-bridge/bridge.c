@@ -59,6 +59,7 @@ static struct {
     Handle (*current_set)(void*, Handle);
     DigitalData (*digital)(void*, Handle, Handle);
     AnalogData (*analog)(void*, Handle, Handle);
+    void (*vibrate)(void*, Handle, unsigned short, unsigned short); // optional
 } api;
 
 // --- Mapping ---------------------------------------------------------------------
@@ -177,6 +178,7 @@ static bool load_steam(void) {
     *(FARPROC*)&api.current_set = GetProcAddress(h, "SteamAPI_ISteamInput_GetCurrentActionSet");
     *(FARPROC*)&api.digital = GetProcAddress(h, "SteamAPI_ISteamInput_GetDigitalActionData");
     *(FARPROC*)&api.analog = GetProcAddress(h, "SteamAPI_ISteamInput_GetAnalogActionData");
+    *(FARPROC*)&api.vibrate = GetProcAddress(h, "SteamAPI_ISteamInput_TriggerVibration");
     api.si = get ? get() : NULL;
     return api.si && api.init && api.set_manifest && api.run_frame && api.set_handle && api.digital_handle &&
            api.analog_handle && api.connected && api.activate && api.digital && api.analog;
@@ -417,6 +419,9 @@ static void poll_stats(void) {
     }
 }
 
+// Latest XInputSetState for pad 0: left motor << 16 | right motor.
+static volatile LONG rumble;
+
 // Pad 0 from Steam actions (all Steam controllers merged); false only when Steam Input is not active.
 static bool steam_state(XState* out) {
 #ifdef BRIDGE_DEV
@@ -469,6 +474,14 @@ static bool steam_state(XState* out) {
         api.activate(api.si, pads.h[i], req);
     }
     for (int i = 0; i < map_count; i++) apply(&maps[i], &pads, &g);
+    // Rumble the game asked for (XInputSetState, any thread), sent from this thread.
+    static LONG sent = -1;
+    LONG want_rumble = rumble;
+    if (want_rumble != sent && api.vibrate) {
+        for (int i = 0; i < pads.n; i++)
+            api.vibrate(api.si, pads.h[i], (unsigned short)(want_rumble >> 16), (unsigned short)(want_rumble & 0xffff));
+        sent = want_rumble;
+    }
     if (g.wButtons != last_buttons) { say("buttons %04x at %llu", g.wButtons, GetTickCount64() % 100000); last_buttons = g.wButtons; }
 #ifdef BRIDGE_DEV
     static XGamepad prev;
@@ -556,7 +569,10 @@ __declspec(dllexport) DWORD WINAPI XInputGetStateEx(DWORD user, XState* s) {
 
 __declspec(dllexport) DWORD WINAPI XInputSetState(DWORD user, XVibration* v) {
     FIRST_CALL("XInputSetState");
-    if (user == 0 && state == 1) return ERROR_SUCCESS; // TODO: Steam Input haptics
+    if (user == 0 && state == 1) {
+        if (v) InterlockedExchange(&rumble, (LONG)(((DWORD)v->wLeftMotorSpeed << 16) | v->wRightMotorSpeed));
+        return ERROR_SUCCESS;
+    }
     return real.set_state ? real.set_state(user, v) : ERROR_DEVICE_NOT_CONNECTED;
 }
 
