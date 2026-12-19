@@ -58,9 +58,36 @@ end
 -- Device list for the command system: in pad mode it holds only the active pad;
 -- in mouse/keyboard mode it holds every device (pad included). Always take the
 -- full list so mouse (gyro) commands are collected alongside the pad's.
+-- Logs what the list holds whenever that changes (first 30 changes): a second pad in
+-- it would be judged alongside the one holding a button.
+local list_seen, list_logged = nil, 0
+local function describe_list(retval)
+    local ok, desc = pcall(function()
+        local list = sdk.to_managed_object(retval)
+        if list == nil then return "nil" end
+        local n = list:call("get_Count")
+        local names = {}
+        for i = 0, n - 1 do
+            local d = list:call("get_Item", i)
+            names[#names + 1] = d and d:get_type_definition():get_full_name() or "nil"
+        end
+        return n .. ": " .. table.concat(names, ", ")
+    end)
+    return ok and desc or ("? " .. tostring(desc))
+end
 for _, m in ipairs(methods("app.hid.DeviceSystem", "GetDeviceList")) do
     sdk.hook(m, function() set_mode(KBM) end,
-                function(retval) set_mode(PAD) return retval end)
+                function(retval)
+                    set_mode(PAD)
+                    if list_logged < 30 then
+                        local d = describe_list(retval)
+                        if d ~= list_seen then
+                            list_seen = d; list_logged = list_logged + 1
+                            report("device list " .. d)
+                        end
+                    end
+                    return retval
+                end)
 end
 report("GetDeviceList returns all devices")
 

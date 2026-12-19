@@ -1,8 +1,8 @@
 "controller_mappings"
 {
 	"version"		"3"
-	"revision"		"1"
-	"major_revision"		"0"
+	"revision"		"2"
+	"major_revision"		"1"
 	"minor_revision"		"1"
 	"title"		"PRAGMATA (game-mods)"
 	"description"		"Default controls as game actions; gyro aims as mouse"
