@@ -21,7 +21,11 @@ Build 24543093 (Steam, Dec 2026). Found with `tools/re-engine` (TDB dump + disas
 
 1. Around `DeviceSystem.update`: restore the real mode before, then pin the field to gamepad
    after. Everything else sees gamepad mode: prompts, movement, jetpack, buttons.
-2. `GetDeviceList` sees mouse/keyboard, so commands come from every device (pad + mouse).
+2. (Off since build 24543093 testing on 2026-12-19.) `GetDeviceList` seeing mouse/keyboard
+   made commands come from every device, but the list then flipped to the pad alone for
+   single frames every few seconds, and each flip cancelled held buttons (hold-to-confirm
+   failed ~45 of 50 times; the bridge log showed A held steadily). `ALL_DEVICES` in the
+   script switches it back on.
 3. Camera functions get their own per-frame choice: right stick moving → pad path;
    otherwise, if the mouse (gyro) moved → mouse path; otherwise → pad path.
 4. When the stick *and* the mouse moved, the main camera blends them the way games that support

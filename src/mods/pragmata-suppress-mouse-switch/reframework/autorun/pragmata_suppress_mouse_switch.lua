@@ -75,10 +75,14 @@ local function describe_list(retval)
     end)
     return ok and desc or ("? " .. tostring(desc))
 end
+-- Off: the list then flips between all devices and the pad alone for single frames, and
+-- each flip cancels a held button (hold A to upgrade failed ~45 of 50 times). The gyro
+-- camera doesn't need it (it reads the mouse itself, below).
+local ALL_DEVICES = false
 for _, m in ipairs(methods("app.hid.DeviceSystem", "GetDeviceList")) do
-    sdk.hook(m, function() set_mode(KBM) end,
+    sdk.hook(m, function() if ALL_DEVICES then set_mode(KBM) end end,
                 function(retval)
-                    set_mode(PAD)
+                    if ALL_DEVICES then set_mode(PAD) end
                     if list_logged < 30 then
                         local d = describe_list(retval)
                         if d ~= list_seen then
@@ -89,7 +93,7 @@ for _, m in ipairs(methods("app.hid.DeviceSystem", "GetDeviceList")) do
                     return retval
                 end)
 end
-report("GetDeviceList returns all devices")
+report("GetDeviceList returns " .. (ALL_DEVICES and "all devices" or "the game's own list"))
 
 -- Other camera readers (HUD, a special aim section) pick a mode per frame: the
 -- game's "last input" mode stays PAD while a trigger is held (ADS), which would
