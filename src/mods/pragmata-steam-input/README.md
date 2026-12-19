@@ -18,7 +18,9 @@ Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled f
 or generic pads, turn Steam Input on in the game's Properties → Controller).
 
 **Gyro aim:** the default layout sends gyro as mouse. Install [pragmata-suppress-mouse-switch](../pragmata-suppress-mouse-switch/) too so the game
-doesn't flip between controller and mouse modes.
+doesn't flip between controller and mouse modes. Steam's editor can't add gyro → mouse back
+once you remove it: the game has no mouse action, so the gyro menu only offers its actions.
+To get it back, pick the mod's layout again (below).
 
 **If you had your own layout for this game** (made before the mod), Steam keeps using it, and
 it sends Xbox buttons the game no longer listens to. In the game's controller settings, pick the
