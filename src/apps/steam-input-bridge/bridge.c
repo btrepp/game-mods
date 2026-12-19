@@ -264,6 +264,31 @@ static SHORT axis(float v) {
     return (SHORT)(v * 32767.0f);
 }
 
+// Every connected controller drives the one player: Steam can list a stale handle after a
+// controller reconnects (it stays first, reporting nothing), so reading only the first pad
+// loses all input. Digital: pressed on any pad. Analog: the active pad deflected furthest.
+typedef struct { Handle h[16]; int n; } Pads;
+
+static DigitalData digital_any(const Pads* p, Handle action) {
+    DigitalData out = {false, false};
+    for (int i = 0; i < p->n; i++) {
+        DigitalData d = api.digital(api.si, p->h[i], action);
+        out.state |= d.state; out.active |= d.active;
+    }
+    return out;
+}
+
+static AnalogData analog_max(const Pads* p, Handle action) {
+    AnalogData out = {0, 0, 0, false};
+    float best = -1;
+    for (int i = 0; i < p->n; i++) {
+        AnalogData d = api.analog(api.si, p->h[i], action);
+        float mag = d.x * d.x + d.y * d.y;
+        if (d.active && mag > best) { out = d; best = mag; }
+    }
+    return out;
+}
+
 // (Re)find the game handlers of a game target after the game re-exported its bindings.
 static void resolve_game(Mapping* m) {
     if (m->gen == ue_generation()) return;
@@ -281,10 +306,10 @@ static void resolve_game(Mapping* m) {
     say("game target %s -> %s %s", m->action, m->game[0], ok ? "bound" : "not bound");
 }
 
-static void apply_game(Mapping* m, Handle pad) {
+static void apply_game(Mapping* m, const Pads* pads) {
     resolve_game(m);
     if (m->kind == T_GAME) {
-        bool now = api.digital(api.si, pad, m->digital).state;
+        bool now = digital_any(pads, m->digital).state;
 #ifdef BRIDGE_DEV
         if (now != m->down) say("action %s %s", m->action, now ? "down" : "up");
 #endif
@@ -293,16 +318,16 @@ static void apply_game(Mapping* m, Handle pad) {
         m->down = now;
         return;
     }
-    AnalogData d = api.analog(api.si, pad, m->analog);
+    AnalogData d = analog_max(pads, m->analog);
     if (!d.active) return;
     if (d.x != 0) ue_call_axis(&m->axis[0], d.x * m->scale[0]);
     if (d.y != 0) ue_call_axis(&m->axis[1], d.y * m->scale[1]);
 }
 
-static void apply(Mapping* m, Handle pad, XGamepad* g) {
-    if (m->kind == T_GAME || m->kind == T_GAME_AXES) { apply_game(m, pad); return; }
+static void apply(Mapping* m, const Pads* pads, XGamepad* g) {
+    if (m->kind == T_GAME || m->kind == T_GAME_AXES) { apply_game(m, pads); return; }
     if (m->kind == T_BUTTON) {
-        DigitalData dd = api.digital(api.si, pad, m->digital);
+        DigitalData dd = digital_any(pads, m->digital);
 #ifdef BRIDGE_DEV
         if (dd.state != m->down) say("action %s %s (active %d)", m->action, dd.state ? "down" : "up", dd.active);
         m->down = dd.state;
@@ -311,14 +336,14 @@ static void apply(Mapping* m, Handle pad, XGamepad* g) {
         return;
     }
     if (m->kind == T_LS || m->kind == T_RS) {
-        AnalogData d = api.analog(api.si, pad, m->analog);
+        AnalogData d = analog_max(pads, m->analog);
         if (!d.active) return; // action not in the active set: leave the stick to the one that is
         if (m->kind == T_LS) { g->sThumbLX = axis(d.x); g->sThumbLY = axis(d.y); }
         else { g->sThumbRX = axis(d.x); g->sThumbRY = axis(d.y); }
         return;
     }
-    float v = m->analog ? api.analog(api.si, pad, m->analog).x
-                        : (api.digital(api.si, pad, m->digital).state ? 1.0f : 0.0f);
+    float v = m->analog ? analog_max(pads, m->analog).x
+                        : (digital_any(pads, m->digital).state ? 1.0f : 0.0f);
     BYTE b = (BYTE)(v < 0 ? 0 : (v > 1 ? 255 : v * 255.0f));
     BYTE* out = m->kind == T_LT ? &g->bLeftTrigger : &g->bRightTrigger;
     if (b > *out) *out = b; // several sets may map the same trigger
@@ -392,7 +417,7 @@ static void poll_stats(void) {
     }
 }
 
-// Pad 0 from Steam actions; false only when Steam Input is not active.
+// Pad 0 from Steam actions (all Steam controllers merged); false only when Steam Input is not active.
 static bool steam_state(XState* out) {
 #ifdef BRIDGE_DEV
     dev_calls();
@@ -401,10 +426,11 @@ static bool steam_state(XState* out) {
     poll_stats();
     api.run_frame(api.si, false);
     resolve_later();
-    Handle pads[16] = {0};
+    Pads pads = {{0}, 0};
     static int last_count = -1;
     static WORD last_buttons;
-    int count = api.connected(api.si, pads);
+    int count = api.connected(api.si, pads.h);
+    pads.n = count < 0 ? 0 : (count > 16 ? 16 : count);
     if (count != last_count) { say("controllers connected: %d", count); last_count = count; }
     XGamepad g;
     memset(&g, 0, sizeof(g));
@@ -417,7 +443,7 @@ static bool steam_state(XState* out) {
     Handle set = sets[current_set].handle ? sets[current_set].handle : sets[0].handle;
 #ifdef BRIDGE_DEV
     static Handle last_set = (Handle)-1;
-    if (set != last_set) { say("activating set %llx for pad %llx", (unsigned long long)set, (unsigned long long)pads[0]); last_set = set; }
+    if (set != last_set) { say("activating set %llx for pad %llx", (unsigned long long)set, (unsigned long long)pads.h[pads.n - 1]); last_set = set; }
 #endif
     // Steam drops an activation it gets before the layout is loaded ("No cached sticky
     // mapping in ActivateActionSet") and then ignores repeats of the same set, leaving the
@@ -429,14 +455,20 @@ static bool steam_state(XState* out) {
     Handle want = set;
     held = want == held_set ? held + 1 : 0;
     held_set = want;
-    Handle cur = (api.current_set && held >= 30 && held % 30 == 0) ? api.current_set(api.si, pads[0]) : 0;
-    if (cur && cur != want) {
-        static int told;
-        if (told++ < 20) say("Steam has set %llx, not %llx: re-requesting", (unsigned long long)cur, (unsigned long long)want);
-        for (int i = 0; i < set_count; i++) if (sets[i].handle && sets[i].handle != want) { set = sets[i].handle; break; }
+    Handle other = 0;
+    for (int i = 0; i < set_count && !other; i++) if (sets[i].handle && sets[i].handle != want) other = sets[i].handle;
+    bool check = api.current_set && held >= 30 && held % 30 == 0;
+    for (int i = 0; i < pads.n; i++) {
+        Handle cur = check ? api.current_set(api.si, pads.h[i]) : 0;
+        Handle req = set;
+        if (cur && cur != want && other) {
+            static int told;
+            if (told++ < 20) say("Steam has set %llx, not %llx: re-requesting", (unsigned long long)cur, (unsigned long long)want);
+            req = other;
+        }
+        api.activate(api.si, pads.h[i], req);
     }
-    api.activate(api.si, pads[0], set);
-    for (int i = 0; i < map_count; i++) apply(&maps[i], pads[0], &g);
+    for (int i = 0; i < map_count; i++) apply(&maps[i], &pads, &g);
     if (g.wButtons != last_buttons) { say("buttons %04x at %llu", g.wButtons, GetTickCount64() % 100000); last_buttons = g.wButtons; }
 #ifdef BRIDGE_DEV
     static XGamepad prev;
