@@ -21,7 +21,7 @@ end
 -- FindAllOf walks the whole object array (slow, and on every call when
 -- UE4SS's hash lookups are off), so found objects are kept while valid, and a class that
 -- isn't there yet is looked for again only every RETRY ticks.
-local RETRY, tick = 8, 0
+local RETRY, tick = 20, 0
 local found, missed = {}, {}
 
 local function all_live(cls)
