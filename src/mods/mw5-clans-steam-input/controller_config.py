@@ -155,18 +155,25 @@ BUTTONS = {
 }
 SOURCES = {"button_diamond": "four_buttons", "switch": "switches", "joystick": "joystick_move",
            "right_joystick": "joystick_move", "dpad": "dpad", "left_trigger": "trigger",
-           "right_trigger": "trigger", "left_trackpad": "dpad", "right_trackpad": "dpad"}
+           "right_trigger": "trigger", "left_trackpad": "touch_menu", "right_trackpad": "dpad"}
+# Group settings by source: the left pad is a 3x3 touch menu (rest a thumb to see the
+# labels, click the one under it).
+MENU = 9
+SETTINGS = {"left_trackpad": {"touch_menu_button_count": str(MENU), "touch_menu_show_labels": "1"}}
 # game: actions with a default button (the back grips, which an Xbox pad lacks);
 # the rest are left unbound for the player to place in Steam's layout editor.
 GAME_DEFAULTS = {PREFIX + n: src for n, src in {
     "FireGroup3": ("switch", "button_back_left"), "FireGroup4": ("switch", "button_back_right"),
     "CenterTorso": ("switch", "button_back_left_upper"),
     "TargetNextHostile": ("switch", "button_back_right_upper"),
-    # trackpads as 4-way click pads
-    "FireGroup6": ("left_trackpad", "dpad_north"), "TargetPrevHostile": ("left_trackpad", "dpad_east"),
-    "Override": ("left_trackpad", "dpad_south"), "MASCHold": ("left_trackpad", "dpad_west"),
-    "NightVision": ("right_trackpad", "dpad_north"), "FreeLook": ("right_trackpad", "dpad_east"),
-    "ArmLockHold": ("right_trackpad", "dpad_south"), "Power": ("right_trackpad", "dpad_west"),
+    # right trackpad: 4-way click, the hold-type controls
+    "FreeLook": ("right_trackpad", "dpad_north"), "ArmLockHold": ("right_trackpad", "dpad_south"),
+    "ClearTarget": ("right_trackpad", "dpad_east"), "TargetFriendly": ("right_trackpad", "dpad_west"),
+    # left trackpad touch menu, row by row from the top left
+    **{n: ("left_trackpad", f"touch_menu_button_{i}") for i, n in enumerate([
+        "Override", "FireGroup6", "TargetPrevHostile",
+        "MASC", "NightVision", "ECM",
+        "ThrottleMax", "Throttle50", "Power"])},
 }.items()}
 # The game's mouse-look axes, and the scale from Steam's mouse delta to their input.
 AIM = "game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025"
@@ -220,6 +227,8 @@ def layout_groups() -> str:
                     '\t\t"inputs"', "\t\t{"] + g["inputs"] + ["\t\t}"]
             if g["analog"]:
                 out += ['\t\t"gameactions"', "\t\t{", f'\t\t\t"{s}"\t\t"{g["analog"]}"', "\t\t}"]
+            if src in SETTINGS:
+                out += ['\t\t"settings"', "\t\t{"] + [f'\t\t\t"{k}"\t\t"{v}"' for k, v in SETTINGS[src].items()] + ["\t\t}"]
             out += ["\t}"]
             bindings.append(f'\t\t\t"{gid}"\t\t"{src} active"')
             gid += 1
@@ -238,13 +247,13 @@ def manifest() -> str:
     cfg = "\n".join(f'\t\t"{c}"\t{{ "0" {{ "path" "{LAYOUT}" }} }}' for c in
                     ["controller_triton", "controller_neptune", "controller_ps5",
                      "controller_xboxone", "controller_xbox360"])
-    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"6"\n\t"minor_revision"\t\t"0"\n'
+    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"7"\n\t"minor_revision"\t\t"0"\n'
             f'\t"configurations"\n\t{{\n{cfg}\n\t}}\n{actions_block()}\n}}\n')
 
 
 def layout() -> str:
-    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"8"\n'
-            '\t"major_revision"\t\t"6"\n\t"minor_revision"\t\t"0"\n'
+    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"9"\n'
+            '\t"major_revision"\t\t"7"\n\t"minor_revision"\t\t"0"\n'
             '\t"title"\t\t"MechWarrior 5: Clans (game-mods)"\n'
             '\t"description"\t\t"Gamepad controls as game actions, one action set per game mode"\n'
             '\t"controller_type"\t\t"controller_neptune"\n'

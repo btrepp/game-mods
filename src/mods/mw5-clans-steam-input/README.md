@@ -62,9 +62,9 @@ The defaults match the game's own gamepad controls in every set.
 | Gyro aim (torso) | gyro, while the right thumb rests on the stick or pad |
 | Center torso / Next hostile target | back grips, upper left / right |
 | Fire group 3 / 4 | back grips, lower left / right |
-| Fire group 6 / Previous target / Heat override / MASC (hold) | left trackpad click ↑ → ↓ ← (Steam Controller, Deck) |
-| Night vision / Free look (hold) / Arm lock (hold) / Power | right trackpad click ↑ → ↓ ← |
-| ECM, arm lock toggle, MASC toggle, clear target, friendly target, zoom in/out, objectives, throttle decay, formation speed, HUD, throttle 10–90% / full | unbound: place in Steam |
+| Heat override, Fire group 6, Previous target / MASC, Night vision, ECM / Throttle full, Throttle 50%, Power | left trackpad: 3×3 touch menu (rest a thumb to see it, click) |
+| Free look (hold) / Clear target / Arm lock (hold) / Friendly target | right trackpad click ↑ → ↓ ← |
+| MASC (hold), arm lock toggle, zoom in/out, objectives, throttle decay, formation speed, HUD, throttle 10–90% | unbound: place in Steam |
 
 | Radial | pad |
 |---|---|
@@ -101,5 +101,5 @@ mouse-look handler at about 1:1 (10° of controller turn → 11° of torso), pit
 way up, and the upper-left grip centers the torso. With a virtual pad, the sets switch with the game (menus → cinematic →
 cockpit → wheel → battle grid → pause and back), and each set's buttons work in its mode.
 Night vision (bound only on release in the game) and Throttle 50% work through the bridge,
-and the shared actions fire in every set. The trackpad defaults show in Steam's layout
+and the shared actions fire in every set. The trackpad defaults (touch menu included) show in Steam's layout
 view but are untested (the virtual controller's trackpad doesn't reach Steam yet). Not yet playtested by hand.
