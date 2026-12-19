@@ -131,6 +131,15 @@ table silently dropping the rest: fixed.)
   cross gate; `gyro_ratchet_button_mask` bits 4-7 are A/B/X/Y, 20 right pad touch, 47
   right stick touch (the default enable set); touch menus fire on click by default.
   [verified]
+- In game, the left pad's touch menu draws over the game while the pad is touched, with
+  labels, highlighting the button under the thumb; touching the right pad turns the gyro
+  on. [verified, fake controller] Pad clicks themselves are not tested: the fake
+  controller's clicks don't reach Steam's layouts (virtual-steam-controller README).
+  [unverified]
+- A grip held with the release build reaches the game as RB and sets
+  `bWeaponSwapActive`. [verified] Whether the weapon panel shows the bank can't be seen
+  in the tutorial: its "WEAPONS DISABLED" banner stays after `SuppressedWeaponMask` is
+  cleared. [unverified]
 - The tutorial disables weapons with `MWMechWeaponSystemComponent.SuppressedWeaponMask`
   (63 = all six groups); writing 0 unsuppresses them. [seen] Teleport for testing:
   `pawn:K2_SetActorLocation(loc, false, {}, true)` (mind the terrain: it drops you).
