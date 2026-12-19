@@ -15,7 +15,7 @@ SI_Aim game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025
 SI_FireGroup2 LT
 SI_FireGroup1 RT
 SI_JumpJets A
-SI_Cancel B
+SI_Back B
 SI_Stop X
 SI_CenterLegs Y
 SI_FireGroup5 LB
@@ -26,24 +26,26 @@ SI_RadialMenu DUP
 SI_ToggleView DRIGHT
 SI_ScanMode DDOWN
 SI_EditWeaponGroups DLEFT
-SI_Menu START
+SI_Pause START
 SI_BattleGrid BACK
 SI_FireGroup3 game FireWeaponGroup3
 SI_FireGroup4 game FireWeaponGroup4
 SI_CenterTorso game CenterTorso
 SI_TargetNextHostile game TargetNextHostile
+SI_FireGroup6 game FireWeaponGroup6
+SI_TargetPrevHostile game TargetPrevHostile
+SI_Throttle50 game SetThrottleTo50
+SI_ThrottleMax game SetThrottleToMax
+SI_NightVision game ToggleNightVision
+SI_MASC game ToggleMASC
 SI_WheelSelect RS
 SI_WheelThrottle LS
 SI_WheelConfirm RT
-SI_WheelBack B
-SI_WheelClose DUP
-SI_WheelMenu START
 SI_GridCamera LS
 SI_GridCursor RS
 SI_GridZoomOut LT
 SI_GridZoomIn RT
 SI_GridSelect A
-SI_GridClose B
 SI_GridX X
 SI_GridLegend Y
 SI_GridAirstrike LB
@@ -54,22 +56,19 @@ SI_GridLance1 DUP
 SI_GridLance2 DRIGHT
 SI_GridLance3 DDOWN
 SI_GridLance4 DLEFT
-SI_GridMenu START
-SI_GridExit BACK
 SI_Navigate LS
 SI_Scroll RS
 SI_MenuLT LT
 SI_MenuRT RT
 SI_Confirm A
-SI_Back B
 SI_MenuX X
 SI_MenuY Y
 SI_TabLeft LB
 SI_TabRight RB
 SI_MenuL3 L3
+SI_MenuR3 R3
 SI_Up DUP
 SI_Right DRIGHT
 SI_Down DDOWN
 SI_Left DLEFT
-SI_MenuStart START
 SI_MenuView BACK

@@ -20,6 +20,8 @@ Steps:
     turn YAW PITCH SECS   gyro for SECS, then still
 Buttons: A B X Y L R (bumpers) L3 R3 MENU VIEW STEAM QAM DUP DDOWN DLEFT DRIGHT
          L4 L5 R4 R5 (grips) LPAD RPAD (pad clicks) LT_CLICK RT_CLICK
+         Steam maps VIEW to Start (button_escape) and MENU to Back/View (button_menu);
+         L4/R4 are the upper grips, L5/R5 the lower ones. [seen]
          LGRIP RGRIP (grip touch: on by default, as if held)
          LSTICK_TOUCH RSTICK_TOUCH LPAD_TOUCH RPAD_TOUCH (touch without click)
 Needs read/write access to /dev/uhid.

@@ -91,7 +91,7 @@ static int state;          // 0 = not tried, 1 = active, -1 = gave up
 static DWORD attempts, packet;
 static char root[MAX_PATH]; // install root (where controller_config/ lives)
 
-static void say(const char* fmt, ...) {
+void say(const char* fmt, ...) {
     if (!logf) return;
     va_list ap;
     va_start(ap, fmt);
@@ -264,8 +264,9 @@ static void resolve_game(Mapping* m) {
     memset(&m->press, 0, sizeof(UHandler) * 4);
     bool ok;
     if (m->kind == T_GAME) {
-        ok = ue_action(m->game[0], 0, &m->press);
-        ue_action(m->game[0], 1, &m->release);
+        // Some actions are bound only on release (ToggleNightVision): either counts.
+        bool pressed = ue_action(m->game[0], 0, &m->press);
+        ok = ue_action(m->game[0], 1, &m->release) || pressed;
     } else {
         bool x = ue_axis(m->game[0], &m->axis[0]), y = ue_axis(m->game[1], &m->axis[1]);
         ok = x && y;
@@ -411,10 +412,14 @@ static bool steam_state(XState* out) {
     // Steam drops an activation it gets before the layout is loaded ("No cached sticky
     // mapping in ActivateActionSet") and then ignores repeats of the same set, leaving the
     // layout's first set active. So check now and then, and if Steam has another set,
-    // request a different one for one poll so the next request is a change again.
-    static int check_tick;
+    // request a different one for one poll so the next request is a change again. Steam
+    // takes a few polls to apply a change, so only check a set requested for 30 polls.
+    static int held;
+    static Handle held_set;
     Handle want = set;
-    Handle cur = (api.current_set && check_tick++ % 30 == 0) ? api.current_set(api.si, pads[0]) : 0;
+    held = want == held_set ? held + 1 : 0;
+    held_set = want;
+    Handle cur = (api.current_set && held >= 30 && held % 30 == 0) ? api.current_set(api.si, pads[0]) : 0;
     if (cur && cur != want) {
         static int told;
         if (told++ < 20) say("Steam has set %llx, not %llx: re-requesting", (unsigned long long)cur, (unsigned long long)want);

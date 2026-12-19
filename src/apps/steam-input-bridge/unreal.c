@@ -22,7 +22,7 @@ enum {
     INST_WEAK_INDEX = 0x18, INST_FUNCTION = 0x20, OBJ_INDEX = 0xC,
 };
 
-static uintptr_t comps[8], objs[16];
+static uintptr_t comps[32], objs[48];
 static int comp_count, obj_count;
 static struct { int index; char name[64]; } names[512];
 static int name_count;
@@ -52,6 +52,10 @@ static void find_image(void) {
 
 int ue_generation(void) { return generation; }
 
+#ifdef BRIDGE_DEV
+static void dump_bindings(void);
+#endif
+
 bool ue_load(const char* path) {
     static FILETIME last;
     WIN32_FILE_ATTRIBUTE_DATA a;
@@ -68,14 +72,17 @@ bool ue_load(const char* path) {
     char kind[8], text[64];
     unsigned long long v;
     while (fscanf(f, "%7s", kind) == 1) {
-        if (strcmp(kind, "comp") == 0 && fscanf(f, "%llx", &v) == 1) { if (comp_count < 8) comps[comp_count++] = (uintptr_t)v; }
-        else if (strcmp(kind, "obj") == 0 && fscanf(f, "%llx", &v) == 1) { if (obj_count < 16) objs[obj_count++] = (uintptr_t)v; }
+        if (strcmp(kind, "comp") == 0 && fscanf(f, "%llx", &v) == 1) { if (comp_count < 32) comps[comp_count++] = (uintptr_t)v; }
+        else if (strcmp(kind, "obj") == 0 && fscanf(f, "%llx", &v) == 1) { if (obj_count < 48) objs[obj_count++] = (uintptr_t)v; }
         else if (strcmp(kind, "name") == 0 && fscanf(f, "%llu %63s", &v, text) == 2) {
             if (name_count < 512) { names[name_count].index = (int)v; snprintf(names[name_count++].name, 64, "%s", text); }
         } else break;
     }
     fclose(f);
     generation++;
+#ifdef BRIDGE_DEV
+    dump_bindings();
+#endif
     return true;
 }
 
@@ -159,3 +166,32 @@ bool ue_call_axis(const UHandler* h, float value) {
     ((void (*)(void*, float))h->fn)((void*)h->obj, value);
     return true;
 }
+
+#ifdef BRIDGE_DEV
+#include <stdio.h>
+void say(const char* fmt, ...);
+// Every action binding of every listed component: name, event, bound object index, and
+// whether it resolves (native handler on a listed object).
+static void dump_bindings(void) {
+    for (int c = 0; c < comp_count; c++) {
+        uintptr_t data;
+        int num;
+        if (!array(comps[c] + ACTION_ARRAY, &data, &num)) { say("comp %d %llx: unreadable", c, (unsigned long long)comps[c]); continue; }
+        say("comp %d %llx: %d action bindings", c, (unsigned long long)comps[c], num);
+        for (int i = 0; i < num; i++) {
+            uintptr_t b, shared = 0, inst = 0, fn = 0;
+            int idx = -1, weak = -1;
+            unsigned char ev = 0;
+            if (!rd(data + (uintptr_t)i * 16, &b, 8) || !rd(b + BIND_NAME, &idx, 4)) continue;
+            rd(b + BIND_EVENT, &ev, 1);
+            rd(b + BIND_DELEGATE, &shared, 8);
+            if (shared && rd(shared, &inst, 8) && inst) { rd(inst + INST_WEAK_INDEX, &weak, 4); rd(inst + INST_FUNCTION, &fn, 8); }
+            const char* nm = "?";
+            for (int k = 0; k < name_count; k++) if (names[k].index == idx) nm = names[k].name;
+            UHandler h;
+            say("  %s ev%d shared=%llx inst=%llx weak=%d fn=%llx %s", nm, ev, (unsigned long long)shared,
+                (unsigned long long)inst, weak, (unsigned long long)fn, shared && resolve_delegate(shared, &h) ? "ok" : "-");
+        }
+    }
+}
+#endif

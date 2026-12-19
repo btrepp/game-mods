@@ -78,6 +78,14 @@ pad only reaches through the command wheel. [seen] A bridge that also sends keys
 put them in a Steam action set (needs console mode so the keys don't flip the prompts;
 unverified).
 
+## Steam's action limit
+
+Steam reads at most 48 digital actions per game; analog ones don't count. With 55 digital
+and 12 analog, the 49th digital action on (in manifest order) existed, had a handle, and
+never fired. [seen] An action named in several sets has one handle and counts once, and
+fires in each set it is bound in. [verified] So the generator shares the actions that
+mean the same everywhere (Pause, Back, Battle grid, Command wheel) and checks the count.
+
 ## Binding Steam actions to game controls
 
 - Input is Unreal's legacy action/axis mappings (`Default__InputSettings`); the player
@@ -114,6 +122,10 @@ unverified).
   thread behaves like the input: `CenterTorso` centers the torso; `MouseLookHorizontal`
   turns it about 1° per unit. [verified] The exe isn't relocated, so the functions sit at
   the same addresses every run; objects move per mission (the UE4SS script re-exports).
-- `ToggleNightVision` had no pawn binding on the mech tested. [seen]
-- Lance orders (F1–F5) are not in these components; probably a widget's Enhanced Input
-  bindings. [unverified]
+- `ToggleNightVision` is bound on the pawn's component for release only (no pressed
+  binding); calling that handler toggles night vision. [verified] `ToggleMASC` and
+  `ActivateMASC` are both bound. [seen]
+- Lance orders (`DispatchLance*`, `IssueOrder*`, `CancelOrders`) are bound in no live
+  input component in the cockpit (the controller's, the pawn's and `KelScanInputComponent`,
+  the only three): the game reads them some other way. [seen] Not reachable by the bridge
+  yet; the command wheel gives the same orders.

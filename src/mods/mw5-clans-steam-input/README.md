@@ -54,7 +54,7 @@ The defaults match the game's own gamepad controls in every set.
 |---|---|
 | Throttle / Torso | left / right stick |
 | Fire group 1 / 2 | RT / LT |
-| Jump jets / Cancel / Full stop / Center legs | A / B / X / Y |
+| Jump jets / Back-cancel / Full stop / Center legs | A / B / X / Y |
 | Fire group 5 / Weapon swap | LB / RB |
 | Target nearest / Cycle zoom | L3 / R3 |
 | Command wheel / Toggle view / Scan / Edit weapon groups | D-pad ↑ → ↓ ← |
@@ -62,7 +62,7 @@ The defaults match the game's own gamepad controls in every set.
 | Gyro aim (torso) | gyro, while the right thumb rests on the stick or pad |
 | Center torso / Next hostile target | back grips, upper left / right |
 | Fire group 3 / 4 | back grips, lower left / right |
-| Fire group 6, previous target, throttle 50% / full, night vision, MASC | unbound: add in Steam |
+| Fire group 6, previous target, throttle 50% / full, night vision, MASC | unbound: place in Steam |
 
 | Radial | pad |
 |---|---|
@@ -81,6 +81,10 @@ The defaults match the game's own gamepad controls in every set.
 
 Menu is the plain pad (Navigate, Confirm A, Back B, tabs LB/RB, ...).
 
+Pause (Start), Back (B), Battle grid (Back) and Command wheel (D-pad ↑) are one Steam action
+each, shared by the sets they appear in: rebinding one moves it everywhere. Steam reads
+only 48 buttons-type actions per game; this layout uses 47.
+
 Change anything in Steam's controller settings for the game; it edits the game's actions,
 not keys. The sets come from `controller_config.py` (edit it and rerun to regenerate
 `controller_config/`).
@@ -89,4 +93,5 @@ not keys. The sets come from `controller_config.py` (edit it and rerun to regene
 mouse-look handler at about 1:1 (10° of controller turn → 11° of torso), pitch the right
 way up, and the upper-left grip centers the torso. With a virtual pad, the sets switch with the game (menus → cinematic →
 cockpit → wheel → battle grid → pause and back), and each set's buttons work in its mode.
-Not yet playtested by hand.
+Night vision (bound only on release in the game) and Throttle 50% work through the bridge,
+and the shared actions fire in every set. Not yet playtested by hand.

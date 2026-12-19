@@ -14,6 +14,12 @@ LAYOUT = "mw5_gamepad.vdf"
 STATES = {"piloting": "Piloting", "menu": "Menu", "cinematic": "Menu",
           "battlegrid": "Battlegrid", "radial": "Radial"}
 
+# One action in several sets (same name, target and title) costs one of Steam's 48 slots.
+PAUSE = ("Pause", "START", "Pause menu / Start")
+BACK = ("Back", "B", "Back / Cancel")
+GRID = ("BattleGrid", "BACK", "Battle grid")
+WHEEL = ("RadialMenu", "DUP", "Command wheel")
+
 # set -> [(action, target, title)]. A target is an XInput output (what an Xbox pad
 # would do), "game:<GameAction>" (the bridge calls that game action's own handlers,
 # so it needs no pad button: keyboard-only controls get a Steam action too), or AIM
@@ -26,31 +32,38 @@ SETS = {
         ("FireGroup2", "LT", "Fire group 2"),
         ("FireGroup1", "RT", "Fire group 1"),
         ("JumpJets", "A", "Jump jets"),
-        ("Cancel", "B", "Cancel"),
+        BACK,
         ("Stop", "X", "Full stop / Interact"),
         ("CenterLegs", "Y", "Center legs"),
         ("FireGroup5", "LB", "Fire group 5"),
         ("WeaponSwap", "RB", "Weapon swap"),
         ("TargetNearest", "L3", "Target nearest"),
         ("CycleZoom", "R3", "Cycle zoom"),
-        ("RadialMenu", "DUP", "Command wheel"),
+        WHEEL,
         ("ToggleView", "DRIGHT", "Toggle view"),
         ("ScanMode", "DDOWN", "Scan mode"),
         ("EditWeaponGroups", "DLEFT", "Edit weapon groups"),
-        ("Menu", "START", "Pause menu"),
-        ("BattleGrid", "BACK", "Battle grid"),
+        PAUSE,
+        GRID,
         ("FireGroup3", "game:FireWeaponGroup3", "Fire group 3"),
         ("FireGroup4", "game:FireWeaponGroup4", "Fire group 4"),
         ("CenterTorso", "game:CenterTorso", "Center torso"),
         ("TargetNextHostile", "game:TargetNextHostile", "Next hostile target"),
+        # No default button: the player places these in Steam's layout editor.
+        ("FireGroup6", "game:FireWeaponGroup6", "Fire group 6"),
+        ("TargetPrevHostile", "game:TargetPrevHostile", "Previous hostile target"),
+        ("Throttle50", "game:SetThrottleTo50", "Throttle 50%"),
+        ("ThrottleMax", "game:SetThrottleToMax", "Throttle full"),
+        ("NightVision", "game:ToggleNightVision", "Night vision"),
+        ("MASC", "game:ToggleMASC", "MASC"),
     ],
     "Radial": [
         ("WheelSelect", "RS", "Wheel: select"),
         ("WheelThrottle", "LS", "Throttle / Turn"),
         ("WheelConfirm", "RT", "Wheel: confirm"),
-        ("WheelBack", "B", "Wheel: back"),
-        ("WheelClose", "DUP", "Wheel: close"),
-        ("WheelMenu", "START", "Pause menu"),
+        BACK,
+        WHEEL,
+        PAUSE,
     ],
     "Battlegrid": [
         ("GridCamera", "LS", "Move camera"),
@@ -58,7 +71,7 @@ SETS = {
         ("GridZoomOut", "LT", "Zoom out"),
         ("GridZoomIn", "RT", "Zoom in"),
         ("GridSelect", "A", "Select / Attack / Move to"),
-        ("GridClose", "B", "Close"),
+        BACK,
         ("GridX", "X", "X button"),
         ("GridLegend", "Y", "Toggle legend"),
         ("GridAirstrike", "LB", "Air strike"),
@@ -69,8 +82,8 @@ SETS = {
         ("GridLance2", "DRIGHT", "Lance slot 2"),
         ("GridLance3", "DDOWN", "Lance slot 3"),
         ("GridLance4", "DLEFT", "Lance slot 4"),
-        ("GridMenu", "START", "Pause menu"),
-        ("GridExit", "BACK", "Back to cockpit"),
+        PAUSE,
+        GRID,
     ],
     "Menu": [
         ("Navigate", "LS", "Navigate"),
@@ -78,17 +91,18 @@ SETS = {
         ("MenuLT", "LT", "Left trigger"),
         ("MenuRT", "RT", "Right trigger"),
         ("Confirm", "A", "Confirm / Skip"),
-        ("Back", "B", "Back"),
+        BACK,
         ("MenuX", "X", "Option X"),
         ("MenuY", "Y", "Option Y"),
         ("TabLeft", "LB", "Previous tab"),
         ("TabRight", "RB", "Next tab"),
         ("MenuL3", "L3", "Left stick click"),
+        ("MenuR3", "R3", "Right stick click"),
         ("Up", "DUP", "Up"),
         ("Right", "DRIGHT", "Right"),
         ("Down", "DDOWN", "Down"),
         ("Left", "DLEFT", "Left"),
-        ("MenuStart", "START", "Start"),
+        PAUSE,
         ("MenuView", "BACK", "View"),
     ],
 }
@@ -100,7 +114,8 @@ SETS = {
 # prefix no game input name has. See FINDINGS.md.
 PREFIX = "SI_"
 # Steam reads at most 48 digital actions per game: the rest exist but never fire. [seen:
-# with 55, the 49th on (the Menu set's D-pad, Start, View) were dead] Checked below.
+# with 55 digital and 12 analog, the 49th digital on (the Menu set's D-pad, Start, View)
+# were dead] Counted by name, as an action in several sets has one handle. Checked below.
 MAX_DIGITAL = 48
 SETS = {s: [(PREFIX + n, t, title) for n, t, title in acts] for s, acts in SETS.items()}
 
@@ -148,7 +163,7 @@ def actions_block() -> str:
         out += ["\t\t}"]
     out += ["\t}", '\t"localization"', "\t{", '\t\t"english"', "\t\t{"]
     out += [f'\t\t\t"Set_{s}"\t\t"{s}"' for s in SETS]
-    out += [f'\t\t\t"Action_{n}"\t\t"{t}"' for acts in SETS.values() for n, _, t in acts]
+    out += [f'\t\t\t"Action_{n}"\t\t"{t}"' for n, _, t in unique()]
     out += ["\t\t}", "\t}"]
     return "\n".join(out)
 
@@ -195,13 +210,13 @@ def manifest() -> str:
     cfg = "\n".join(f'\t\t"{c}"\t{{ "0" {{ "path" "{LAYOUT}" }} }}' for c in
                     ["controller_triton", "controller_neptune", "controller_ps5",
                      "controller_xboxone", "controller_xbox360"])
-    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"2"\n\t"minor_revision"\t\t"0"\n'
+    return ('"In Game Actions"\n{\n\t"major_revision"\t\t"3"\n\t"minor_revision"\t\t"0"\n'
             f'\t"configurations"\n\t{{\n{cfg}\n\t}}\n{actions_block()}\n}}\n')
 
 
 def layout() -> str:
-    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"4"\n'
-            '\t"major_revision"\t\t"2"\n\t"minor_revision"\t\t"0"\n'
+    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"5"\n'
+            '\t"major_revision"\t\t"3"\n\t"minor_revision"\t\t"0"\n'
             '\t"title"\t\t"MechWarrior 5: Clans (game-mods)"\n'
             '\t"description"\t\t"Gamepad controls as game actions, one action set per game mode"\n'
             '\t"controller_type"\t\t"controller_neptune"\n'
@@ -215,12 +230,21 @@ def mapping() -> str:
     out += [f"state {st} {s}" for st, s in STATES.items()]
     def target(t: str) -> str:
         return AIM if t == "AIM" else f"game {t[5:]}" if t.startswith("game:") else t
-    out += [f"{n} {target(t)}" for acts in SETS.values() for n, t, _ in acts]
+    out += [f"{n} {target(t)}" for n, t, _ in unique()]
     return "\n".join(out) + "\n"
 
 
+def unique() -> list[tuple[str, str, str]]:
+    """Every action once, in first-use order; a name shared by sets must mean one thing."""
+    seen: dict[str, tuple[str, str, str]] = {}
+    for acts in SETS.values():
+        for a in acts:
+            assert seen.setdefault(a[0], a) == a, f"{a[0]} differs between sets"
+    return list(seen.values())
+
+
 def check_limits() -> None:
-    digital = sum(1 for acts in SETS.values() for _, t, _ in acts if t not in STICKS | TRIGGERS | {"AIM"})
+    digital = sum(1 for _, t, _ in unique() if t not in STICKS | TRIGGERS | {"AIM"})
     assert digital <= MAX_DIGITAL, f"{digital} digital actions; Steam only reads {MAX_DIGITAL}"
 
 
