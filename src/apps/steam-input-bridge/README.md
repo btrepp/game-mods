@@ -52,7 +52,13 @@ actions. A virtual Xbox pad ([`../virtual-xpad/`](../virtual-xpad/)) pressing A/
 as XInput A/B/X/Y in the game's own `XInputGetState` calls, and MW5 showed its gamepad "(A) Skip"
 prompt in response. **PRAGMATA** (RE Engine, SteamOS) works the same way: a virtual A press
 took it from "Press any button" to the main menu. No REFramework plugin is needed for input.
-Not yet tried: sticks/triggers in gameplay, a real Steam Controller, gyro.
+Played through PRAGMATA on a real Steam Controller: buttons, sticks, triggers, gyro
+(mouse, outside the bridge) and rumble. [verified]
+
+- Rumble: `XInputSetState` on pad 0 is kept and sent with `TriggerVibration` from the
+  polling thread (Steam's API isn't thread-safe). [verified, PRAGMATA]
+- Every connected controller drives pad 0: Steam can keep listing a stale controller first
+  after a reconnect. [verified, MW5 with the fake controller]
 
 Testing notes:
 - Games may ask `XInputGetCapabilities` before ever reading state (PRAGMATA does), so Steam
