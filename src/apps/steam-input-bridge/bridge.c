@@ -538,6 +538,9 @@ __declspec(dllexport) DWORD WINAPI XInputGetState(DWORD user, XState* s) {
     FIRST_CALL("XInputGetState");
     NOTE_CALLER("XInputGetState", user);
     if (user == 0) {
+#ifdef BRIDGE_DEV
+        { static int t; if (t++ % 60 == 0 && ue_load(bind_path)) say("game bindings loaded (dev, generation %d)", ue_generation()); }
+#endif
         try_start();
         static XState last;
         if (steam_state(&last)) { *s = last; return ERROR_SUCCESS; }
