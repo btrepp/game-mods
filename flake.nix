@@ -11,6 +11,7 @@
       mods = {
         mw5-clans-console-mode = pkgs.callPackage ./src/mods/mw5-clans-console-mode { };
         mw5-clans-steam-input = pkgs.callPackage ./src/mods/mw5-clans-steam-input { inherit steam-input-bridge; };
+        mw5-mercs-steam-input = pkgs.callPackage ./src/mods/mw5-mercs-steam-input { inherit steam-input-bridge; };
         pragmata-steam-input = pkgs.callPackage ./src/mods/pragmata-steam-input { inherit steam-input-bridge; };
         pragmata-suppress-mouse-switch = pkgs.callPackage ./src/mods/pragmata-suppress-mouse-switch { };
       };
