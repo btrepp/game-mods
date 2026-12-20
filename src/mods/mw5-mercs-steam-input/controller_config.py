@@ -147,11 +147,13 @@ GAME_DEFAULTS = {PREFIX + n: src for n, src in {
     # Right trackpad: 4-way click, with the right thumb already resting there for gyro aim.
     "FreeLook": ("right_trackpad", "dpad_north"), "ArmLockHold": ("right_trackpad", "dpad_south"),
     "CenterTorso": ("right_trackpad", "dpad_east"), "ClearTarget": ("right_trackpad", "dpad_west"),
-    # Left trackpad touch menu (lifts the driving thumb): occasional controls, top left first.
+    # Left trackpad touch menu (lifts the driving thumb): toggles flicked now and then, one
+    # row per kind. Nothing that fires or needs timing: fire groups 5-6 and the throttle
+    # steps are left for the player to place.
     **{n: ("left_trackpad", f"touch_menu_button_{i}") for i, n in enumerate([
-        "Override", "MASC", "FireGroup5",
-        "ECM", "Power", "FireGroup6",
-        "ThrottleMax", "Throttle50", "Objectives"])},
+        "NightVision", "ToggleView", "Objectives",   # seeing
+        "Override", "MASC", "ECM",                   # mech systems
+        "Power", "ArmLock", "ThrottleDecay"])},      # rarely
 }.items()}
 # The game's mouse-look axes, and the scale from Steam's mouse delta to their input.
 AIM = "game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025"

@@ -41,7 +41,7 @@ In Steam, pick the layout "MechWarrior 5: Mercenaries (game-mods)" if it isn't a
 | Upper grips | Previous / next hostile target |
 | Lower grips | Toggle view (left) / night vision (right) |
 | Right pad (4-way click) | Free look (hold) / arm lock (hold) / center torso / clear target |
-| Left pad (touch menu, 3x3) | Override, MASC, fire group 5 / ECM, power, fire group 6 / full throttle, half throttle, objectives |
+| Left pad (touch menu, 3x3) | Night vision, toggle view, objectives / override, MASC, ECM / power, arm lock, throttle decay |
 
 The pad buttons match the game's own gamepad defaults.
 
