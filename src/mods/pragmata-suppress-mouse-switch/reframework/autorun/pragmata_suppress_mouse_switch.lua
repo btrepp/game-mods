@@ -80,16 +80,28 @@ local function describe_list(retval)
     end)
     return ok and desc or ("? " .. tostring(desc))
 end
--- The list must not change from frame to frame: each change cancels a held button
--- (hold A to upgrade). Gyro needs the mouse in it.
+-- Gyro needs the mouse in the list, but with mouse and keyboard in it held buttons get
+-- cancelled (hold A to upgrade failed ~45 of 50 times, A held steadily throughout). So
+-- all devices only while the gameplay camera runs (updateInput within the last few
+-- frames); menus get the game's own pad-only list. The list changes when a menu opens,
+-- not during a hold. While a widened call runs the field stays mouse/keyboard (in_list).
 local ALL_DEVICES = true
+local frame, camera_frame = 0, -1000
+re.on_frame(function() frame = frame + 1 end)
+local widened, wide_seen, wide_logged = {}, nil, 0
 local short_lists, last_report = 0, 0
 for _, m in ipairs(methods("app.hid.DeviceSystem", "GetDeviceList")) do
     sdk.hook(m, function()
-                    if ALL_DEVICES then in_list = in_list + 1; set_mode(KBM) end
+                    local wide = ALL_DEVICES and frame - camera_frame <= 5
+                    table.insert(widened, wide)
+                    if wide then in_list = in_list + 1; set_mode(KBM) end
+                    if wide ~= wide_seen and wide_logged < 40 then
+                        wide_seen = wide; wide_logged = wide_logged + 1
+                        report("device list: " .. (wide and "all devices (gameplay camera)" or "game's own (no gameplay camera)"))
+                    end
                 end,
                 function(retval)
-                    if ALL_DEVICES then
+                    if table.remove(widened) then
                         in_list = math.max(0, in_list - 1)
                         if in_list == 0 then set_mode(PAD) end
                         local ok, n = pcall(function() return sdk.to_managed_object(retval):call("get_Count") end)
@@ -244,6 +256,7 @@ for _, m in ipairs(methods("app.PlayerCameraController", "updateInput")) do
         if moved then stats.moved = stats.moved + 1 end
         if stick and moved then stats.both = stats.both + 1 end
         set_mode((stick or not moved) and PAD or KBM)
+        camera_frame = frame
         pending = nil
         if stick and moved then
             local cam, at = arg_of_type(args, "app.PlayerCameraController")

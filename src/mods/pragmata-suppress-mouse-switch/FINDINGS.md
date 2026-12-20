@@ -26,8 +26,11 @@ Build 24543093 (Steam, Dec 2026). Found with `tools/re-engine` (TDB dump + disas
    frames: it shrank to the pad alone for single frames every few seconds, and each change
    cancelled held buttons (hold-to-confirm failed ~45 of 50 times while the bridge log
    showed A held steadily). Likely cause: script hooks on other threads set the field back
-   to pad mid-call. So the field is pinned to mouse/keyboard while any `GetDeviceList` call
-   runs. [unverified fix]
+   to pad mid-call. Pinning the field while `GetDeviceList` runs stopped the flips [seen,
+   no pad-only lists logged] but not the cancels: with mouse and keyboard in the list held
+   buttons fail even with Steam's gyro off (mouse idle). So the list is widened only while
+   the gameplay camera runs (`PlayerCameraController.updateInput` in the last 5 frames);
+   menus get the game's own list. [unverified fix]
 3. Camera functions get their own per-frame choice: right stick moving → pad path;
    otherwise, if the mouse (gyro) moved → mouse path; otherwise → pad path.
 4. When the stick *and* the mouse moved, the main camera blends them the way games that support
