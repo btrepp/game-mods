@@ -30,7 +30,7 @@ Build 24543093 (Steam, Dec 2026). Found with `tools/re-engine` (TDB dump + disas
    no pad-only lists logged] but not the cancels: with mouse and keyboard in the list held
    buttons fail even with Steam's gyro off (mouse idle). So the list is widened only while
    the gameplay camera runs (`PlayerCameraController.updateInput` in the last 5 frames);
-   menus get the game's own list. [unverified fix]
+   menus get the game's own list. [verified: hold A to upgrade works, gyro works]
 3. Camera functions get their own per-frame choice: right stick moving → pad path;
    otherwise, if the mouse (gyro) moved → mouse path; otherwise → pad path.
 4. When the stick *and* the mouse moved, the main camera blends them the way games that support
