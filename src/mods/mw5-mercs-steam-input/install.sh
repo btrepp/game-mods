@@ -57,7 +57,8 @@ if [[ ${1:-} == --uninstall ]]; then
     rm -rf "${BIN:?}/ue4ss/Mods/SteamInputState"
     rm -f "${BIN:?}/steam_input_state.txt"
     [[ -f ${BIN:?}/ue4ss/Mods/mods.txt ]] && sed -i '/^SteamInputState : /d' "$BIN/ue4ss/Mods/mods.txt"
-    if [[ -f $MARK ]]; then
+    # UE4SS goes only if we installed it and no other mod (e.g. mw5-mercs-vr) still uses it.
+    if [[ -f $MARK ]] && ! grep -q ' : 1' "$BIN/ue4ss/Mods/mods.txt" 2>/dev/null; then
         rm -rf "${BIN:?}/ue4ss" "${BIN:?}/dwmapi.dll"
         sed -i '/^"dwmapi"="native,builtin"\r\?$/d' "$REG"
     fi
