@@ -34,7 +34,9 @@ nix build github:btrepp/game-mods#pragmata-suppress-mouse-switch && ./result/ins
   work (modes, activators, bindings, presets, layers, gyro), written for authoring layouts by
   hand or with an LLM.
 - `nix build .#dist` builds the release zips; `nix build .#tdb-dump` builds the RE Engine
-  dump plugin.
+  dump plugin. CI (`.github/workflows/release.yml`) builds the zips on every push; pushing a
+  tag `<mod>-v<version>` (e.g. `mw5-mercs-steam-input-v1.0.0`) publishes that mod's zip as a
+  GitHub Release.
 
 ## License
 

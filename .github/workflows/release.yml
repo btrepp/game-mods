@@ -1,0 +1,38 @@
+# Build every mod's release zip (nix build .#dist) on each push, as a check.
+# A tag <mod>-v<version> (e.g. mw5-mercs-steam-input-v1.0.0) also publishes a
+# GitHub Release with that mod's zip. Zips hold no third-party files: each
+# install.sh downloads its pinned, checksum-verified dependencies itself.
+name: build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["*-v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix build .#dist -L
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: result/*.zip
+
+      - name: release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mod="${TAG%-v*}"
+          zip="result/$mod.zip"
+          [ -f "$zip" ] || { echo "no mod named $mod (tag $TAG)"; ls result; exit 1; }
+          gh release create "$TAG" "$zip" --title "$mod ${TAG##*-v}" --generate-notes
