@@ -21,6 +21,7 @@
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
         inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
+        uevr-loader = pkgs.callPackage ./src/apps/uevr-loader { };
         dist = pkgs.callPackage ./dist { inherit mods; };
       };
 
