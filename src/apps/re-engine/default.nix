@@ -7,7 +7,7 @@ stdenvNoCC.mkDerivation {
   nativeBuildInputs = [ zig ];
   buildPhase = ''
     export ZIG_GLOBAL_CACHE_DIR=$TMPDIR/zig
-    zig cc -target x86_64-windows-gnu -O2 -shared -o tdb_dump.dll tdb_dump.c
+    zig cc -target x86_64-windows-gnu -O2 -s -shared -o tdb_dump.dll tdb_dump.c
   '';
   installPhase = "install -Dm644 tdb_dump.dll $out/tdb_dump.dll";
 }
