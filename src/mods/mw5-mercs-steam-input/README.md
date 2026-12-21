@@ -45,6 +45,24 @@ In Steam, pick the layout "MechWarrior 5: Mercenaries (game-mods)" if it isn't a
 
 The pad buttons match the game's own gamepad defaults.
 
+### In VR
+
+Steam's touch menu labels aren't drawn in a headset, so while UEVR runs in the game the
+bridge switches on a VR layer (`PilotingVR`) that only changes what needs the screen.
+A hold is half a second (power: 0.8 s) and replaces the tap:
+
+| Input | Tap / hold |
+|---|---|
+| Left pad (4-way click) | Objectives / MASC / ECM / arm lock (up / right / down / left) |
+| View | Battle grid / recenter VR (F9, UEVR) |
+| Lower left grip | Toggle view / power up or shut down |
+| Lower right grip | Night vision / Ares menu (F8, MechWarriorVR) |
+| D-pad up / down | Command panel / throttle decay, heat override |
+| D-pad right / left | Command panel / next, previous lancemate (`.` `,`, MechWarriorVR) |
+
+Everything else is the default layout. Layouts saved before this layer existed don't have
+it: pick the layout "MechWarrior 5: Mercenaries (game-mods)" again.
+
 ## How it works
 
 The same steam-input-bridge as the MW5 Clans mod, installed as `xinput1_3.dll` (the name

@@ -133,17 +133,19 @@ SETTINGS = {"left_trackpad": {"touch_menu_button_count": str(MENU), "touch_menu_
 # Gyro aim is on while the right thumb touches the stick (bit 47) or pad (20), and while it
 # presses A/B/X/Y (4-7), so jump jets and the other face buttons don't drop the aim.
 GYRO_BUTTONS = sum(1 << b for b in (4, 5, 6, 7, 20, 47))
-# A second input for an action that already has its pad button (source, input).
-EXTRA: dict[str, list[tuple[str, str]]] = {}
+# A second input for an action that already has its button (source, input).
+EXTRA: dict[str, list[tuple[str, str]]] = {PREFIX + n: [src] for n, src in {
+    # Back grips get only controls that are harmless when squeezed by accident in a tense
+    # moment: nothing that fires, costs heat, or moves the aim. (Also on the left pad.)
+    "ToggleView": ("switch", "button_back_left"),
+    "NightVision": ("switch", "button_back_right"),
+}.items()}
 # game: actions with a default button (the back grips, which an Xbox pad lacks);
 # the rest are left unbound for the player to place in Steam's layout editor.
 GAME_DEFAULTS = {PREFIX + n: src for n, src in {
-    # Back grips get only controls that are harmless when squeezed by accident in a tense
-    # moment: nothing that fires, costs heat, or moves the aim.
+    # Upper back grips (see EXTRA for the lower ones).
     "TargetPrevHostile": ("switch", "button_back_left_upper"),
     "TargetNextHostile": ("switch", "button_back_right_upper"),
-    "ToggleView": ("switch", "button_back_left"),
-    "NightVision": ("switch", "button_back_right"),
     # Right trackpad: 4-way click, with the right thumb already resting there for gyro aim.
     "FreeLook": ("right_trackpad", "dpad_north"), "ArmLockHold": ("right_trackpad", "dpad_south"),
     "CenterTorso": ("right_trackpad", "dpad_east"), "ClearTarget": ("right_trackpad", "dpad_west"),
@@ -155,6 +157,32 @@ GAME_DEFAULTS = {PREFIX + n: src for n, src in {
         "Override", "MASC", "ECM",                   # mech systems
         "Power", "ArmLock", "ThrottleDecay"])},      # rarely
 }.items()}
+# VR: Steam's overlay (touch menu labels) is not drawn in the headset, so a layer over
+# Piloting, which the bridge activates while UEVR runs in the game ("vr-layer" in
+# xinput_bridge.txt), replaces everything that needs the screen with controls found by
+# feel. Per source: input -> (tap, hold); each is an action name in Piloting, a
+# ("key", KEY, label) keyboard key (for the VR mods' own hotkeys), or None. A hold is
+# HOLD_MS (POWER_MS for power, so it isn't toggled by accident) and stops the tap.
+VR_LAYER, VR_PARENT = "PilotingVR", "Piloting"
+HOLD_MS, POWER_MS = 500, 800
+VR = {
+    # Left pad: 4-way click, like the right one.
+    "left_trackpad": {"dpad_north": ("Objectives", None), "dpad_east": ("MASC", None),
+                      "dpad_south": ("ECM", None), "dpad_west": ("ArmLock", None)},
+    "switch": {
+        "button_menu": ("BattleGrid", ("key", "F9", "Recenter VR")),       # UEVR recenter
+        "button_back_left": ("ToggleView", "Power"),
+        "button_back_right": ("NightVision", ("key", "F8", "Ares menu")),  # MechWarriorVR
+    },
+    "dpad": {
+        "dpad_north": ("CommandUp", "ThrottleDecay"),
+        "dpad_east": ("CommandRight", ("key", "PERIOD", "Next lancemate")),       # MechWarriorVR
+        "dpad_south": ("CommandDown", "Override"),
+        "dpad_west": ("CommandLeft", ("key", "COMMA", "Previous lancemate")),     # MechWarriorVR
+    },
+}
+VR_SETTINGS = {"left_trackpad": {"layout": "0", "requires_click": "1"}}
+
 # The game's mouse-look axes, and the scale from Steam's mouse delta to their input.
 AIM = "game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025"
 ANALOG_SOURCE = {"LS": "joystick", "RS": "right_joystick", "LT": "left_trigger", "RT": "right_trigger"}
@@ -176,15 +204,61 @@ def actions_block() -> str:
             out += ['\t\t\t"AnalogTrigger"', "\t\t\t{"] + [f'\t\t\t\t"{n}"\t\t"#Action_{n}"' for n, _, _ in trig] + ["\t\t\t}"]
         out += ['\t\t\t"Button"', "\t\t\t{"] + [f'\t\t\t\t"{n}"\t\t"#Action_{n}"' for n, _, _ in btn] + ["\t\t\t}"]
         out += ["\t\t}"]
-    out += ["\t}", '\t"localization"', "\t{", '\t\t"english"', "\t\t{"]
+    out += ["\t}", '\t"action_layers"', "\t{", f'\t\t"{VR_LAYER}"', "\t\t{",
+            f'\t\t\t"title"\t\t"#Layer_{VR_LAYER}"', '\t\t\t"legacy_set"\t\t"1"',
+            '\t\t\t"set_layer"\t\t"1"', f'\t\t\t"parent_set_name"\t\t"{VR_PARENT}"', "\t\t}", "\t}"]
+    out += ['\t"localization"', "\t{", '\t\t"english"', "\t\t{"]
     out += [f'\t\t\t"Set_{s}"\t\t"{s}"' for s in SETS]
+    out += [f'\t\t\t"Layer_{VR_LAYER}"\t\t"Piloting in VR (no touch menus)"']
     out += [f'\t\t\t"Action_{n}"\t\t"{t}"' for n, _, t in unique()]
     out += ["\t\t}", "\t}"]
     return "\n".join(out)
 
 
+def binding(s: str, x) -> str:
+    """A layout binding: an action name in set s, or ("key", KEY, label)."""
+    if isinstance(x, tuple):
+        return f"key_press {x[1]}, {x[2]}, "
+    assert any(n == PREFIX + x for n, _, _ in SETS[s]), f"{x} is not in {s}"
+    return f"game_action {s} {PREFIX}{x}, , "
+
+
+def tap_hold(inp: str, s: str, tap, hold) -> str:
+    """An input that does tap when pressed, or (if given) hold when held instead."""
+    acts = []
+    if tap:
+        st = ' "settings" { "interruptable" "1" }' if hold else ""
+        acts.append(f'"Full_Press" {{ "bindings" {{ "binding" "{binding(s, tap)}" }}{st} }}')
+    if hold:
+        ms = POWER_MS if hold == "Power" else HOLD_MS
+        acts.append(f'"Long_Press" {{ "bindings" {{ "binding" "{binding(s, hold)}" }} '
+                    f'"settings" {{ "long_press_time" "{ms}" }} }}')
+    return f'\t\t\t"{inp}" {{ "activators" {{ {" ".join(acts)} }} }}'
+
+
+def vr_layer(gid: int, preset: int, parent: dict[str, list[str]]) -> list[str]:
+    """Groups and preset of the VR layer: its sources replace the parent's."""
+    out, bindings = [], []
+    for src, inputs in VR.items():
+        lines = {} if src == "left_trackpad" else {l.split('"')[1]: l for l in parent.get(src, [])}
+        for inp, (tap, hold) in inputs.items():
+            lines[inp] = tap_hold(inp, VR_PARENT, tap, hold)
+        mode = "dpad" if src in VR_SETTINGS else SOURCES[src]
+        out += ['\t"group"', "\t{", f'\t\t"id"\t\t"{gid}"', f'\t\t"mode"\t\t"{mode}"',
+                '\t\t"inputs"', "\t\t{"] + list(lines.values()) + ["\t\t}"]
+        if src in VR_SETTINGS:
+            out += ['\t\t"settings"', "\t\t{"] + [f'\t\t\t"{k}"\t\t"{v}"' for k, v in VR_SETTINGS[src].items()] + ["\t\t}"]
+        out += ["\t}"]
+        bindings.append(f'\t\t\t"{gid}"\t\t"{src} active"')
+        gid += 1
+    out += ['\t"preset"', "\t{", f'\t\t"id"\t\t"{preset}"', f'\t\t"name"\t\t"{VR_LAYER}"',
+            '\t\t"group_source_bindings"', "\t\t{"] + bindings + ["\t\t}", "\t}"]
+    return out
+
+
 def layout_groups() -> str:
     out, gid = [], 0
+    parent_inputs: dict[str, list[str]] = {}
     for preset, (s, acts) in enumerate(SETS.items()):
         groups = {}
         for src in SOURCES:
@@ -202,6 +276,8 @@ def layout_groups() -> str:
             for src, inp in EXTRA.get(n, []):
                 groups[src]["inputs"].append(
                     f'\t\t\t"{inp}" {{ "activators" {{ "Full_Press" {{ "bindings" {{ "binding" "game_action {s} {n}, , " }} }} }} }}')
+        if s == VR_PARENT:
+            parent_inputs = {src: g["inputs"] for src, g in groups.items()}
         bindings = []
         for src, g in groups.items():
             if not g["inputs"] and not g["analog"]:
@@ -224,6 +300,7 @@ def layout_groups() -> str:
             gid += 1
         out += ['\t"preset"', "\t{", f'\t\t"id"\t\t"{preset}"', f'\t\t"name"\t\t"{s}"',
                 '\t\t"group_source_bindings"', "\t\t{"] + bindings + ["\t\t}", "\t}"]
+    out += vr_layer(gid, len(SETS), parent_inputs)
     return "\n".join(out)
 
 
@@ -236,7 +313,7 @@ def manifest() -> str:
 
 
 def layout() -> str:
-    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"13"\n'
+    return ('"controller_mappings"\n{\n\t"version"\t\t"3"\n\t"revision"\t\t"14"\n'
             '\t"major_revision"\t\t"11"\n\t"minor_revision"\t\t"0"\n'
             '\t"title"\t\t"MechWarrior 5: Mercenaries (game-mods)"\n'
             '\t"description"\t\t"Gamepad controls as game actions, one action set per game mode"\n'
@@ -249,6 +326,7 @@ def mapping() -> str:
            "# Steam action -> XInput output or game action; the first set is the default."]
     out += [f"set {s}" for s in SETS]
     out += [f"state {st} {s}" for st, s in STATES.items()]
+    out += [f"vr-layer {VR_LAYER}"]
     def target(t: str) -> str:
         return AIM if t == "AIM" else f"game {t[5:]}" if t.startswith("game:") else t
     out += [f"{n} {target(t)}" for n, t, _ in unique()]

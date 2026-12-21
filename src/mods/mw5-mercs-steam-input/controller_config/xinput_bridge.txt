@@ -4,6 +4,7 @@ set Piloting
 set Menu
 state piloting Piloting
 state menu Menu
+vr-layer PilotingVR
 SI_Throttle LS
 SI_Torso RS
 SI_Aim game-axes MouseLookHorizontal MouseLookVertical 0.025 -0.025

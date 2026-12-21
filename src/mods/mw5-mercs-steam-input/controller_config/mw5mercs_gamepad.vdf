@@ -1,7 +1,7 @@
 "controller_mappings"
 {
 	"version"		"3"
-	"revision"		"13"
+	"revision"		"14"
 	"major_revision"		"11"
 	"minor_revision"		"0"
 	"title"		"MechWarrior 5: Mercenaries (game-mods)"
@@ -112,12 +112,23 @@
 			}
 		}
 	}
+	"action_layers"
+	{
+		"PilotingVR"
+		{
+			"title"		"#Layer_PilotingVR"
+			"legacy_set"		"1"
+			"set_layer"		"1"
+			"parent_set_name"		"Piloting"
+		}
+	}
 	"localization"
 	{
 		"english"
 		{
 			"Set_Piloting"		"Piloting"
 			"Set_Menu"		"Menu"
+			"Layer_PilotingVR"		"Piloting in VR (no touch menus)"
 			"Action_SI_Throttle"		"Throttle / Turn"
 			"Action_SI_Torso"		"Torso / Aim"
 			"Action_SI_Aim"		"Gyro aim"
@@ -216,6 +227,8 @@
 			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_BattleGrid, , " } } } }
 			"button_back_right_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetNextHostile, , " } } } }
 			"button_back_left_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetPrevHostile, , " } } } }
+			"button_back_right" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_NightVision, , " } } } }
+			"button_back_left" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ToggleView, , " } } } }
 		}
 	}
 	"group"
@@ -452,6 +465,62 @@
 			"14"		"dpad active"
 			"15"		"left_trigger active"
 			"16"		"right_trigger active"
+		}
+	}
+	"group"
+	{
+		"id"		"17"
+		"mode"		"dpad"
+		"inputs"
+		{
+			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Objectives, , " } } } }
+			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_MASC, , " } } } }
+			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ECM, , " } } } }
+			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ArmLock, , " } } } }
+		}
+		"settings"
+		{
+			"layout"		"0"
+			"requires_click"		"1"
+		}
+	}
+	"group"
+	{
+		"id"		"18"
+		"mode"		"switches"
+		"inputs"
+		{
+			"left_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_FireGroup3, , " } } } }
+			"right_bumper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_FireGroup4, , " } } } }
+			"button_escape" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_Pause, , " } } } }
+			"button_menu" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_BattleGrid, , " } "settings" { "interruptable" "1" } } "Long_Press" { "bindings" { "binding" "key_press F9, Recenter VR, " } "settings" { "long_press_time" "500" } } } }
+			"button_back_right_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetNextHostile, , " } } } }
+			"button_back_left_upper" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_TargetPrevHostile, , " } } } }
+			"button_back_right" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_NightVision, , " } "settings" { "interruptable" "1" } } "Long_Press" { "bindings" { "binding" "key_press F8, Ares menu, " } "settings" { "long_press_time" "500" } } } }
+			"button_back_left" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_ToggleView, , " } "settings" { "interruptable" "1" } } "Long_Press" { "bindings" { "binding" "game_action Piloting SI_Power, , " } "settings" { "long_press_time" "800" } } } }
+		}
+	}
+	"group"
+	{
+		"id"		"19"
+		"mode"		"dpad"
+		"inputs"
+		{
+			"dpad_north" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CommandUp, , " } "settings" { "interruptable" "1" } } "Long_Press" { "bindings" { "binding" "game_action Piloting SI_ThrottleDecay, , " } "settings" { "long_press_time" "500" } } } }
+			"dpad_east" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CommandRight, , " } "settings" { "interruptable" "1" } } "Long_Press" { "bindings" { "binding" "key_press PERIOD, Next lancemate, " } "settings" { "long_press_time" "500" } } } }
+			"dpad_south" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CommandDown, , " } "settings" { "interruptable" "1" } } "Long_Press" { "bindings" { "binding" "game_action Piloting SI_Override, , " } "settings" { "long_press_time" "500" } } } }
+			"dpad_west" { "activators" { "Full_Press" { "bindings" { "binding" "game_action Piloting SI_CommandLeft, , " } "settings" { "interruptable" "1" } } "Long_Press" { "bindings" { "binding" "key_press COMMA, Previous lancemate, " } "settings" { "long_press_time" "500" } } } }
+		}
+	}
+	"preset"
+	{
+		"id"		"2"
+		"name"		"PilotingVR"
+		"group_source_bindings"
+		{
+			"17"		"left_trackpad active"
+			"18"		"switch active"
+			"19"		"dpad active"
 		}
 	}
 }

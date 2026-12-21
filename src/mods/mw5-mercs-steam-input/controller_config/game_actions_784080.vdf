@@ -115,12 +115,23 @@
 			}
 		}
 	}
+	"action_layers"
+	{
+		"PilotingVR"
+		{
+			"title"		"#Layer_PilotingVR"
+			"legacy_set"		"1"
+			"set_layer"		"1"
+			"parent_set_name"		"Piloting"
+		}
+	}
 	"localization"
 	{
 		"english"
 		{
 			"Set_Piloting"		"Piloting"
 			"Set_Menu"		"Menu"
+			"Layer_PilotingVR"		"Piloting in VR (no touch menus)"
 			"Action_SI_Throttle"		"Throttle / Turn"
 			"Action_SI_Torso"		"Torso / Aim"
 			"Action_SI_Aim"		"Gyro aim"
