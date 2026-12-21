@@ -7,7 +7,9 @@
 // Per game, next to the executable's install root in controller_config/:
 //   game_actions_<appid>.vdf   the action manifest (+ its default layouts)
 //   xinput_bridge.txt          "set <ActionSet>" (the first is the default),
-//                              "state <game state> <ActionSet>" and
+//                              "state <game state> <ActionSet>",
+//                              "vr-layer <ActionSetLayer>" (activated while UEVR runs
+//                              in the game, for controls that must work unseen) and
 //                              "<Action> <target>" lines; targets: A B X Y LB RB
 //                              LT RT L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS,
 //                              "game <GameAction>" (a button calls the game's own
@@ -60,6 +62,7 @@ static struct {
     DigitalData (*digital)(void*, Handle, Handle);
     AnalogData (*analog)(void*, Handle, Handle);
     void (*vibrate)(void*, Handle, unsigned short, unsigned short); // optional
+    void (*activate_layer)(void*, Handle, Handle);                    // optional
 } api;
 
 // --- Mapping ---------------------------------------------------------------------
@@ -87,6 +90,7 @@ typedef struct { char state[64]; int set; } StateRule;
 static StateRule rules[32];
 static int rule_count;
 static int current_set;       // index into sets
+static ActionSet vr_layer;    // from "vr-layer"; empty name = none
 static char state_path[MAX_PATH], bind_path[MAX_PATH];
 
 static FILE* logf;
@@ -144,6 +148,7 @@ static void load_mapping(void) {
         if (line[0] == '#' || sscanf(line, "%63s %63s", a, t) != 2) continue;
         if (strcmp(a, "set") == 0) { if (find_set(t) < 0 && set_count < 16) snprintf(sets[set_count++].name, 64, "%s", t); continue; }
         if (strcmp(a, "state") == 0) { add_rule(line); continue; }
+        if (strcmp(a, "vr-layer") == 0) { snprintf(vr_layer.name, 64, "%s", t); continue; }
         if (map_count == MAX_MAPS) { say("more than %d actions: ignoring %s and the rest", MAX_MAPS, a); break; }
         Mapping* m = &maps[map_count];
         memset(m, 0, sizeof(*m));
@@ -179,9 +184,22 @@ static bool load_steam(void) {
     *(FARPROC*)&api.digital = GetProcAddress(h, "SteamAPI_ISteamInput_GetDigitalActionData");
     *(FARPROC*)&api.analog = GetProcAddress(h, "SteamAPI_ISteamInput_GetAnalogActionData");
     *(FARPROC*)&api.vibrate = GetProcAddress(h, "SteamAPI_ISteamInput_TriggerVibration");
+    *(FARPROC*)&api.activate_layer = GetProcAddress(h, "SteamAPI_ISteamInput_ActivateActionSetLayer");
     api.si = get ? get() : NULL;
     return api.si && api.init && api.set_manifest && api.run_frame && api.set_handle && api.digital_handle &&
            api.analog_handle && api.connected && api.activate && api.digital && api.analog;
+}
+
+// UEVR (a VR mod for Unreal games) is loaded into the game process, possibly late (at the
+// main menu). Checked once a second; once loaded it stays.
+static bool uevr_running(void) {
+    static bool found;
+    static int tick;
+    if (!found && tick++ % 60 == 0 && GetModuleHandleA("UEVRBackend.dll")) {
+        found = true;
+        say("UEVR is loaded: activating layer %s", vr_layer.name);
+    }
+    return found;
 }
 
 // Try to switch Steam Input on: needs the game to have initialised the Steam API.
@@ -192,6 +210,10 @@ static int resolve(void) {
     for (int i = 0; i < set_count; i++) {
         if (!sets[i].handle) sets[i].handle = api.set_handle(api.si, sets[i].name);
         if (!sets[i].handle) missing++;
+    }
+    if (vr_layer.name[0] && !vr_layer.handle) {
+        vr_layer.handle = api.set_handle(api.si, vr_layer.name);  // layers share the set lookup
+        if (!vr_layer.handle) missing++;
     }
     for (int i = 0; i < map_count; i++) {
         Mapping* m = &maps[i];
@@ -462,6 +484,7 @@ static bool steam_state(XState* out) {
     held_set = want;
     Handle other = 0;
     for (int i = 0; i < set_count && !other; i++) if (sets[i].handle && sets[i].handle != want) other = sets[i].handle;
+    bool vr = vr_layer.handle && api.activate_layer && uevr_running();
     bool check = api.current_set && held >= 30 && held % 30 == 0;
     for (int i = 0; i < pads.n; i++) {
         Handle cur = check ? api.current_set(api.si, pads.h[i]) : 0;
@@ -472,6 +495,7 @@ static bool steam_state(XState* out) {
             req = other;
         }
         api.activate(api.si, pads.h[i], req);
+        if (vr) api.activate_layer(api.si, pads.h[i], vr_layer.handle);
     }
     for (int i = 0; i < map_count; i++) apply(&maps[i], &pads, &g);
     // Rumble the game asked for (XInputSetState, any thread), sent from this thread.

@@ -18,7 +18,10 @@ Proton it needs `"xinput1_4"="native,builtin"` in the prefix `user.reg`. Per gam
 - the default layout(s) it names;
 - `xinput_bridge.txt`: `set <ActionSet>` lines (the first is the default), `<Action> <target>`
   lines (`A B X Y LB RB LT RT L3 R3 BACK START DUP DDOWN DLEFT DRIGHT LS RS`, or a game
-  target, below), and optional `state <word> <ActionSet>` lines.
+  target, below), optional `state <word> <ActionSet>` lines, and an optional
+  `vr-layer <ActionSetLayer>` line: while UEVR (a VR mod for Unreal games) is loaded in the
+  game, the bridge activates that layer on every pad (for controls that must work without
+  seeing Steam's overlay, which isn't drawn in the headset). [unverified: on a real headset]
 
 **Game targets (Unreal):** a Steam action can skip the Xbox pad and call the game's own
 input handler for one of its named input actions, so controls the pad never had
