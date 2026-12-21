@@ -1,0 +1,7 @@
+{
+  "game": "MechWarrior 5: Mercenaries",
+  "steam_appid": 784080,
+  "kind": "code",
+  "builds": { "min": 27075519, "max": 27075519 },
+  "requires": "MechWarriorVR 2.60 and its UEVR profile (Nexus 1009, downloaded by you); UEVR, UE4SS and repak are downloaded pinned"
+}

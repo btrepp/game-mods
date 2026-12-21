@@ -8,10 +8,12 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       steam-input-bridge = pkgs.callPackage ./src/apps/steam-input-bridge { };
+      uevr-loader = pkgs.callPackage ./src/apps/uevr-loader { };
       mods = {
         mw5-clans-console-mode = pkgs.callPackage ./src/mods/mw5-clans-console-mode { };
         mw5-clans-steam-input = pkgs.callPackage ./src/mods/mw5-clans-steam-input { inherit steam-input-bridge; };
         mw5-mercs-steam-input = pkgs.callPackage ./src/mods/mw5-mercs-steam-input { inherit steam-input-bridge; };
+        mw5-mercs-vr = pkgs.callPackage ./src/mods/mw5-mercs-vr { inherit uevr-loader; };
         pragmata-steam-input = pkgs.callPackage ./src/mods/pragmata-steam-input { inherit steam-input-bridge; };
         pragmata-suppress-mouse-switch = pkgs.callPackage ./src/mods/pragmata-suppress-mouse-switch { };
       };
@@ -21,7 +23,7 @@
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
         inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
-        uevr-loader = pkgs.callPackage ./src/apps/uevr-loader { };
+        inherit uevr-loader;
         dist = pkgs.callPackage ./dist { inherit mods; };
       };
 

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=MechWarrior 5: Mercenaries (VR)
+Comment=Starts MW5 Mercenaries with UEVR; listed in the WiVRn headset app
+Exec=steam steam://rungameid/784080
+Icon=steam_icon_784080
+Categories=Game;X-WiVRn-VR;
