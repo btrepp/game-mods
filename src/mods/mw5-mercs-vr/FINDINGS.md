@@ -70,7 +70,17 @@ once or indirectly, [unverified] believed.
   are in the widgets' render targets, which the plugin's pass draws. [seen, source]
 - One of three patched missions froze (game thread hung) ~2 min in; two ran 5 min clean.
   The Nexus build also froze once (menu). Not traced. [seen]
-- Cameras' GTAO fix patterns also miss on 1.16 (ambient occlusion fix inactive). [verified]
+- Cameras' patterns for its GTAO and shadow fixes missed on 1.16 too. Found again (same
+  patch): AddGTAOSpatialFilter via FGTAOSpatialFilterCS's shader type (same code as 1.12
+  but for stack sizes); FSSAOShaderParameters::operator= (still copies 0x130 bytes) and its
+  call in AddGTAOHorizonSearchIntegratePass (`lea rcx,[r14+0x30]`: the parameters are still
+  0x30 before it, as the HZB fix assumes); GetNumViewDependentWholeSceneShadows as the
+  virtual that calls the function reading r.Shadow.UnbuiltNumWholeSceneDynamicShadowCascades
+  with View+0x278. All hooks resolve; a 5 min mission runs clean. [verified, UEVR log]
+- The game uses GTAO in this setup (r.AmbientOcclusion.Method 1, r.GTAO.SpatialFilter 1),
+  so the fixes apply. Whether 1.16 still has the darkening bug the spatial-filter swap
+  fixes couldn't be judged with the simulated headset (too low-res, mech moving); with the
+  swap, filter on is not darker than filter off. [seen]
 
 ## MechWarriorVR's UEVR plugins build from source
 

@@ -1,7 +1,8 @@
 # MechWarriorVR's UEVR plugins (HUD, HeadAim, Cameras, MechShakerBridge), built from
 # sicsix's MIT source (github.com/sicsix/MW5-UEVR-Plugins) instead of the Nexus zip.
 # Upstream builds with MSVC; clang.patch fixes the 4 spots clang rejects. game-1.16.patch
-# adds 1.16 signatures for the HUD plugin's render hooks (tried after the 1.12 ones).
+# adds 1.16 signatures for the HUD and Cameras plugins' engine hooks (tried after the 1.12
+# ones).
 # Cross-compiled with zig like uevr-loader; -s for the same reproducibility reason.
 { runCommand, fetchFromGitHub, zig }:
 let
