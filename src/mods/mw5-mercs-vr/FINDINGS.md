@@ -54,11 +54,23 @@ once or indirectly, [unverified] believed.
 - MechWarriorVR's HUD plugin is meant to take over HUD drawing in VR: skip the engine's
   draw of non-opaque HUD widgets (`FWidget3DSceneProxy::GetDynamicMeshElements`) while in a
   mech, and draw their render targets in a pass that replaces motion blur. [seen, source]
-- On game 1.16 it doesn't: its signature scans for `AddMotionBlurVelocityPass`,
-  `FMotionBlurFilterPS::...::ExecuteImpl`, `SCanvas::OnPaint` and
-  `SGameLayerManager::FindOrCreatePlayerLayer` fail (Cameras' GTAO fixes too), and it never
-  logs "Mech HUD references acquired", so the engine draws the HUD and the material swap
-  applies in VR as well. Same 11 errors with the Nexus DLLs and ours. [verified, UEVR log]
+- On game 1.16 the upstream build doesn't: its patterns for `AddMotionBlurVelocityPass`,
+  `AddPass<FMotionBlurFilterPS>` and `FRendererModule::BeginRenderingViewFamily` match
+  nothing (the renderer was rebuilt), `Offsets::FindAll` gives up at the first, and the
+  engine draws the HUD. Same with the Nexus DLLs. [verified, UEVR log]
+- Found again in 1.16 (`plugins/game-1.16.patch`, tried after the 1.12 patterns):
+  AddMotionBlurVelocityPass is the one function besides its static init that references
+  FMotionBlurVelocityFlattenCS's shader type; AddPass<FMotionBlurFilterPS> is the AddPass
+  instance called right after AddMotionBlurFilterPass takes FMotionBlurFilterPS's type;
+  BeginRenderingViewFamily is the function with the inlined DrawSceneCommand, in the
+  renderer module's vtable. The ctor call / vtable lea moved from +0x7D/+0x50 to
+  +0x7B/+0x45. With it every HUD hook resolves and "Mech HUD references acquired" is
+  logged: the plugin draws the HUD in VR again. [verified, UEVR log]
+- So in VR the material swap no longer matters; HudContrast's outlines and black copies
+  are in the widgets' render targets, which the plugin's pass draws. [seen, source]
+- One of three patched missions froze (game thread hung) ~2 min in; two ran 5 min clean.
+  The Nexus build also froze once (menu). Not traced. [seen]
+- Cameras' GTAO fix patterns also miss on 1.16 (ambient occlusion fix inactive). [verified]
 
 ## MechWarriorVR's UEVR plugins build from source
 
