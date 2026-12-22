@@ -96,3 +96,19 @@ once or indirectly, [unverified] believed.
   runs with the HUD. [verified]
 - The first launch after (re)installing the paks ran without MechWarriorVR (base HUD_C);
   the next launch had it. Seen once. [seen]
+
+## MechWarriorVR's overrides are 1.14 copies
+
+- Its mod.json says gameVersion 1.14.390; the game is 1.16.405. MechWarriorVR_Overrides.pak
+  replaces 104 base assets (plus 16 it adds). [verified]
+- Name tables of each override vs the 1.16 asset it replaces (override package paths
+  `/ModOverride/MechWarriorVR_Overrides/...` read as `/Game/...`): most differences are
+  its VR changes - markers stop ticking/drawing on screen (drawn in 3D instead), menu
+  background blur removed, bridge lighting blockers removed, water/crystal materials lose
+  screen-space effects. [verified, names; intent seen]
+- Likely lost 1.16 content: PickupDecal and DLC1 PerimeterDecal in 1.16 also spawn a 3D
+  ring mesh (PickupRing001_STM, EnemyPickupRing_MTI tinting, Ring001_STM); the overrides
+  replace them with a decal plus MechWarriorVR's minimap perimeter and have no ring.
+  MechBay_DeploymentScreen's override has no MapBuildData (baked lighting). [seen]
+- The InstantActionSceneManager override, the one that broke Instant Action, is dropped by
+  patch-paks.sh (see above). [verified]
