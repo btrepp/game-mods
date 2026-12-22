@@ -51,3 +51,26 @@ once or indirectly, [unverified] believed.
 - Images can't be outlined: HudContrast wraps each in an Overlay with black copies offset
   ±2 px. The weapon-group "ready" squares are left alone: their Image stretches to its
   slot, and re-parenting turned the three squares into one bar. [verified]
+- MechWarriorVR's HUD plugin is meant to take over HUD drawing in VR: skip the engine's
+  draw of non-opaque HUD widgets (`FWidget3DSceneProxy::GetDynamicMeshElements`) while in a
+  mech, and draw their render targets in a pass that replaces motion blur. [seen, source]
+- On game 1.16 it doesn't: its signature scans for `AddMotionBlurVelocityPass`,
+  `FMotionBlurFilterPS::...::ExecuteImpl`, `SCanvas::OnPaint` and
+  `SGameLayerManager::FindOrCreatePlayerLayer` fail (Cameras' GTAO fixes too), and it never
+  logs "Mech HUD references acquired", so the engine draws the HUD and the material swap
+  applies in VR as well. Same 11 errors with the Nexus DLLs and ours. [verified, UEVR log]
+
+## MechWarriorVR's UEVR plugins build from source
+
+- github.com/sicsix/MW5-UEVR-Plugins (MIT) is the source of the four plugin DLLs in the
+  Nexus "UEVR Plugins" file. Upstream builds with MSVC; with zig/clang four things fail:
+  function pointer to `void*` without a cast (3 headers), and uevr's `API.hpp` holding a
+  `static inline unique_ptr<API>` inside `API` (incomplete type). `plugins/clang.patch`.
+  Their minhook/spdlog/openxr dirs aren't vendored; only glm (submodule) and minhook are
+  used. [verified]
+- Built DLLs export the same `uevr_plugin_initialize`/`uevr_plugin_required_version`; UEVR
+  loads all four in a VR session (simulated headset), they log the same as the Nexus
+  build, 3 of 3 launches pass like the Nexus build's 3 of 3, and an Instant Action mission
+  runs with the HUD. [verified]
+- The first launch after (re)installing the paks ran without MechWarriorVR (base HUD_C);
+  the next launch had it. Seen once. [seen]

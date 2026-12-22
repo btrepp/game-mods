@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Install VR for MechWarrior 5: Mercenaries on Linux / SteamOS (Proton), played with a
 # WiVRn headset: MechWarriorVR 2.60 (patched for game 1.16), UEVR, and HUD readability.
-#   ./install.sh             install (finds the two Nexus downloads in ~/Downloads)
-#   ./install.sh --mwvr ZIP --profile ZIP   use these Nexus downloads instead
+#   ./install.sh             install (finds the MechWarriorVR download in ~/Downloads)
+#   ./install.sh --mwvr ZIP  use this MechWarriorVR zip instead
 #   ./install.sh --uninstall remove it all again
 #   ./install.sh --force     install even if the game build is outside mod.json's tested range
 # Run with the game closed. Then set the game's Steam launch options to
@@ -11,9 +11,8 @@ APPID=784080
 GAMEDIR="MechWarrior 5 Mercenaries"
 EXEDIR="MW5Mercs/Binaries/Win64"
 PROCESS='MechWarrior-Win64-Shipping[.]exe'
-# Nexus mod 1009 (MechWarriorVR), files you download yourself: the mod and its UEVR profile.
+# Nexus mod 1009 (MechWarriorVR), the one file you download yourself.
 MWVR_SHA=c033f2dadf96c96c6b451a0a90a69620f7e78eca30201adc3f01a8793c3e980f      # MechWarriorVR 2.60
-PROFILE_SHA=ee58b749e9b64af2c012ca18f5e1f342c8ad51eaecb616e9165c7833ca7c7c74   # UEVR Plugins 2.52
 UEVR_TAG=nightly-01143-4ee5c6b6162dee2291fc75f9dfc57667f6d45a2d
 UEVR_SHA=4cd6932d1d01168178aef70499d40b101ea6f19868cf76099d8e0087ef8dc6d8
 UEVR_ZIP=vendor/uevr-$UEVR_TAG.zip
@@ -25,13 +24,6 @@ REPAK_SHA=933bdb8e26f34e8fd70ea50201efca39df041de58aa83b1cd6eb83da124a2046
 # UE4SS hooks that crash MW5 Clans ~16 s after start; off for Mercs too (same as
 # mw5-mercs-steam-input). HudContrast needs none.
 UE4SS_OFF=(InitGameState LoadMap CallFunctionByNameWithArguments BeginPlay EndPlay LocalPlayerExec AActorTick GameViewportClientTick ProcessConsoleExec UStructLink)
-# UEVR profile settings this setup was tested with (see README).
-PROFILE_SET=(
-    Frontend_RequestedRuntime=openvr_api.dll   # WiVRn's xrizer (OpenVR) under Proton
-    VR_ControllersAllowed=false                # gamepad play: no motion controllers
-    FrameworkConfig_RememberMenuState=true     # keep the UEVR menu closed at start
-    FrameworkConfig_MenuOpen=false
-)
 SHARE="${XDG_DATA_HOME:-$HOME/.local/share}"
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -105,11 +97,10 @@ json.dump(d, open(path, "w"), indent="\t")
 PY
 }
 
-MWVR_ARG="" PROFILE_ARG="" MODE=install FORCE=0
+MWVR_ARG="" MODE=install FORCE=0
 while [[ $# -gt 0 ]]; do
     case $1 in
         --mwvr) MWVR_ARG=$2; shift 2 ;;
-        --profile) PROFILE_ARG=$2; shift 2 ;;
         --uninstall) MODE=uninstall; shift ;;
         --force) FORCE=1; shift ;;
         *) echo "Unknown option $1" >&2; exit 1 ;;
@@ -164,7 +155,7 @@ if [[ $MODE == uninstall ]]; then
     exit 0
 fi
 
-[[ -f version.dll ]] || { echo "version.dll missing: use a release zip or 'nix build .#<mod>'." >&2; exit 1; }
+[[ -f version.dll && -d profile/plugins ]] || { echo "version.dll or profile/plugins missing: use a release zip or 'nix build .#<mod>'." >&2; exit 1; }
 if ! build_check "$LIB"; then
     [[ $FORCE == 1 ]] || { echo "Refusing: rerun with --force to try anyway." >&2; exit 1; }
     echo "--force: installing on an untested build." >&2
@@ -173,10 +164,6 @@ fi
 MWVR_ZIP=$(find_download "$MWVR_SHA" "$MWVR_ARG") || {
     echo "MechWarriorVR 2.60 not found. Download it from https://www.nexusmods.com/mechwarrior5mercenaries/mods/1009" >&2
     echo "(main file 'MechWarriorVR', version 2.60) into ~/Downloads, or pass --mwvr ZIP." >&2
-    exit 1; }
-PROFILE_ZIP=$(find_download "$PROFILE_SHA" "$PROFILE_ARG") || {
-    echo "MechWarriorVR's UEVR profile not found. Download 'UEVR Plugins (REQUIRED FOR BOTH VR AND" >&2
-    echo "FLATSCREEN)' 2.52 from the same Nexus page into ~/Downloads, or pass --profile ZIP." >&2
     exit 1; }
 if [[ -e $BIN/version.dll ]] && ! grep -q uevr-loader "$BIN/version.dll"; then
     echo "$BIN/version.dll exists and isn't ours; not overwriting." >&2; exit 1
@@ -221,19 +208,15 @@ for d in Oculus OpenVR; do
     [[ -d $THIRD/$d ]] && mv "$THIRD/$d" "$THIRD/$d.off-for-uevr"
 done
 
-# MechWarriorVR's UEVR profile (its plugins draw the cockpit HUD and cameras).
+# The UEVR profile: our settings (profile/config.txt) and MechWarriorVR's plugins, built
+# from their MIT source (they draw the cockpit HUD and cameras).
 if [[ -d $PROFILE && ! -f $PROFILE/$MARK ]]; then
     [[ -d $PROFILE.bak-game-mods ]] || mv "$PROFILE" "$PROFILE.bak-game-mods"
 fi
 rm -rf "${PROFILE:?}"
 mkdir -p "$PROFILE"
-unzip -q "$PROFILE_ZIP" -d "$TMP/profile"
-unzip -q "$TMP/profile/MechWarrior-Win64-Shipping.zip" -d "$PROFILE"
-for kv in "${PROFILE_SET[@]}"; do
-    k=${kv%%=*}
-    if grep -q "^$k=" "$PROFILE/config.txt"; then sed -i "s|^$k=.*|$kv|" "$PROFILE/config.txt"
-    else printf '%s\n' "$kv" >> "$PROFILE/config.txt"; fi
-done
+cp -r profile/. "$PROFILE/"
+chmod -R u+w "$PROFILE"
 touch "$PROFILE/$MARK"
 
 # Head is look-only; gyro/stick aim (MechWarriorVR's head aim off).

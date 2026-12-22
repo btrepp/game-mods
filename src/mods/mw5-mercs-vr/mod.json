@@ -3,5 +3,5 @@
   "steam_appid": 784080,
   "kind": "code",
   "builds": { "min": 27075519, "max": 27075519 },
-  "requires": "MechWarriorVR 2.60 and its UEVR profile (Nexus 1009, downloaded by you); UEVR, UE4SS and repak are downloaded pinned"
+  "requires": "MechWarriorVR 2.60 (Nexus 1009, downloaded by you); its UEVR plugins are built from source; UEVR, UE4SS and repak are downloaded pinned"
 }

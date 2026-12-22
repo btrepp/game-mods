@@ -1,0 +1,74 @@
+diff --git a/ext/uevr/include/API.hpp b/ext/uevr/include/API.hpp
+index 4f6dbed..db674e2 100644
+--- a/ext/uevr/include/API.hpp
++++ b/ext/uevr/include/API.hpp
+@@ -43,7 +43,7 @@ extern "C" {
+ namespace uevr {
+ class API {
+ private:
+-    static inline std::unique_ptr<API> s_instance{};
++    static std::unique_ptr<API> s_instance;
+ 
+ public:
+     // ALWAYS call initialize first in uevr_plugin_initialize
+@@ -1667,4 +1667,6 @@ private:
+     const UEVR_PluginInitializeParam* m_param;
+     const UEVR_SDKData* m_sdk;
+ };
++inline std::unique_ptr<API> API::s_instance{};
++
+ }
+\ No newline at end of file
+diff --git a/include/PluginExtension.h b/include/PluginExtension.h
+index 52e80d3..31d6dbe 100644
+--- a/include/PluginExtension.h
++++ b/include/PluginExtension.h
+@@ -145,7 +145,7 @@ protected:
+                 targetFnPtrAddress,
+                 targetFnPtrRef,
+                 detourFn);
+-        targetFnPtrRef = detourFn;
++        targetFnPtrRef = (void*)detourFn;
+ 
+         const auto hook = Hook{targetFnPtrAddress, detourFn, originalFn};
+         Hooks.emplace(std::wstring(eventName), hook);
+@@ -169,7 +169,7 @@ protected:
+         }
+ 
+         auto& targetFnPtrRef = *it->second.TargetFnPtrAddress;
+-        targetFnPtrRef       = it->second.OriginalFn;
++        targetFnPtrRef       = (void*)it->second.OriginalFn;
+ 
+         Hooks.erase(it);
+         LogInfo("Removed hook for %s", eventNameNarrow.c_str());
+@@ -182,7 +182,7 @@ protected:
+         for (const auto& pair : Hooks) {
+             const auto& hook           = pair.second;
+             auto&       targetFnPtrRef = *hook.TargetFnPtrAddress;
+-            targetFnPtrRef             = hook.OriginalFn;
++            targetFnPtrRef             = (void*)hook.OriginalFn;
+         }
+         Hooks.clear();
+         if (log) {
+diff --git a/include/RE.h b/include/RE.h
+index e8d7503..e4eb4a4 100644
+--- a/include/RE.h
++++ b/include/RE.h
+@@ -85,7 +85,7 @@ struct VTableHook {
+ 
+         VTable        = vTable;
+         OriginalFn    = (Fn)vTable[Index];
+-        vTable[Index] = detour;
++        vTable[Index] = (void*)detour;
+         VirtualProtect(&vTable[Index], sizeof(void*), oldProt, &oldProt);
+         FlushInstructionCache(GetCurrentProcess(), &vTable[Index], sizeof(void*));
+ 
+@@ -151,7 +151,7 @@ struct FunctionHook {
+ 
+         auto target = ResolveOffset<void*>(offset);
+ 
+-        if (MH_CreateHook(target, detour, (void**)&OriginalFn) != MH_OK) {
++        if (MH_CreateHook(target, (void*)detour, (void**)&OriginalFn) != MH_OK) {
+             Log::LogError("[FunctionHook] Failed to create hook for %s", Name);
+             return false;
+         }

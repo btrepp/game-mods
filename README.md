@@ -43,4 +43,5 @@ nix build github:btrepp/game-mods#pragmata-suppress-mouse-switch && ./result/ins
 
 ## License
 
-MIT. Dependencies (REFramework, UE4SS) are downloaded at install time under their own licenses.
+MIT. Dependencies (REFramework, UE4SS, UEVR) are downloaded at install time under their own licenses;
+third-party code built here (MechWarriorVR's UEVR plugins, MIT) ships with its license.
