@@ -1,0 +1,183 @@
+//! Changes values in ini-style text and leaves everything else as it was.
+
+use anyhow::{Result, bail};
+
+/// The text with `key` set, and its old value: `None` if it wasn't there. Section `""` is
+/// the part before any `[section]`.
+pub fn set(text: &str, section: &str, key: &str, value: &str) -> Result<(String, Option<String>)> {
+    check(section, key, value)?;
+    let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let mut lines: Vec<String> = text.split_inclusive('\n').map(str::to_owned).collect();
+    let found = find(&lines, section, key);
+    let (at, line, old) = match found {
+        Found::Key {
+            at,
+            prefix,
+            value: old,
+        } => {
+            lines.remove(at);
+            (at, format!("{prefix}{value}{newline}"), Some(old))
+        }
+        Found::Section { end } => (
+            end,
+            format!("{key}{}{value}{newline}", equals(&lines)),
+            None,
+        ),
+        Found::Nothing => {
+            let gap = if lines.is_empty() { "" } else { newline };
+            let line = format!(
+                "{gap}[{section}]{newline}{key}{}{value}{newline}",
+                equals(&lines)
+            );
+            (lines.len(), line, None)
+        }
+    };
+    if let Some(before) = at
+        .checked_sub(1)
+        .and_then(|i| lines.get_mut(i))
+        .filter(|l| !l.ends_with('\n'))
+    {
+        before.push_str(newline);
+    }
+    lines.insert(at, line);
+    Ok((lines.concat(), old))
+}
+
+enum Found {
+    /// `prefix` is the line up to its value.
+    Key {
+        at: usize,
+        prefix: String,
+        value: String,
+    },
+    /// `end` is just after the section's last line that isn't blank.
+    Section {
+        end: usize,
+    },
+    Nothing,
+}
+
+fn find(lines: &[String], section: &str, key: &str) -> Found {
+    let mut current = "";
+    let mut end = section.is_empty().then_some(0);
+    for (at, line) in lines.iter().enumerate() {
+        let text = line.trim_start_matches('\u{feff}').trim();
+        if let Some(name) = text.strip_prefix('[').and_then(|t| t.strip_suffix(']')) {
+            current = name;
+        }
+        if current != section || text.is_empty() {
+            continue;
+        }
+        end = Some(at.saturating_add(1));
+        if let Some((name, value)) = line.split_once('=')
+            && name.trim() == key
+        {
+            let indent: String = value
+                .chars()
+                .take_while(|c| matches!(c, ' ' | '\t'))
+                .collect();
+            return Found::Key {
+                at,
+                prefix: format!("{name}={indent}"),
+                value: value.trim().to_owned(),
+            };
+        }
+    }
+    end.map_or(Found::Nothing, |end| Found::Section { end })
+}
+
+/// How this file writes `=`: Unreal's are tight, most others are spaced.
+fn equals(lines: &[String]) -> &'static str {
+    let setting = |line: &&String| line.contains('=') && !line.trim_start().starts_with(['#', ';']);
+    match lines.iter().find(setting) {
+        Some(line) if !line.contains(" =") => "=",
+        Some(_) | None => " = ",
+    }
+}
+
+/// Refuses names that wouldn't read back as themselves.
+fn check(section: &str, key: &str, value: &str) -> Result<()> {
+    let multiline = [section, key, value]
+        .iter()
+        .any(|text| text.contains(['\n', '\r']));
+    let bad_key = key.trim() != key
+        || key.is_empty()
+        || key.contains('=')
+        || key.starts_with(['#', ';', '[']);
+    if multiline || bad_key || section.contains(['[', ']']) || value.trim() != value {
+        bail!("can't write setting [{section}] {key:?} = {value:?} in an ini file");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FILE: &str =
+        "## About\n\n[Logging]\n\n# LogIt = no\nLogIt = true\nLevel = Info\n\n[Other]\nLogIt=1";
+
+    fn change(text: &str, section: &str, key: &str, value: &str) -> Result<String> {
+        Ok(set(text, section, key, value)?.0)
+    }
+
+    #[test]
+    fn changes_only_that_line() -> Result<()> {
+        let (text, old) = set(FILE, "Logging", "LogIt", "false")?;
+        assert_eq!(text, FILE.replace("\nLogIt = true", "\nLogIt = false"));
+        assert_eq!(old.as_deref(), Some("true"));
+        assert_eq!(
+            change(FILE, "Other", "LogIt", "2")?,
+            FILE.replace("LogIt=1", "LogIt=2\n")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn adds_what_is_missing() -> Result<()> {
+        assert_eq!(
+            change(FILE, "Logging", "New", "x")?,
+            FILE.replace("Info\n", "Info\nNew = x\n")
+        );
+        assert_eq!(
+            change(FILE, "Other", "New", "x")?,
+            format!("{FILE}\nNew = x\n")
+        );
+        assert_eq!(
+            change("[A]\r\nk=1\r\n", "B", "n", "2")?,
+            "[A]\r\nk=1\r\n\r\n[B]\r\nn=2\r\n"
+        );
+        assert_eq!(change("", "A", "k", "1")?, "[A]\nk = 1\n");
+        assert_eq!(
+            change("[A]\nk = 1\n", "", "top", "1")?,
+            "top = 1\n[A]\nk = 1\n"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn setting_twice_changes_nothing() -> Result<()> {
+        for (section, key) in [
+            ("Logging", "LogIt"),
+            ("Logging", "New"),
+            ("New", "New"),
+            ("", "New"),
+        ] {
+            let once = change(FILE, section, key, "v")?;
+            assert_eq!(change(&once, section, key, "v")?, once, "{section} {key}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn refuses_what_would_not_read_back() {
+        for (section, key, value) in [
+            ("a]", "k", "v"),
+            ("a", "k=x", "v"),
+            ("a", "#k", "v"),
+            ("a", "k", "v\n[b]"),
+        ] {
+            assert!(set("", section, key, value).is_err());
+        }
+    }
+}

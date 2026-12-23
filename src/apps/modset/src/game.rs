@@ -15,8 +15,14 @@ use std::path::{Path, PathBuf};
 pub struct Game {
     pub name: String,
     pub dir: PathBuf,
-    /// Steam's build number, if it came from Steam.
-    pub steam_build: Option<u32>,
+    /// If it came from Steam.
+    pub steam: Option<InSteam>,
+}
+
+#[derive(Clone, Debug)]
+pub struct InSteam {
+    pub app: AppId,
+    pub build: u32,
 }
 
 /// The folder in the player's list if it has one, else where the store in the index put it.
@@ -26,15 +32,14 @@ pub fn locate(
     index: &Index,
     steam: &BTreeMap<AppId, Game>,
 ) -> Result<Game> {
-    if let Some(folder) = &list.game {
-        let dir = folder
-            .path
+    if let Some(path) = &list.game.path {
+        let dir = path
             .canonicalize()
-            .with_context(|| folder.path.display().to_string())?;
+            .with_context(|| path.display().to_string())?;
         return Ok(Game {
             name: id.to_string(),
             dir,
-            steam_build: None,
+            steam: None,
         });
     }
     let game = index::game(index, id)?;
@@ -56,10 +61,14 @@ pub fn check(game: &Game, packages: &Packages) -> Result<()> {
         if let Some(missing) = manifest.install.needs.iter().find(missing) {
             bail!("{id} needs {missing}, which this build of the game doesn't have");
         }
-        if let (Some(tested), Some(build)) = (manifest.package.tested_steam_build, game.steam_build)
-            && tested != build
+        if let (Some(tested), Some(steam)) =
+            (manifest.package.tested_steam_build, game.steam.as_ref())
+            && tested != steam.build
         {
-            say!("  warning: {id} was tested on Steam build {tested}; this is {build}");
+            say!(
+                "  warning: {id} was tested on Steam build {tested}; this is {}",
+                steam.build
+            );
         }
     }
     Ok(())

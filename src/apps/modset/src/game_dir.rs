@@ -1,14 +1,14 @@
 //! Reading and changing files in a game folder.
 
-use crate::digest::{self, Digest};
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-pub fn digest(game: &Path, path: &RelPath) -> Result<Option<Digest>> {
+/// Its contents, or `None` if it isn't there.
+pub fn read(game: &Path, path: &RelPath) -> Result<Option<Vec<u8>>> {
     match std::fs::read(inside(game, path)?) {
-        Ok(bytes) => Ok(Some(digest::of(&bytes))),
+        Ok(bytes) => Ok(Some(bytes)),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e).with_context(|| format!("reading {path}")),
     }

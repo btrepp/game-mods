@@ -3,6 +3,7 @@
 use crate::game_id::GameId;
 use crate::index::Location;
 use crate::package_id::PackageId;
+use crate::settings::Settings;
 use anyhow::{Context, Result, bail};
 use semver::VersionReq;
 use serde::Deserialize;
@@ -13,7 +14,7 @@ use std::path::{Path, PathBuf};
 /// `config.toml`, which is optional.
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Settings {
+pub struct Options {
     #[serde(default)]
     pub index: Location,
 }
@@ -22,13 +23,26 @@ pub struct Settings {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModList {
-    /// Where the game is, if it's not from a store the index knows.
-    pub game: Option<Folder>,
+    #[serde(default)]
+    pub game: GameOptions,
     #[serde(default)]
     pub dependencies: BTreeMap<PackageId, Listed>,
     /// Folders to use instead of packages from the index, for developing mods.
     #[serde(default)]
     pub patch: BTreeMap<PackageId, Folder>,
+    /// Values to keep set in ini-style files.
+    #[serde(default)]
+    pub settings: Settings,
+}
+
+/// `[game]`, for when the usual isn't right.
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GameOptions {
+    /// Where the game is, if it's not from a store the index knows. Like `Folder::path`.
+    pub path: Option<PathBuf>,
+    /// The Steam launch option, instead of what the mods ask for.
+    pub launch: Option<String>,
 }
 
 /// `"0.1"`, or `{ version = "0.1", enabled = false }`.
@@ -58,12 +72,12 @@ pub struct Folder {
     pub path: PathBuf,
 }
 
-pub fn settings(dir: &Path) -> Result<Settings> {
+pub fn options(dir: &Path) -> Result<Options> {
     let file = dir.join("config.toml");
     if file.exists() {
         read(&file)
     } else {
-        Ok(Settings::default())
+        Ok(Options::default())
     }
 }
 
@@ -104,8 +118,9 @@ pub fn list(dir: &Path, game: &GameId) -> Result<ModList> {
     let file = std::path::absolute(list_file(dir, game))?;
     let mut list: ModList = read(&file)?;
     let base = file.parent().unwrap_or(Path::new("/"));
-    for folder in list.patch.values_mut().chain(&mut list.game) {
-        folder.path = base.join(&folder.path);
+    let patches = list.patch.values_mut().map(|patch| &mut patch.path);
+    for path in patches.chain(&mut list.game.path) {
+        *path = base.join(&path);
     }
     Ok(list)
 }
@@ -142,6 +157,8 @@ mod tests {
             "a/on" = "0.1"
             "a/also-on" = { version = "1" }
             "a/off" = { version = "1", enabled = false }
+            [settings."a.cfg".Section]
+            on = true
             [patch]
             "a/on" = { path = "dev" }
             "#,

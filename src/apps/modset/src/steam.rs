@@ -2,7 +2,7 @@
 
 use crate::app_id::AppId;
 use crate::dirs;
-use crate::game::Game;
+use crate::game::{Game, InSteam};
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
@@ -44,7 +44,7 @@ fn game(steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
     let dir = dir
         .canonicalize()
         .with_context(|| format!("{} is missing", dir.display()))?;
-    let steam_build = Some(get("buildid")?.parse().context("buildid")?);
+    let build = get("buildid")?.parse().context("buildid")?;
     let app = AppId(get("appid")?.parse().context("appid")?);
     let name = get("name")?;
     Ok((
@@ -52,7 +52,7 @@ fn game(steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
         Game {
             name,
             dir,
-            steam_build,
+            steam: Some(InSteam { app, build }),
         },
     ))
 }

@@ -21,7 +21,6 @@ pub enum Kind {
 
 #[derive(Clone, Debug)]
 pub struct Wanted {
-    pub package: PackageId,
     pub kind: Kind,
     pub executable: bool,
     pub sha256: Digest,
@@ -32,15 +31,11 @@ pub type WantedFiles = BTreeMap<RelPath, Wanted>;
 
 pub fn files(packages: &Packages) -> Result<WantedFiles> {
     let mut all = WantedFiles::new();
+    let mut from: BTreeMap<RelPath, &PackageId> = BTreeMap::new();
     for (id, package) in packages {
-        let files = package_files(id, package).with_context(|| format!("package {id}"))?;
-        for (path, wanted) in files {
-            if let Some(other) = all.get(&path) {
-                bail!(
-                    "{} and {} both install {path}",
-                    other.package,
-                    wanted.package
-                );
+        for (path, wanted) in package_files(package).with_context(|| format!("package {id}"))? {
+            if let Some(other) = from.insert(path.clone(), id) {
+                bail!("{other} and {id} both install {path}");
             }
             all.insert(path, wanted);
         }
@@ -62,7 +57,7 @@ fn shipped(package: &Package) -> Result<Vec<(RelPath, Vec<u8>)>> {
     }
 }
 
-fn package_files(id: &PackageId, package: &Package) -> Result<Vec<(RelPath, Wanted)>> {
+fn package_files(package: &Package) -> Result<Vec<(RelPath, Wanted)>> {
     let manifest = &package.manifest;
     let shipped = shipped(package)?;
     let defaults = manifest
@@ -75,7 +70,6 @@ fn package_files(id: &PackageId, package: &Package) -> Result<Vec<(RelPath, Want
         (
             path,
             Wanted {
-                package: id.clone(),
                 kind,
                 executable,
                 sha256,

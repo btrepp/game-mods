@@ -20,16 +20,41 @@ nix run .#modset -- update   # pick newer versions, for the next apply
 These do every game with a list, or only the ones you name (`apply stage-tour`).
 
 `apply` also installs what the mod depends on. To remove a mod, and anything only it needed,
-delete its line or write `{ version = "0.1", enabled = false }`, then apply. If the mods need a
-Steam launch option, it's printed for you to set. An empty list removes everything modset added;
+delete its line or write `{ version = "0.1", enabled = false }`, then apply. An empty list removes everything modset added;
 a deleted one doesn't.
 
 - `stage-tour.lock`, next to the list, holds the exact versions and checksums, so the same list
   installs the same files until you `update`.
 - It only touches files it wrote (listed in `.modset.json` in the game folder). If a file is in
   the way, it changes nothing and says which. Files you edited are left alone.
-- Settings files are written only if missing.
+- Settings files a package brings are written only if missing.
 - Packages are data: nothing in one runs at install time.
+
+## Settings
+
+Values to keep set in ini-style files, by file and section:
+
+```toml
+[settings."BepInEx/config/BepInEx.cfg".Logging]
+UnityLogListening = false
+```
+
+`plan` shows any that have drifted, and `apply` sets them again. Everything else in the file is
+left alone. Dropping one from the list leaves its value as it is.
+
+## Launch options
+
+If the mods need a Steam launch option, `apply` sets it and clears it again when they're gone. It
+never replaces one you set yourself: to combine them, put the result in the list.
+
+```toml
+[game]
+launch = "mangohud ./run_bepinex.sh %command%"
+```
+
+This asks the running Steam through its debug interface, which is off until you create
+`~/.local/share/Steam/.cef-enable-remote-debugging` and restart Steam. While it's on, any program
+on the computer can control Steam. Without it, modset prints the option for you to set.
 
 ## Packages
 
@@ -79,4 +104,4 @@ the old folder keeps its files.
 
 ## Not there yet
 
-Settings for a mod, and finding games from stores other than Steam.
+Settings in files that aren't ini-style, and finding games from stores other than Steam.

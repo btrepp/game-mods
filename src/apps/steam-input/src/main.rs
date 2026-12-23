@@ -27,20 +27,18 @@ macro_rules! say {
 
 mod app_id;
 mod args;
-mod cdp;
 mod cmd;
 mod config_url;
 mod controller;
-mod endpoint;
 mod js;
 mod layout;
 mod lookup;
 mod options;
 mod print;
-mod steam;
 
 use anyhow::{Result, bail};
 use cmd::{api, current, eval, path, reload, select, targets};
+use steam_input::{cdp, endpoint, steam};
 
 const USAGE: &str =
     "usage: steam-input <targets|api|current|select|path|reload|eval> … [--cdp host:port]";

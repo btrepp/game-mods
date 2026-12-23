@@ -30,6 +30,8 @@ mod game;
 mod game_dir;
 mod game_id;
 mod index;
+mod ini;
+mod launch;
 mod lock;
 mod manifest;
 mod package_id;
@@ -37,6 +39,7 @@ mod plan;
 mod rel_path;
 mod report;
 mod resolve;
+mod settings;
 mod state;
 mod steam;
 mod write;
@@ -62,7 +65,7 @@ fn main() -> Result<()> {
     } else {
         args.games.clone()
     };
-    let index = index::load(&config::settings(&args.config)?.index)?;
+    let index = index::load(&config::options(&args.config)?.index)?;
     let steam = steam::installed(args.steam.as_deref())?;
     let setup = Setup { args, index, steam };
     let mut dirs = Vec::new();
@@ -106,21 +109,51 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         return Ok(None);
     }
     let game = game::locate(id, &list, index, steam)?;
-    update(&game, &packages, args.command == Command::Apply)?;
+    update(&setup.args, &game, &list, &packages)?;
     Ok(Some(game.dir))
 }
 
-/// Makes one game folder match, or with `apply` off, says what that would change.
-fn update(game: &Game, packages: &resolve::Packages, apply: bool) -> Result<()> {
+/// Makes one game match its list, or for `plan`, says what that would change.
+fn update(
+    args: &Args,
+    game: &Game,
+    list: &config::ModList,
+    packages: &resolve::Packages,
+) -> Result<()> {
     report::game(game, packages);
     game::check(game, packages)?;
-    let owned = state::load(&game.dir)?;
-    let wanted = collect::files(packages)?;
-    let plan = plan::make(wanted, &owned, |path| game_dir::digest(&game.dir, path))?;
+    // With every mod off, their settings and launch option go too.
+    let none = settings::Settings::new();
+    let (settings, launch) = if packages.is_empty() {
+        (&none, None)
+    } else {
+        (&list.settings, list.game.launch.as_ref())
+    };
+    let state = state::load(&game.dir)?;
+    let mut wanted = collect::files(packages)?;
+    settings::overlay(settings, &mut wanted)?;
+    let plan = plan::make(wanted, settings, &state.files, |path| {
+        game_dir::read(&game.dir, path)
+    })?;
     report::plan(&plan);
+    let launch = launch::wanted(launch, packages);
+    let apply = args.command == Command::Apply;
+    let mut after = if apply {
+        write::apply(&game.dir, &plan, &state)?
+    } else {
+        state
+    };
+    let ours = launch::update(
+        game,
+        &launch,
+        after.launch.as_ref(),
+        args.cdp.as_ref(),
+        apply,
+    );
     if apply {
-        write::apply(&game.dir, &plan, &owned)?;
-        report::done(packages);
+        after.launch = ours;
+        state::save(&game.dir, &after)?;
+        say!("  done");
     }
     Ok(())
 }

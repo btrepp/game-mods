@@ -6,7 +6,6 @@ use crate::lock::{self, Lock};
 use crate::manifest::{Origin, Package};
 use crate::plan::Plan;
 use crate::resolve::Packages;
-use std::collections::BTreeSet;
 
 pub fn game(game: &Game, packages: &Packages) {
     say!("{} ({})", game.name, game.dir.display());
@@ -26,22 +25,15 @@ pub fn plan(plan: &Plan) {
     for path in &plan.left_behind {
         say!("  leaving {path}: changed since modset wrote it");
     }
+    for edit in &plan.edit {
+        for change in &edit.changes {
+            say!("  {} {change}", edit.path);
+        }
+    }
     match (plan.write.len(), plan.remove.len()) {
-        (0, 0) => say!("  nothing to change"),
+        (0, 0) if plan.edit.is_empty() => say!("  no files to change"),
+        (0, 0) => {}
         (write, remove) => say!("  {write} files to write, {remove} to remove"),
-    }
-}
-
-pub fn done(packages: &Packages) {
-    let launch: BTreeSet<&str> = packages
-        .values()
-        .filter_map(|p| p.manifest.install.launch.as_deref())
-        .collect();
-    if launch.is_empty() {
-        say!("  done. If you set a Steam launch option for these mods, clear it");
-    }
-    for option in launch {
-        say!("  done. Steam launch option: {option}");
     }
 }
 
