@@ -15,6 +15,7 @@ mod hooks in.
 | [mw5-mercs-vr](src/mods/mw5-mercs-vr/) | MechWarrior 5: Mercenaries | VR with a WiVRn headset: MechWarriorVR patched for 1.16 (Instant Action works), UEVR, a HUD readable on snow and fog | 27075519 |
 | [pragmata-suppress-mouse-switch](src/mods/pragmata-suppress-mouse-switch/) | PRAGMATA | Stops mouse input from switching the game out of controller mode; the camera still takes mouse movement, including in ADS (e.g. Steam Input gyro → mouse) | 24543093 |
 | [pragmata-steam-input](src/mods/pragmata-steam-input/) | PRAGMATA | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) | 24543093 |
+| [stage-tour-random-song](src/mods/stage-tour-random-song/) | STAGE TOUR | One button in the song list jumps to a random song (native Linux build, BepInEx 6) | 27382270 |
 
 Each mod folder is self-contained: download it (or its zip from the releases page) and run
 `install.sh`. Code mods refuse untested game builds unless you pass `--force`; config mods

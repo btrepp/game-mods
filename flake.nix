@@ -16,6 +16,7 @@
         mw5-mercs-vr = pkgs.callPackage ./src/mods/mw5-mercs-vr { inherit uevr-loader; };
         pragmata-steam-input = pkgs.callPackage ./src/mods/pragmata-steam-input { inherit steam-input-bridge; };
         pragmata-suppress-mouse-switch = pkgs.callPackage ./src/mods/pragmata-suppress-mouse-switch { };
+        stage-tour-random-song = pkgs.callPackage ./src/mods/stage-tour-random-song { };
       };
     in {
       # nix build .#pragmata-suppress-mouse-switch && ./result/install.sh
