@@ -28,7 +28,7 @@ Rules:
 - Don't commit third-party binaries or other people's work (REFramework, UE4SS,
   community layouts): install scripts download pinned, checksum-verified releases.
 - Every mod has a modset.toml (format: src/apps/modset/README.md). After verifying a new game
-  build, update `tested-steam-build` in the same commit as any fix. install.sh refuses other
+  build, update `tested-build` in the same commit as any fix. install.sh refuses other
   builds without --force if the mod hooks or patches the game, and only warns for a config mod.
 - An input mod must work with a stock Steam Input template (e.g. Gamepad +
   Gyro → Mouse): no custom layout required.

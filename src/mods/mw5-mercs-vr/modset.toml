@@ -1,4 +1,3 @@
 description = "VR with a WiVRn headset: MechWarriorVR patched for game 1.16, UEVR and a readable HUD."
-target = "steam:784080"
-tested-steam-build = 27075519
+target = { steam = 784080, tested-build = 27075519 }
 by-hand = "it needs a download from Nexus and patches it, so run its install.sh"

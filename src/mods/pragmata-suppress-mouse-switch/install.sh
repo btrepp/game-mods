@@ -16,7 +16,7 @@ REF_ZIP=vendor/REFramework-${REF_TAG:8:5}.zip
 # Is this the game build in modset.toml? 0 = yes, 2 = no.
 build_check() {
     local tested build
-    tested=$(sed -n 's/^tested-steam-build = \([0-9]*\).*/\1/p' modset.toml)
+    tested=$(sed -n 's/^target = .*tested-build = \([0-9]*\).*/\1/p' modset.toml)
     build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
     [[ -n $build && $build == "$tested" ]] && return 0
     echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2

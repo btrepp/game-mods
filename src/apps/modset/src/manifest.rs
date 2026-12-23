@@ -18,15 +18,10 @@ pub const FILE: &str = "modset.toml";
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Manifest {
     pub description: String,
-    /// The game it's for. A mod loader for many games has none.
-    pub target: Option<AppId>,
-    /// Other builds only get a warning.
-    pub tested_steam_build: Option<u32>,
+    #[serde(default)]
+    pub target: Target,
     #[serde(default)]
     pub requires: Vec<PackageId>,
-    /// Files the game itself must have.
-    #[serde(default)]
-    pub needs: Vec<RelPath>,
     #[serde(default)]
     pub executable: Vec<RelPath>,
     /// Steam launch option.
@@ -38,12 +33,26 @@ pub struct Manifest {
     pub by_hand: Option<String>,
     /// Someone else's zip that the files are in, if they're not in the package itself.
     pub source: Option<Source>,
-    /// Path in the package → path in the game folder; folders bring everything in them.
+    /// Path in the package → where it goes; folders bring everything in them.
     #[serde(default)]
     pub files: BTreeMap<RelPath, RelPath>,
     /// Values the mod needs in ini-style files, unless the player's list says otherwise.
     #[serde(default)]
     pub settings: Settings,
+}
+
+/// The game it's for. A mod loader for many games leaves out what it doesn't know.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Target {
+    pub steam: Option<AppId>,
+    /// The Steam build it was tested on. Others only get a warning.
+    pub tested_build: Option<u32>,
+    /// The folder with the game's program, which `%EXE_DIR%` stands for in every package.
+    pub exe_dir: Option<RelPath>,
+    /// Files the game must have, such as ones that only its Linux build has.
+    #[serde(default)]
+    pub has: Vec<RelPath>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

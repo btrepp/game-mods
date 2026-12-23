@@ -12,13 +12,26 @@ functions, so a game update can break it. `install.sh` refuses untested builds u
 
 ## Install (Linux / SteamOS)
 
+With [modset](../../apps/modset/README.md), add it to `~/.config/modset/games/pragmata.toml`, then
+quit the game and run `modset apply`:
+
+```toml
+[mods]
+"github:btrepp/game-mods#pragmata-suppress-mouse-switch" = true
+```
+
+If you installed it with the script before, run `./install.sh --uninstall` first.
+
+Or with the script:
+
 1. Launch PRAGMATA once, then quit.
 2. `./install.sh` downloads REFramework (pinned nightly, checksum-verified) and installs
    `reframework/autorun/pragmata_suppress_mouse_switch.lua`. It starts REFramework with its
    menu closed and adds the `dinput8` DLL override to the Proton prefix, so no launch option is needed.
-3. Steam Input: the **Gamepad** template with **Gyro → Mouse**.
 
-Uninstall: `./install.sh --uninstall`.
+Either way, in Steam Input use the **Gamepad** template with **Gyro → Mouse**.
+
+Uninstall the script's copy: `./install.sh --uninstall`.
 
 Windows: copy `dinput8.dll` from REFramework nightly and the `reframework/` folder into the
 game folder.

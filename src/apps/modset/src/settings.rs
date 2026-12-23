@@ -1,10 +1,11 @@
 //! Settings that the player's list and the mods fix in ini-style files.
 
 use crate::collect::{Kind, Wanted, WantedFiles};
-use crate::dest::Dest;
+use crate::dest::{self, Dest};
 use crate::digest;
 use crate::ini;
-use crate::resolve::Packages;
+use crate::rel_path::RelPath;
+use crate::resolve::{self, Packages};
 use crate::state::Setting;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -12,7 +13,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 /// As written: by file, then `key = value`, or `[section]` tables of them.
-pub type Settings = BTreeMap<Dest, BTreeMap<String, Entry>>;
+pub type Settings = BTreeMap<RelPath, BTreeMap<String, Entry>>;
 
 /// By file, then section (`""` for none) and key.
 pub type Fixed = BTreeMap<Dest, BTreeMap<(String, String), Value>>;
@@ -124,10 +125,13 @@ fn text(bytes: &[u8]) -> Result<String> {
 
 /// Everything to set. The player's list wins; otherwise mods have to agree.
 pub fn merge(list: &Settings, packages: &Packages) -> Result<Fixed> {
-    let listed = flat(list);
+    let exe_dir = resolve::exe_dir(packages)?;
+    let listed = flat(list, exe_dir)?;
     let mut all = Fixed::new();
     for (id, package) in packages {
-        for (path, file) in flat(&package.manifest.settings) {
+        for (path, file) in
+            flat(&package.manifest.settings, exe_dir).with_context(|| format!("package {id}"))?
+        {
             for (at, value) in file {
                 let chosen = listed.get(&path).is_some_and(|file| file.contains_key(&at));
                 let before = all
@@ -149,7 +153,7 @@ pub fn merge(list: &Settings, packages: &Packages) -> Result<Fixed> {
     Ok(all)
 }
 
-fn flat(settings: &Settings) -> Fixed {
+fn flat(settings: &Settings, exe_dir: Option<&RelPath>) -> Result<Fixed> {
     let entries = |(name, entry): (&String, &Entry)| match entry {
         Entry::Value(value) => vec![((String::new(), name.clone()), value.clone())],
         Entry::Section(keys) => keys
@@ -157,10 +161,14 @@ fn flat(settings: &Settings) -> Fixed {
             .map(|(key, value)| ((name.clone(), key.clone()), value.clone()))
             .collect(),
     };
-    settings
-        .iter()
-        .map(|(path, file)| (path.clone(), file.iter().flat_map(entries).collect()))
-        .collect()
+    let mut all = Fixed::new();
+    for (path, file) in settings {
+        let dest = dest::resolve(path, exe_dir)?;
+        all.entry(dest)
+            .or_default()
+            .extend(file.iter().flat_map(entries));
+    }
+    Ok(all)
 }
 
 /// Makes the settings in the files about to be installed, adding files that no package has.
@@ -187,9 +195,10 @@ mod tests {
 
     #[test]
     fn reads_sections_and_plain_values() -> Result<()> {
-        let settings = flat(&toml::from_str(
-            "['a.cfg']\ntop = 1.0\n['a.cfg'.Logging]\nOn = false\nLevel = 'All'",
-        )?);
+        let settings = flat(
+            &toml::from_str("['a.cfg']\ntop = 1.0\n['a.cfg'.Logging]\nOn = false\nLevel = 'All'")?,
+            None,
+        )?;
         let file = settings.values().next().context("no file")?;
         let (text, changes) = apply(file, b"[Logging]\nOn = true\nLevel = All\n")?;
         assert_eq!(

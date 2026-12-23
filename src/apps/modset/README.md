@@ -1,6 +1,7 @@
 # modset
 
-Makes a game's folder match a list of mods. Working name, first version, tested only on Linux.
+Makes a game's folder match a list of mods. Working name, first version. Tested on Linux with stand-in
+game folders; not yet with the real games.
 
 Each game you mod has its own list, called whatever you like:
 
@@ -29,6 +30,8 @@ deleted list doesn't.
   the same files until you `update`.
 - It only touches files it wrote (listed in `.modset.json` in the game folder). If a file is in
   the way, it changes nothing and says which. Files you edited are left alone.
+- Files that a mod's own `install.sh` or you put there aren't modset's, so it won't remove them.
+  Uninstall those first.
 - Packages are data: nothing in one runs at install time. The mods themselves still run in the
   game, so only list ones you trust.
 
@@ -108,7 +111,7 @@ A zip with a `modset.toml`, at the top or in the zip's one folder:
 
 ```toml
 description = "One button in the song list jumps to a random song."
-target = "steam:4452700"
+target = { steam = 4452700 }
 requires = ["github:btrepp/game-mods#bepinex-il2cpp-linux"]
 
 [files] # path in the package = path in the game folder
@@ -119,10 +122,11 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 
 | Key | Is |
 |---|---|
-| `target` | the game; left out for a mod loader that works with several |
-| `tested-steam-build` | other builds get a warning |
+| `target.steam` | the game; left out for a mod loader that works with several |
+| `target.tested-build` | the Steam build it was tested on; others get a warning |
+| `target.exe-dir` | the folder with the game's program: `%EXE_DIR%` in any package's paths |
+| `target.has` | files the game must have, e.g. ones only its Linux build has |
 | `[source]` `url`, `sha256` | someone else's download that has the files, so you needn't rehost it |
-| `needs` | files the game must have, e.g. ones only its Linux build has |
 | `executable` | installed files to make runnable |
 | `launch` | a Steam launch option |
 | `dll-overrides` | DLLs in the game folder that Proton should use over its own |
@@ -133,6 +137,5 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 
 ## Not there yet
 
-Files anywhere else, settings in files that aren't
-ini-style, finding games from stores other than Steam, and going back after an update (keep a
-copy of the `.lock`).
+Files anywhere else, settings in files that aren't ini-style, finding games from stores other
+than Steam, and going back after an update (keep a copy of the `.lock`).

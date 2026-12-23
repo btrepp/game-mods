@@ -19,8 +19,7 @@ flat inside each folder (no grouping by engine or platform):
   mod-loader probe). As in world, an app produces something runnable. Apps are shared
   across mods, so they never name a game.
 - `src/loaders/*`: other people's mod loaders as modset packages, for our mods to require. Each is
-  only a `modset.toml` pointing at the official download, with its checksum. One that has to be
-  set up for a game is named for it (`mw5-clans-ue4ss`).
+  only a `modset.toml` pointing at the official download, with its checksum.
 - `dist/`: how mods are distributed. It builds the release zips from the mod packages,
   leaving out `vendor/`, because install.sh downloads its pinned dependencies itself and
   the zips should only redistribute our own files.

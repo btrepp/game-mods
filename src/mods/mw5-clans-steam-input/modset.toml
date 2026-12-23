@@ -1,10 +1,22 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
-target = "steam:2000890"
-tested-steam-build = 21801410
-requires = ["github:btrepp/game-mods#mw5-clans-ue4ss"]
+target = { steam = 2000890, tested-build = 21801410, exe-dir = "MW5Clans/Binaries/Win64" }
+requires = ["github:btrepp/game-mods#ue4ss"]
 dll-overrides = ["xinput1_4"]
 
 [files]
-"xinput1_4.dll" = "MW5Clans/Binaries/Win64/xinput1_4.dll"
+"xinput1_4.dll" = "%EXE_DIR%/xinput1_4.dll"
 "controller_config" = "controller_config"
-"ue4ss/Mods/SteamInputState" = "MW5Clans/Binaries/Win64/ue4ss/Mods/SteamInputState"
+"ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
+
+# These UE4SS hooks crash the game about 16 seconds in (FINDINGS.md).
+[settings."%EXE_DIR%/ue4ss/UE4SS-settings.ini".Hooks]
+HookInitGameState = 0
+HookLoadMap = 0
+HookCallFunctionByNameWithArguments = 0
+HookBeginPlay = 0
+HookEndPlay = 0
+HookLocalPlayerExec = 0
+HookAActorTick = 0
+HookGameViewportClientTick = 0
+HookProcessConsoleExec = 0
+HookUStructLink = 0

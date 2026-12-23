@@ -1,7 +1,7 @@
 //! A game's folder, and whether packages can go in it.
 
 use crate::app_id::AppId;
-use crate::choice::{GameFolder, GamePlace};
+use crate::choice::GamePlace;
 use crate::config::ModList;
 use crate::dest::{Dest, Root};
 use crate::game_id::GameId;
@@ -50,7 +50,7 @@ pub fn which(
 
 pub fn locate(id: &GameId, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {
     match place {
-        GamePlace::Folder(GameFolder { path }) => {
+        GamePlace::Path(path) => {
             let dir = path.canonicalize().with_context(|| path.display().to_string())?;
             let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
             Ok(Game { name: id.to_string(), dir, local_app_data, steam: None })
@@ -87,10 +87,10 @@ pub fn check_roots<'a>(game: &Game, dests: impl Iterator<Item = &'a Dest>) -> Re
 pub fn check(game: &Game, packages: &Packages) -> Result<()> {
     for (id, Package { manifest, .. }) in packages {
         let missing = |path: &&RelPath| !game.dir.join(path.as_str()).exists();
-        if let Some(missing) = manifest.needs.iter().find(missing) {
+        if let Some(missing) = manifest.target.has.iter().find(missing) {
             bail!("{id} needs {missing}, which this build of the game doesn't have");
         }
-        if let (Some(tested), Some(steam)) = (manifest.tested_steam_build, game.steam.as_ref())
+        if let (Some(tested), Some(steam)) = (manifest.target.tested_build, game.steam.as_ref())
             && tested != steam.build
         {
             say!(

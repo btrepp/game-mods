@@ -1,10 +1,12 @@
 //! A list of mods plus everything they require.
 
 use crate::app_id::AppId;
-use crate::manifest::Package;
+use crate::manifest::{Package, Target};
 use crate::package_id::PackageId;
+use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
+use std::fmt::Display;
 
 /// By name, so a game gets one of each and mods share it.
 pub type Packages = BTreeMap<PackageId, Package>;
@@ -39,15 +41,28 @@ pub fn packages<'a>(
 
 /// The game they're all for, if any of them says.
 pub fn steam_app(packages: &Packages) -> Result<Option<AppId>> {
-    let mut games = packages
+    Ok(agreed(packages, |target| target.steam.as_ref())?.copied())
+}
+
+/// The folder with the game's program, if any of them says.
+pub fn exe_dir(packages: &Packages) -> Result<Option<&RelPath>> {
+    agreed(packages, |target| target.exe_dir.as_ref())
+}
+
+/// The one answer that every package gives, if it gives one.
+fn agreed<T: PartialEq + Display>(
+    packages: &Packages,
+    get: impl Fn(&Target) -> Option<&T>,
+) -> Result<Option<&T>> {
+    let mut answers = packages
         .iter()
-        .filter_map(|(id, p)| Some((id, p.manifest.target?)));
-    let Some((first, app)) = games.next() else {
+        .filter_map(|(id, p)| Some((id, get(&p.manifest.target)?)));
+    let Some((first, answer)) = answers.next() else {
         return Ok(None);
     };
-    match games.find(|(_, other)| *other != app) {
-        Some((id, other)) => bail!("{first} is for {app}, but {id} is for {other}"),
-        None => Ok(Some(app)),
+    match answers.find(|(_, other)| *other != answer) {
+        Some((id, other)) => bail!("{first} has the target {answer}, but {id} has {other}"),
+        None => Ok(Some(answer)),
     }
 }
 
@@ -59,11 +74,11 @@ mod tests {
     fn fake(id: &PackageId) -> Result<Package> {
         let (game, requires) = match id.to_string().as_str() {
             "github:t/song" => (
-                "target = 'steam:1'",
+                "target.steam = 1",
                 r#"["github:t/menu", "github:t/loader"]"#,
             ),
-            "github:t/menu" => ("target = 'steam:1'", r#"["github:t/loader"]"#),
-            "github:t/mixed" => ("target = 'steam:2'", r#"["github:t/menu"]"#),
+            "github:t/menu" => ("target.steam = 1", r#"["github:t/loader"]"#),
+            "github:t/mixed" => ("target.steam = 2", r#"["github:t/menu"]"#),
             "github:t/loader" => ("", "[]"),
             "github:t/ping" => ("", r#"["github:t/pong"]"#),
             "github:t/pong" => ("", r#"["github:t/ping"]"#),

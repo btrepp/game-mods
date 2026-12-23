@@ -17,16 +17,26 @@ mod hooks in.
 | [pragmata-steam-input](src/mods/pragmata-steam-input/) | PRAGMATA | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) | 24543093 |
 | [stage-tour-random-song](src/mods/stage-tour-random-song/) | STAGE TOUR | One button in the song list jumps to a random song (native Linux build, BepInEx 6) | 27382270 |
 
-Each mod folder is self-contained: download it (or its zip from the releases page) and run
-`install.sh`. Code mods refuse untested game builds unless you pass `--force`; config mods
-only warn. With nix:
+[modset](src/apps/modset/) installs them all except mw5-mercs-vr. List the ones you want for a
+game:
+
+```toml
+# ~/.config/modset/games/pragmata.toml
+[mods]
+"github:btrepp/game-mods#pragmata-suppress-mouse-switch" = true
+```
 
 ```
-nix build github:btrepp/game-mods#pragmata-suppress-mouse-switch && ./result/install.sh
+nix run github:btrepp/game-mods#modset -- apply
 ```
+
+Each mod's zip on the releases page also has an `install.sh` that works without modset. The ones
+for code mods refuse untested game builds unless you pass `--force`; config mods only warn.
 
 ## Also here
 
+- `src/loaders/`: the mod loaders these mods require, as modset packages that point at the
+  official downloads.
 - `src/apps/re-engine/`: REFramework plugin that dumps every method and field (with
   addresses), plus a disassembler that labels calls with those names. Finds code in RE
   Engine games.

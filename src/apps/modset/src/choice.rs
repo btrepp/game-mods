@@ -29,21 +29,12 @@ pub enum PackagePlace {
     Folder(PathBuf),
 }
 
-/// `"steam:4452700"`, or `{ path = "…" }` for a copy that isn't Steam's.
+/// `{ steam = 4452700 }`, or `{ path = "…" }` for a copy that isn't Steam's.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(
-    untagged,
-    expecting = "expected \"steam:<app ID>\" or { path = \"…\" }"
-)]
+#[serde(rename_all = "lowercase")]
 pub enum GamePlace {
     Steam(AppId),
-    Folder(GameFolder),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct GameFolder {
-    pub path: PathBuf,
+    Path(PathBuf),
 }
 
 #[derive(Deserialize)]
@@ -99,8 +90,8 @@ pub fn anchor(choices: &mut Choices, target: Option<&mut GamePlace>, base: &Path
             *path = base.join(&path);
         }
     }
-    if let Some(GamePlace::Folder(folder)) = target {
-        folder.path = base.join(&folder.path);
+    if let Some(GamePlace::Path(path)) = target {
+        *path = base.join(&path);
     }
 }
 

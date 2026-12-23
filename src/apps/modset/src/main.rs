@@ -111,7 +111,7 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         return Ok(None);
     }
     let place = place.context(
-        "which game is this? None of its mods say, so put target = \"steam:<app ID>\" at the top",
+        "which game is this? None of its mods say, so put target = { steam = <app ID> } at the top",
     )?;
     let game = game::locate(id, place, steam)?;
     update(&setup.args, &game, &list, &packages)?;

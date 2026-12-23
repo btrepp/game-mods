@@ -17,7 +17,17 @@ Controller; on other pads, place the extra actions yourself.
 
 ## Install
 
-Game closed, then from a release zip (or `nix build .#mw5-mercs-steam-input`):
+With [modset](../../apps/modset/README.md), add it to `~/.config/modset/games/mw5-mercs.toml`, then
+quit the game and run `modset apply`:
+
+```toml
+[mods]
+"github:btrepp/game-mods#mw5-mercs-steam-input" = true
+```
+
+If you installed it with the script before, run `./install.sh --uninstall` first.
+
+Or with the script, game closed, from a release zip (or `nix build .#mw5-mercs-steam-input`):
 
 ```
 ./install.sh              # bridge DLL, Steam action manifest + layout, UE4SS + state script

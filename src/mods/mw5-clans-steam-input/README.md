@@ -11,6 +11,18 @@ input handlers directly, so they need no keyboard or mouse and the prompts stay 
 
 ## Install (Linux / SteamOS)
 
+With [modset](../../apps/modset/README.md), add it to `~/.config/modset/games/mw5-clans.toml`, then
+quit the game and run `modset apply`:
+
+```toml
+[mods]
+"github:btrepp/game-mods#mw5-clans-steam-input" = true
+```
+
+If you installed it with the script before, run `./install.sh --uninstall` first.
+
+Or with the script, from a release zip:
+
 ```
 ./install.sh             # game closed
 ./install.sh --uninstall

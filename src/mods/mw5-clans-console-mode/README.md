@@ -16,7 +16,19 @@ gyro-to-mouse still aims, and you get the console (throttle) control scheme.
 
 ## Install
 
-Launch the game once, then:
+Launch the game once.
+
+With [modset](../../apps/modset/README.md), add it to `~/.config/modset/games/mw5-clans.toml`, then
+quit the game and run `modset apply`:
+
+```toml
+[mods]
+"github:btrepp/game-mods#mw5-clans-console-mode" = true
+```
+
+If you installed it with the script before, run `./install.sh 0` first.
+
+Or without modset:
 
 - **Linux / SteamOS:** `./install.sh` (`./install.sh 0` undoes it). It finds the game's Proton
   prefix in any Steam library.
