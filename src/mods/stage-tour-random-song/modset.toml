@@ -1,5 +1,5 @@
 description = "One button in the song list jumps to a random song."
-config = "BepInEx/config/stage-tour-random-song.cfg"
+settings-file = "BepInEx/config/stage-tour-random-song.cfg"
 
 [target]
 steam = 4452700

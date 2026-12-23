@@ -1,5 +1,5 @@
 description = "BepInEx 6 (build 793), the mod loader for Unity IL2CPP games with a native Linux build."
-config = "BepInEx/config/BepInEx.cfg"
+settings-file = "BepInEx/config/BepInEx.cfg"
 
 [target]
 has = ["GameAssembly.so"] # only in a native Linux build

@@ -134,9 +134,10 @@ pub fn merge(choices: &Choices, packages: &Packages) -> Result<Fixed> {
         if values.is_empty() {
             continue;
         }
-        let config = package.manifest.config.as_ref();
-        let config = config.with_context(|| format!("{id} has no config file for settings"))?;
-        let dest = dest::resolve(config, exe_dir).with_context(|| format!("package {id}"))?;
+        let file = package.manifest.settings_file.as_ref();
+        let file =
+            file.with_context(|| format!("{id} has no settings-file to put its settings in"))?;
+        let dest = dest::resolve(file, exe_dir).with_context(|| format!("package {id}"))?;
         let file = all.entry(dest.clone()).or_default();
         for (at, value) in values {
             let before = file.insert(at.clone(), value.clone());
@@ -238,7 +239,7 @@ mod tests {
 
     /// The loader's `k`, with these packages and list.
     fn merged(others: &[&str], list: &str) -> Result<Option<Value>> {
-        let loader = "config = 'a.cfg'\nsettings.self.S.k = 0";
+        let loader = "settings-file = 'a.cfg'\nsettings.self.S.k = 0";
         let mut packages = Packages::new();
         for (i, text) in std::iter::once(&loader).chain(others).enumerate() {
             let manifest = toml::from_str(&format!("description = ''\n{text}"))?;
@@ -278,7 +279,7 @@ mod tests {
             "nowhere to put it"
         );
         assert!(
-            merged(&["config = 'a.cfg'\nsettings.self.S.k = 5"], "").is_err(),
+            merged(&["settings-file = 'a.cfg'\nsettings.self.S.k = 5"], "").is_err(),
             "same file, other value"
         );
         Ok(())

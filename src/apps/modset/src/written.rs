@@ -15,7 +15,7 @@ const SELF: &str = "self";
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Written {
     description: String,
-    config: Option<RelPath>,
+    settings_file: Option<RelPath>,
     by_hand: Option<String>,
     #[serde(default)]
     target: Target,
@@ -44,7 +44,7 @@ impl TryFrom<Written> for Manifest {
             by_hand: written.by_hand,
             source: written.source,
             files: written.files,
-            config: written.config,
+            settings_file: written.settings_file,
             settings,
         })
     }

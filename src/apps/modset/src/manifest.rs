@@ -30,7 +30,7 @@ pub struct Manifest {
     /// Path in the package → where it goes; folders bring everything in them.
     pub files: BTreeMap<RelPath, RelPath>,
     /// Its settings file, which is ini-style.
-    pub config: Option<RelPath>,
+    pub settings_file: Option<RelPath>,
     /// Values for that file, unless a mod that requires this or the player's list says otherwise.
     pub settings: Settings,
 }

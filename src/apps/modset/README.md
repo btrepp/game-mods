@@ -129,7 +129,7 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 
 | Key | Is |
 |---|---|
-| `config` | its settings file, if that's ini-style |
+| `settings-file` | where its settings are, if that file is ini-style |
 | `by-hand` | says why modset can't install it yet |
 | `[target]` `steam` | the game; left out for a mod loader that works with several |
 | `tested-build` | the Steam build it was tested on; others get a warning |
@@ -139,7 +139,7 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 | `[launch]` `command` | a Steam launch option |
 | `dll-overrides` | DLLs in the game folder that Proton should use over its own |
 | `[settings.<name>]` | values to override in a package from `requires`, by section |
-| `[settings.self]` | values it needs in its own `config`, by section |
+| `[settings.self]` | values it needs in its own `settings-file`, by section |
 
 Paths are in the game folder, unless they start with `%EXE_DIR%/` or with `%LOCALAPPDATA%/`, the
 player's local app data. For a Windows game on Linux, that's in its Proton prefix.
