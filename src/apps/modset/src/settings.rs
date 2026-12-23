@@ -164,10 +164,10 @@ fn values(
         .unwrap_or_default();
     let mut asked: BTreeMap<(String, String), (Value, &PackageId)> = BTreeMap::new();
     for (by, other) in packages {
-        let Some(requirement) = other.manifest.requires.get(id) else {
+        let Some(overrides) = other.manifest.requires.get(id) else {
             continue;
         };
-        for (at, value) in flat(&requirement.settings) {
+        for (at, value) in flat(overrides) {
             match asked.get(&at) {
                 Some((before, first)) if *before != value && !listed.contains_key(&at) => {
                     let (section, key) = at;
@@ -238,7 +238,7 @@ mod tests {
 
     /// The loader's `k`, with these packages and list.
     fn merged(others: &[&str], list: &str) -> Result<Option<Value>> {
-        let loader = "config = 'a.cfg'\nsettings.S.k = 0";
+        let loader = "config = 'a.cfg'\nsettings.self.S.k = 0";
         let mut packages = Packages::new();
         for (i, text) in std::iter::once(&loader).chain(others).enumerate() {
             let manifest = toml::from_str(&format!("description = ''\n{text}"))?;
@@ -254,11 +254,11 @@ mod tests {
 
     #[test]
     fn overrides_in_order() -> Result<()> {
-        let one = "requires.'github:t/p0'.settings.S.k = 1";
-        let two = "requires.'github:t/p0'.settings.S.k = 2";
+        let one = "requires.x = 'github:t/p0'\nsettings.x.S.k = 1";
+        let two = "requires.y = 'github:t/p0'\nsettings.y.S.k = 2";
         assert_eq!(merged(&[], "")?, Some(Value::Whole(0)), "its own");
         assert_eq!(
-            merged(&["requires.'github:t/p0' = {}"], "")?,
+            merged(&["requires.x = 'github:t/p0'"], "")?,
             Some(Value::Whole(0))
         );
         assert_eq!(
@@ -274,11 +274,11 @@ mod tests {
             "the player's"
         );
         assert!(
-            merged(&["settings.k = 1"], "").is_err(),
+            merged(&["settings.self.k = 1"], "").is_err(),
             "nowhere to put it"
         );
         assert!(
-            merged(&["config = 'a.cfg'\nsettings.S.k = 5"], "").is_err(),
+            merged(&["config = 'a.cfg'\nsettings.self.S.k = 5"], "").is_err(),
             "same file, other value"
         );
         Ok(())

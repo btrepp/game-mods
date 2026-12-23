@@ -4,10 +4,13 @@ description = "Mouse input no longer switches the game out of controller mode."
 steam = 3357650
 tested-build = 24543093
 
-# Its menu captures the mouse (and so gyro aim) while open, so start with it closed.
-[requires."github:btrepp/game-mods#reframework"]
-settings.REFrameworkConfig_MenuOpen = false
-settings.REFrameworkConfig_RememberMenuState = true
+[requires]
+reframework = "github:btrepp/game-mods#reframework"
 
 [files]
 "reframework" = "reframework"
+
+# Its menu captures the mouse (and so gyro aim) while open, so start with it closed.
+[settings.reframework]
+REFrameworkConfig_MenuOpen = false
+REFrameworkConfig_RememberMenuState = true

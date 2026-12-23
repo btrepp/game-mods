@@ -8,6 +8,7 @@ use crate::lock::Locked;
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
 use crate::settings::Settings;
+use crate::written::Written;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -15,34 +16,22 @@ use std::path::PathBuf;
 pub const FILE: &str = "modset.toml";
 
 #[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+#[serde(try_from = "Written")]
 pub struct Manifest {
     pub description: String,
-    #[serde(default)]
     pub target: Target,
-    #[serde(default)]
-    pub requires: BTreeMap<PackageId, Requirement>,
-    #[serde(default)]
+    /// Each with the settings to override in it.
+    pub requires: BTreeMap<PackageId, Settings>,
     pub launch: Launch,
     /// Why modset can't install it yet, and what to do instead.
     pub by_hand: Option<String>,
     /// Someone else's zip that the files are in, if they're not in the package itself.
     pub source: Option<Source>,
     /// Path in the package → where it goes; folders bring everything in them.
-    #[serde(default)]
     pub files: BTreeMap<RelPath, RelPath>,
     /// Its settings file, which is ini-style.
     pub config: Option<RelPath>,
     /// Values for that file, unless a mod that requires this or the player's list says otherwise.
-    #[serde(default)]
-    pub settings: Settings,
-}
-
-/// Overrides some of the package's settings, if it has any.
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Requirement {
-    #[serde(default)]
     pub settings: Settings,
 }
 

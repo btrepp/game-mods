@@ -48,6 +48,7 @@ mod settings;
 mod state;
 mod steam;
 mod write;
+mod written;
 
 use anyhow::{Context, Result};
 use args::{Args, Command};

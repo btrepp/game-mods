@@ -115,11 +115,14 @@ description = "One button in the song list jumps to a random song."
 [target]
 steam = 4452700
 
-[requires."github:btrepp/game-mods#bepinex-il2cpp-linux"]
-settings.Logging.UnityLogListening = false # overrides that package's settings; can be left out
+[requires] # a name to use in this file = where it is
+bepinex = "github:btrepp/game-mods#bepinex-il2cpp-linux"
 
 [files] # path in the package = path in the game folder
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
+
+[settings.bepinex.Logging] # overrides that package's settings
+UnityLogListening = false
 ```
 
 Put it on a GitHub release, or anywhere else, and it can be installed. The rest is optional:
@@ -135,7 +138,8 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 | `[source]` `url`, `sha256` | someone else's download that has the files, so you needn't rehost it |
 | `[launch]` `command` | a Steam launch option |
 | `dll-overrides` | DLLs in the game folder that Proton should use over its own |
-| `[settings]` | values it needs in its `config`, by section |
+| `[settings.<name>]` | values to override in a package from `requires`, by section |
+| `[settings.self]` | values it needs in its own `config`, by section |
 
 Paths are in the game folder, unless they start with `%EXE_DIR%/` or with `%LOCALAPPDATA%/`, the
 player's local app data. For a Windows game on Linux, that's in its Proton prefix.

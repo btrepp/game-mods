@@ -213,7 +213,7 @@ mod tests {
 
     /// The settings of one mod that has this config file.
     fn fixed(config: &str, settings: &str) -> Result<Fixed> {
-        let settings = settings.replace("[S]", "[settings.S]");
+        let settings = settings.replace("[S]", "[settings.self.S]");
         let manifest = toml::from_str(&format!(
             "description = ''\nconfig = '{config}'\n{settings}"
         ))?;

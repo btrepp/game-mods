@@ -75,13 +75,13 @@ mod tests {
         let (game, requires) = match id.to_string().as_str() {
             "github:t/song" => (
                 "target.steam = 1",
-                "{ 'github:t/menu' = {}, 'github:t/loader' = {} }",
+                "{ menu = 'github:t/menu', loader = 'github:t/loader' }",
             ),
-            "github:t/menu" => ("target.steam = 1", "{ 'github:t/loader' = {} }"),
-            "github:t/mixed" => ("target.steam = 2", "{ 'github:t/menu' = {} }"),
+            "github:t/menu" => ("target.steam = 1", "{ loader = 'github:t/loader' }"),
+            "github:t/mixed" => ("target.steam = 2", "{ menu = 'github:t/menu' }"),
             "github:t/loader" => ("", "{}"),
-            "github:t/ping" => ("", "{ 'github:t/pong' = {} }"),
-            "github:t/pong" => ("", "{ 'github:t/ping' = {} }"),
+            "github:t/ping" => ("", "{ pong = 'github:t/pong' }"),
+            "github:t/pong" => ("", "{ ping = 'github:t/ping' }"),
             other => bail!("no {other}"),
         };
         let manifest = toml::from_str(&format!("description = ''\nrequires = {requires}\n{game}"))?;

@@ -5,8 +5,19 @@ steam = 2000890
 tested-build = 21801410
 exe-dir = "MW5Clans/Binaries/Win64"
 
+[requires]
+ue4ss = "github:btrepp/game-mods#ue4ss"
+
+[files]
+"xinput1_4.dll" = "%EXE_DIR%/xinput1_4.dll"
+"controller_config" = "controller_config"
+"ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
+
+[launch]
+dll-overrides = ["xinput1_4"]
+
 # These hooks crash the game about 16 seconds in (FINDINGS.md).
-[requires."github:btrepp/game-mods#ue4ss".settings.Hooks]
+[settings.ue4ss.Hooks]
 HookInitGameState = 0
 HookLoadMap = 0
 HookCallFunctionByNameWithArguments = 0
@@ -17,11 +28,3 @@ HookAActorTick = 0
 HookGameViewportClientTick = 0
 HookProcessConsoleExec = 0
 HookUStructLink = 0
-
-[files]
-"xinput1_4.dll" = "%EXE_DIR%/xinput1_4.dll"
-"controller_config" = "controller_config"
-"ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
-
-[launch]
-dll-overrides = ["xinput1_4"]
