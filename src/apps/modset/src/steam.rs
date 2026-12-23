@@ -4,7 +4,7 @@ use crate::app_id::AppId;
 use crate::dirs;
 use crate::game::Game;
 use crate::rel_path::RelPath;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -41,9 +41,9 @@ fn game(steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
     };
     let folder = RelPath::try_from(get("installdir")?)?;
     let dir = steamapps.join("common").join(folder.as_str());
-    if !dir.is_dir() {
-        bail!("{} is missing", dir.display());
-    }
+    let dir = dir
+        .canonicalize()
+        .with_context(|| format!("{} is missing", dir.display()))?;
     let steam_build = Some(get("buildid")?.parse().context("buildid")?);
     let app = AppId(get("appid")?.parse().context("appid")?);
     let name = get("name")?;

@@ -1,4 +1,4 @@
-//! Picks a recipe's files out of its zip.
+//! Picks a package's files out of its zip.
 
 use crate::rel_path::{RelPath, relocate};
 use anyhow::{Context, Result, bail};
@@ -6,7 +6,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Cursor, Read as _};
 
 /// Each wanted file's path in the game folder, and its contents.
-pub fn pick(zip: &[u8], files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<(RelPath, Vec<u8>)>> {
+pub fn pick(
+    zip: &[u8],
+    root: Option<&RelPath>,
+    files: &BTreeMap<RelPath, RelPath>,
+) -> Result<Vec<(RelPath, Vec<u8>)>> {
     let mut zip = zip::ZipArchive::new(Cursor::new(zip)).context("not a zip")?;
     let mut picked = Vec::new();
     let mut used = BTreeSet::new();
@@ -16,6 +20,12 @@ pub fn pick(zip: &[u8], files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<(RelPa
             continue;
         }
         let path = RelPath::try_from(entry.name().to_owned())?;
+        // Paths are relative to `root`; anything outside it isn't part of the package.
+        let path = match root {
+            Some(root) => relocate(&path, root, &RelPath::folder()),
+            None => Some(path),
+        };
+        let Some(path) = path else { continue };
         let mut contents = None;
         for (from, to) in files {
             let Some(dest) = relocate(&path, from, to) else {

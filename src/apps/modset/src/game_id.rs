@@ -1,20 +1,29 @@
-//! A game's name in the index, `game/name`, whichever store it came from.
+//! A game's name in the index, like `stage-tour`, whichever store it came from.
 
 use crate::package_id::is_part;
 use anyhow::{Result, bail};
+use serde::{Deserialize, Serialize};
 use std::fmt;
 
-/// Invariant: `game/` and one part that a package name could have.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+/// Invariant: something that could be one part of a package name, so it's a safe file name.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct GameId(String);
 
 impl TryFrom<String> for GameId {
     type Error = anyhow::Error;
     fn try_from(text: String) -> Result<Self> {
-        match text.strip_prefix("game/") {
-            Some(name) if is_part(name) => Ok(Self(text)),
-            Some(_) | None => bail!("{text:?} isn't a game name like game/stage-tour (lowercase)"),
+        if is_part(&text) {
+            Ok(Self(text))
+        } else {
+            bail!("{text:?} isn't a game name like stage-tour (lowercase)")
         }
+    }
+}
+
+impl From<GameId> for String {
+    fn from(id: GameId) -> Self {
+        id.0
     }
 }
 

@@ -11,6 +11,11 @@ use std::fmt;
 pub struct RelPath(String);
 
 impl RelPath {
+    /// The folder itself.
+    pub fn folder() -> Self {
+        Self(String::new())
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }

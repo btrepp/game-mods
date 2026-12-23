@@ -4,8 +4,8 @@ use crate::archive;
 use crate::digest::{self, Digest};
 use crate::download;
 use crate::folder;
+use crate::manifest::{Origin, Package};
 use crate::package_id::PackageId;
-use crate::recipe::Package;
 use crate::rel_path::RelPath;
 use crate::resolve::Packages;
 use anyhow::{Context, Result, bail};
@@ -32,8 +32,8 @@ pub type WantedFiles = BTreeMap<RelPath, Wanted>;
 
 pub fn files(packages: &Packages) -> Result<WantedFiles> {
     let mut all = WantedFiles::new();
-    for package in packages.values() {
-        let files = package_files(package).with_context(|| format!("package {}", package.id))?;
+    for (id, package) in packages {
+        let files = package_files(id, package).with_context(|| format!("package {id}"))?;
         for (path, wanted) in files {
             if let Some(other) = all.get(&path) {
                 bail!(
@@ -49,29 +49,33 @@ pub fn files(packages: &Packages) -> Result<WantedFiles> {
 }
 
 fn shipped(package: &Package) -> Result<Vec<(RelPath, Vec<u8>)>> {
-    let recipe = &package.recipe;
-    match (&package.local, &recipe.archive) {
-        (Some(folder), _) => folder::pick(folder, &recipe.files),
-        (None, Some(a)) => archive::pick(&download::archive(&a.url, &a.sha256)?, &recipe.files),
-        (None, None) if recipe.files.is_empty() => Ok(Vec::new()),
-        (None, None) => bail!("it lists files but no archive to get them from"),
+    let files = &package.manifest.files;
+    match (&package.origin, &package.manifest.source) {
+        (Origin::Local(folder), _) => folder::pick(folder, files),
+        (Origin::Index(_), Some(source)) => archive::pick(
+            &download::archive(&source.url, &source.sha256)?,
+            source.root.as_ref(),
+            files,
+        ),
+        (Origin::Index(_), None) if files.is_empty() => Ok(Vec::new()),
+        (Origin::Index(_), None) => bail!("it lists files but no [source] to get them from"),
     }
 }
 
-fn package_files(package: &Package) -> Result<Vec<(RelPath, Wanted)>> {
-    let recipe = &package.recipe;
+fn package_files(id: &PackageId, package: &Package) -> Result<Vec<(RelPath, Wanted)>> {
+    let manifest = &package.manifest;
     let shipped = shipped(package)?;
-    let defaults = recipe
+    let defaults = manifest
         .defaults
         .iter()
         .map(|(path, text)| (path.clone(), text.clone().into_bytes()));
     let wanted = |kind, path: RelPath, bytes: Vec<u8>| {
-        let executable = recipe.executable.contains(&path);
+        let executable = manifest.install.executable.contains(&path);
         let sha256 = digest::of(&bytes);
         (
             path,
             Wanted {
-                package: package.id.clone(),
+                package: id.clone(),
                 kind,
                 executable,
                 sha256,

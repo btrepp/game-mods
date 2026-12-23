@@ -1,8 +1,12 @@
-# This folder as a local modset package: nix build it, then point an override at ./result.
+[package]
+name = "btrepp/stage-tour-random-song"
 version = "0.1.0"
 description = "One button in the song list jumps to a random song."
-tested_steam_build = 27382270
-requires = ["game/stage-tour", "bepinex/il2cpp-linux"]
+game = "stage-tour"
+tested-steam-build = 27382270
+
+[dependencies]
+"bepinex/il2cpp-linux" = "6.0.0-be.793"
 
 [files]
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"

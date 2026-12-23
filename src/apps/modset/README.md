@@ -1,53 +1,82 @@
 # modset
 
-Makes a game's folder match a list of mods. Working name, first version, tested only
-on Linux.
+Makes a game's folder match a list of mods, with files that work like Cargo's. Working name,
+first version, tested only on Linux.
+
+Each game you mod has its own list, named after the game:
 
 ```toml
-# ~/.config/modset/mods.toml
-[mods]
-"btrepp/stage-tour-random-song" = true
+# ~/.config/modset/games/stage-tour.toml
+[dependencies]
+"btrepp/stage-tour-random-song" = "0.1"
 ```
 
 ```
-nix run .#modset -- plan    # show what would change
-nix run .#modset -- apply   # change it
+nix run .#modset -- plan     # show what would change
+nix run .#modset -- apply    # change it
+nix run .#modset -- update   # pick newer versions, for the next apply
 ```
 
-`apply` also installs whatever the mod requires. Set a mod to `false` and apply again to
-remove it, and anything only it needed. Deleting the line does the same.
-If the mods need a Steam launch option, it's printed for you to set.
+These do every game with a list, or only the ones you name (`apply stage-tour`).
 
+`apply` also installs what the mod depends on. To remove a mod, and anything only it needed,
+delete its line or write `{ version = "0.1", enabled = false }`, then apply. If the mods need a
+Steam launch option, it's printed for you to set. An empty list removes everything modset added;
+a deleted one doesn't.
+
+- `stage-tour.lock`, next to the list, holds the exact versions and checksums, so the same list
+  installs the same files until you `update`.
 - It only touches files it wrote (listed in `.modset.json` in the game folder). If a file is in
   the way, it changes nothing and says which. Files you edited are left alone.
 - Settings files are written only if missing.
-- Downloads are checked against the index's checksum. Packages are data: nothing in one runs
-  at install time.
+- Packages are data: nothing in one runs at install time.
 
 ## Packages
 
-A package is `owner/name`, described by `index/<owner>/<name>.toml` in this repo (see the ones
-there). It can require other packages, and its game. A mod loader names no game; it goes where
-the mods that require it go. modset itself knows no games or loaders.
-
-A game is `game/<name>`, in `index/game/<name>.toml`, which has its Steam app ID. Steam's own
-files say where it's installed, and package paths are inside that folder.
-
-`index = "…"` at the top of `mods.toml` uses another index: an https URL or an absolute path.
-
-## Overrides
-
-Replace a game or package with a folder, for everything that needs it:
-
 ```toml
-[overrides]
-"game/stage-tour" = "/home/me/Games/STAGE TOUR" # a copy from another store
-"btrepp/stage-tour-random-song" = "/path/to/game-mods/result" # a mod in development
+# modset.toml
+[package]
+name = "btrepp/stage-tour-random-song"
+version = "0.1.0"
+description = "One button in the song list jumps to a random song."
+game = "stage-tour"
+
+[dependencies]
+"bepinex/il2cpp-linux" = "6.0.0-be.793"
+
+[files] # path in the package = path in the game folder
+"RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 ```
 
-A package's folder needs a `modset.toml` (a recipe without `[archive]`), and it needn't be in
-the index. To drop a game override, apply with its mods off first, or their files stay there.
+Versions mean what they do in Cargo, except that a game gets one version of each package: the
+newest that suits every mod needing it. A mod loader has no `game`, since it works in
+several. `[install]` (`needs`, `executable`, `launch`) and `[defaults]` are optional; see
+`index/packages/bepinex`. modset itself knows no games or loaders.
+
+To publish a version, put its `modset.toml` in the index as
+`index/packages/<owner>/<name>/<version>.toml`, with a `[source]`: `url` (a zip), `sha256`, and
+`root` if the package is in a folder in the zip. Don't change it afterwards.
+
+`index/games/<name>.toml` has a game's Steam app ID; Steam's own files say where it's installed.
+
+To use another index, put `index = "…"` in `~/.config/modset/config.toml`: an https link to a zip
+with an `index` folder, or the absolute path of an index folder.
+
+## Patches
+
+Use a folder instead of what the index says, for that game:
+
+```toml
+[game] # a copy from another store
+path = "/home/me/Games/STAGE TOUR"
+
+[patch] # a mod in development; its folder needs a modset.toml
+"btrepp/stage-tour-random-song" = { path = "/path/to/game-mods/result" }
+```
+
+A patched package needn't be in the index. Before changing `[game]`, apply with an empty list, or
+the old folder keeps its files.
 
 ## Not there yet
 
-Mod options, several versions of one package, and a lock file: you get what the index says now.
+Settings for a mod, and finding games from stores other than Steam.

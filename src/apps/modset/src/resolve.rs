@@ -1,136 +1,256 @@
-//! Turns a list of mods into the packages each game gets.
+//! Turns a game's list of mods into the exact packages it gets.
+//!
+//! One version of each package per game, since they share a folder: the locked one if it
+//! still suits, else the newest that suits everything that needs it. There's no
+//! backtracking: if that newest set doesn't fit together, it's an error.
 
-use crate::dependency::Dependency;
 use crate::game_id::GameId;
+use crate::lock::{self, Lock, Locked};
+use crate::manifest::{Origin, Package};
 use crate::package_id::PackageId;
-use crate::recipe::Package;
 use anyhow::{Context, Result, bail};
-use std::collections::{BTreeMap, BTreeSet};
+use semver::VersionReq;
+use std::collections::BTreeMap;
 
-/// By package name, so each package is in a game once.
 pub type Packages = BTreeMap<PackageId, Package>;
+type Wanted = BTreeMap<PackageId, VersionReq>;
 
-/// Each mod goes, with everything it requires, into the one game it leads to.
-pub fn by_game<'a>(
-    mods: impl Iterator<Item = &'a PackageId> + Clone,
-    package: impl Fn(&PackageId) -> Result<Package>,
-) -> Result<BTreeMap<GameId, Packages>> {
-    let all = closure(mods.clone(), package)?;
-    let mut games: BTreeMap<GameId, Packages> = BTreeMap::new();
-    for id in mods {
-        let needed = closure([id].into_iter(), |id| {
-            all.get(id).cloned().context("not loaded")
-        })?;
-        games
-            .entry(game_of(id, &needed)?)
-            .or_default()
-            .extend(needed);
-    }
-    Ok(games)
-}
+/// Who needs a package, and which versions will do.
+type Needs = BTreeMap<PackageId, Vec<(String, VersionReq)>>;
 
-fn game_of(id: &PackageId, needed: &Packages) -> Result<GameId> {
-    let games: BTreeSet<&GameId> = needed
-        .values()
-        .flat_map(|p| &p.recipe.requires)
-        .filter_map(game)
-        .collect();
-    match (games.first(), games.last()) {
-        (Some(one), Some(other)) if one == other => Ok((*one).clone()),
-        (Some(one), Some(other)) => bail!("{id} leads to two games, {one} and {other}"),
-        (None, _) | (_, None) => {
-            bail!("{id} doesn't say which game it's for; list a mod that needs it instead")
-        }
-    }
-}
+const MAX_ROUNDS: usize = 100;
 
-fn game(dep: &Dependency) -> Option<&GameId> {
-    match dep {
-        Dependency::Game(game) => Some(game),
-        Dependency::Package(_) => None,
-    }
-}
-
-/// Every package reachable from `roots`. Loops are fine: order doesn't matter, because
-/// packages never overwrite each other's files.
-fn closure<'a>(
-    roots: impl Iterator<Item = &'a PackageId>,
-    package: impl Fn(&PackageId) -> Result<Package>,
+/// Picks versions, looks at what those need, and repeats until nothing changes.
+pub fn packages(
+    game: &GameId,
+    list: &Wanted,
+    lock: &Lock,
+    versions: impl Fn(&PackageId) -> Result<Vec<Package>>,
 ) -> Result<Packages> {
-    let mut found = Packages::new();
-    let mut todo: Vec<(PackageId, String)> = roots
-        .map(|id| (id.clone(), "your list".to_owned()))
-        .collect();
-    while let Some((id, wanted_by)) = todo.pop() {
-        if found.contains_key(&id) {
-            continue;
+    let mut packages = Packages::new();
+    for _ in 0..MAX_ROUNDS {
+        let mut next = Packages::new();
+        for (id, need) in needs(list, &packages) {
+            let package = pick(&id, &need, versions(&id)?, lock::get(lock, &id))?;
+            next.insert(id, package);
         }
-        let p = package(&id).with_context(|| format!("package {id}, required by {wanted_by}"))?;
-        for dep in &p.recipe.requires {
-            match dep {
-                Dependency::Package(dep) => todo.push((dep.clone(), id.to_string())),
-                Dependency::Game(_) => {}
-            }
+        if same(&packages, &next) {
+            check_game(game, &next)?;
+            return Ok(next);
         }
-        found.insert(id, p);
+        packages = next;
     }
-    Ok(found)
+    bail!("couldn't settle on versions that fit together")
+}
+
+/// What the list and everything reachable from it need, given the versions picked so far.
+fn needs(list: &Wanted, packages: &Packages) -> Needs {
+    let mut needs = Needs::new();
+    let mut todo: Vec<(&PackageId, &VersionReq, String)> = list
+        .iter()
+        .map(|(id, version)| (id, version, "your list".to_owned()))
+        .collect();
+    while let Some((id, version, by)) = todo.pop() {
+        let first_visit = !needs.contains_key(id);
+        needs
+            .entry(id.clone())
+            .or_default()
+            .push((by, version.clone()));
+        if let Some(package) = packages.get(id).filter(|_| first_visit) {
+            let by = format!("{id} {}", package.manifest.package.version);
+            todo.extend(
+                package
+                    .manifest
+                    .dependencies
+                    .iter()
+                    .map(|(id, version)| (id, version, by.clone())),
+            );
+        }
+    }
+    needs
+}
+
+fn pick(
+    id: &PackageId,
+    needs: &[(String, VersionReq)],
+    candidates: Vec<Package>,
+    locked: Option<&Locked>,
+) -> Result<Package> {
+    let suits = |v: &semver::Version| needs.iter().all(|(_, need)| need.matches(v));
+    let patched = candidates
+        .iter()
+        .any(|p| matches!(p.origin, Origin::Local(_)));
+    if let Some(locked) = locked.filter(|l| suits(&l.version) && !patched) {
+        return pick_locked(locked, candidates);
+    }
+    let have: Vec<String> = candidates
+        .iter()
+        .map(|p| p.manifest.package.version.to_string())
+        .collect();
+    let suitable = candidates
+        .into_iter()
+        .filter(|p| suits(&p.manifest.package.version));
+    let newest =
+        suitable.max_by(|a, b| a.manifest.package.version.cmp(&b.manifest.package.version));
+    newest.with_context(|| no_version(id, needs, &have))
+}
+
+fn pick_locked(locked: &Locked, candidates: Vec<Package>) -> Result<Package> {
+    let Locked {
+        name,
+        version,
+        checksum,
+        ..
+    } = locked;
+    let found = candidates
+        .into_iter()
+        .find(|p| p.manifest.package.version == *version);
+    match found {
+        Some(p) if matches!(&p.origin, Origin::Index(now) if now == checksum) => Ok(p),
+        Some(_) => bail!(
+            "{name} {version} in the index has changed since it was locked; run `modset update` if that's expected"
+        ),
+        None => bail!("{name} {version} is locked but no longer in the index; run `modset update`"),
+    }
+}
+
+fn no_version(id: &PackageId, needs: &[(String, VersionReq)], have: &[String]) -> String {
+    let needs: Vec<String> = needs
+        .iter()
+        .map(|(by, need)| format!("{by} needs {need}"))
+        .collect();
+    let have = if have.is_empty() {
+        "it isn't in the index".to_owned()
+    } else {
+        format!("there is {}", have.join(", "))
+    };
+    format!("no version of {id} fits: {}; {have}", needs.join(", "))
+}
+
+fn same(a: &Packages, b: &Packages) -> bool {
+    let versions = |p: &Packages| -> Vec<_> {
+        p.iter()
+            .map(|(id, p)| (id.clone(), p.manifest.package.version.clone()))
+            .collect()
+    };
+    versions(a) == versions(b)
+}
+
+fn check_game(game: &GameId, packages: &Packages) -> Result<()> {
+    for (id, package) in packages {
+        if let Some(other) = package
+            .manifest
+            .package
+            .game
+            .as_ref()
+            .filter(|other| *other != game)
+        {
+            bail!("{id} is for {other}, not {game}");
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::digest;
 
-    fn fake(id: &PackageId) -> Result<Package> {
-        let requires = match id.to_string().as_str() {
-            "t/song" => r#"["game/one", "t/menu", "t/loader"]"#,
-            "t/menu" => r#"["game/one", "t/loader"]"#,
-            "t/other-game" => r#"["game/two", "t/loader"]"#,
-            "t/mixed" => r#"["game/two", "t/menu"]"#,
-            "t/loader" => "[]",
-            "t/ping" => r#"["game/one", "t/pong"]"#,
-            "t/pong" => r#"["t/ping"]"#,
-            other => bail!("no {other}"),
-        };
-        let recipe = toml::from_str(&format!("version='1'\ndescription=''\nrequires={requires}"))?;
-        Ok(Package {
-            id: id.clone(),
-            local: None,
-            recipe,
+    const INDEX: &[(&str, &str, &str, &str)] = &[
+        ("t/loader", "1.0.0", "", ""),
+        ("t/loader", "1.2.0", "", ""),
+        ("t/loader", "2.0.0", "", ""),
+        ("t/menu", "1.0.0", "one", "'t/loader' = '1'"),
+        (
+            "t/song",
+            "0.1.0",
+            "one",
+            "'t/menu' = '1'\n't/loader' = '1.0'",
+        ),
+        ("t/new", "1.0.0", "one", "'t/loader' = '2'"),
+        ("t/other-game", "1.0.0", "two", "'t/loader' = '2'"),
+        ("t/mixed", "1.0.0", "two", "'t/menu' = '1'"),
+        ("t/ping", "1.0.0", "one", "'t/pong' = '1'"),
+        ("t/pong", "1.0.0", "one", "'t/ping' = '1'"),
+    ];
+
+    fn versions(id: &PackageId) -> Result<Vec<Package>> {
+        let rows = INDEX.iter().filter(|(name, ..)| *name == id.to_string());
+        rows.map(|(name, version, game, needs)| {
+            let game = if game.is_empty() { String::new() } else { format!("game='{game}'\n") };
+            let text = format!("[package]\nname='{name}'\nversion='{version}'\ndescription=''\n{game}[dependencies]\n{needs}");
+            Ok(Package { origin: Origin::Index(digest::of(text.as_bytes())), manifest: toml::from_str(&text)? })
         })
+        .collect()
     }
 
-    fn plan(mods: &[&str]) -> Result<Vec<String>> {
-        let ids = mods
-            .iter()
-            .map(|m| PackageId::try_from((*m).to_owned()))
-            .collect::<Result<Vec<_>>>()?;
-        let games = by_game(ids.iter(), fake)?;
-        let line = |(game, packages): (&GameId, &Packages)| {
-            let names: Vec<String> = packages.keys().map(ToString::to_string).collect();
-            format!("{game}: {}", names.join(" "))
+    fn resolve(mods: &[(&str, &str)], lock: &Lock) -> Result<Packages> {
+        let wanted = |(id, version): &(&str, &str)| {
+            Ok((PackageId::try_from((*id).to_owned())?, version.parse()?))
         };
-        Ok(games.iter().map(line).collect())
+        let list = mods.iter().map(wanted).collect::<Result<_>>()?;
+        packages(&GameId::try_from("one".to_owned())?, &list, lock, versions)
+    }
+
+    fn names(mods: &[(&str, &str)], lock: &Lock) -> Result<String> {
+        let packages = resolve(mods, lock)?;
+        let names = packages
+            .iter()
+            .map(|(id, p)| format!("{id}@{}", p.manifest.package.version));
+        Ok(names.collect::<Vec<_>>().join(" "))
     }
 
     #[test]
-    fn a_loader_goes_wherever_it_is_needed() -> Result<()> {
-        assert_eq!(plan(&["t/song"])?, ["game/one: t/loader t/menu t/song"]);
+    fn newest_version_that_suits_everyone() -> Result<()> {
+        let none = Lock::default();
         assert_eq!(
-            plan(&["t/song", "t/other-game"])?,
-            [
-                "game/one: t/loader t/menu t/song",
-                "game/two: t/loader t/other-game"
-            ]
+            names(&[("t/song", "0.1")], &none)?,
+            "t/loader@1.2.0 t/menu@1.0.0 t/song@0.1.0"
         );
-        assert_eq!(plan(&["t/pong"])?, ["game/one: t/ping t/pong"]);
+        assert_eq!(names(&[("t/loader", "*")], &none)?, "t/loader@2.0.0");
+        assert_eq!(
+            names(&[("t/loader", "*"), ("t/menu", "1")], &none)?,
+            "t/loader@1.2.0 t/menu@1.0.0"
+        );
+        assert_eq!(
+            names(&[("t/pong", "1")], &none)?,
+            "t/ping@1.0.0 t/pong@1.0.0"
+        );
+        assert_eq!(names(&[], &none)?, "");
         Ok(())
     }
 
     #[test]
-    fn a_mod_leads_to_exactly_one_game() {
-        assert!(plan(&["t/loader"]).is_err(), "no game");
-        assert!(plan(&["t/mixed"]).is_err(), "two games");
-        assert!(plan(&["t/missing"]).is_err());
+    fn refuses_what_cannot_fit() {
+        let fails = |mods: &[(&str, &str)]| resolve(mods, &Lock::default()).is_err();
+        assert!(
+            fails(&[("t/menu", "1"), ("t/new", "1")]),
+            "two loader versions"
+        );
+        assert!(fails(&[("t/other-game", "1")]), "a mod for another game");
+        assert!(fails(&[("t/menu", "3")]), "no such version");
+        assert!(fails(&[("t/missing", "1")]));
+    }
+
+    #[test]
+    fn keeps_locked_versions_while_they_suit() -> Result<()> {
+        let mut lock = lock::of(&resolve(
+            &[("t/loader", "=1.0.0"), ("t/menu", "1")],
+            &Lock::default(),
+        )?);
+        assert_eq!(
+            names(&[("t/menu", "1")], &lock)?,
+            "t/loader@1.0.0 t/menu@1.0.0"
+        );
+        assert_eq!(
+            names(&[("t/new", "1")], &lock)?,
+            "t/loader@2.0.0 t/new@1.0.0",
+            "no longer suits"
+        );
+        for p in &mut lock.packages {
+            p.checksum = digest::of(b"tampered");
+        }
+        assert!(resolve(&[("t/menu", "1")], &lock).is_err());
+        Ok(())
     }
 }
