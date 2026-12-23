@@ -1,23 +1,17 @@
 //! A package in a local folder: its `modset.toml` next to its files.
 
-use crate::manifest::{Manifest, Origin, Package};
-use crate::package_id::PackageId;
+use crate::manifest::{self, Manifest, Origin, Package};
 use crate::rel_path::{RelPath, relocate};
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const MANIFEST: &str = "modset.toml";
-
-pub fn package(folder: &Path, id: &PackageId) -> Result<Package> {
-    let file = folder.join(MANIFEST);
+pub fn package(folder: &Path) -> Result<Package> {
+    let file = folder.join(manifest::FILE);
     let text =
         std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
     let manifest: Manifest =
         toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
-    if manifest.package.name != *id {
-        bail!("{} is {}, not {id}", file.display(), manifest.package.name);
-    }
     Ok(Package {
         origin: Origin::Local(folder.to_owned()),
         manifest,
@@ -66,6 +60,6 @@ fn files_under(folder: &Path, path: &RelPath) -> Result<Vec<RelPath>> {
             todo.push(RelPath::try_from(child)?);
         }
     }
-    files.retain(|file| file.as_str() != MANIFEST);
+    files.retain(|file| file.as_str() != manifest::FILE);
     Ok(files)
 }

@@ -35,7 +35,7 @@ pub fn wanted(listed: Option<&String>, packages: &Packages) -> Wanted {
     }
     let needed: BTreeSet<&String> = packages
         .values()
-        .filter_map(|p| p.manifest.install.launch.as_ref())
+        .filter_map(|p| p.manifest.launch.as_ref())
         .collect();
     match (needed.first(), needed.last()) {
         (Some(one), Some(last)) if one == last => Wanted::Needed((*one).clone()),

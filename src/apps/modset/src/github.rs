@@ -1,0 +1,94 @@
+//! Finds a package's newest release on GitHub.
+
+use crate::download;
+use crate::package_id::Repo;
+use anyhow::{Context, Result, bail};
+use serde::Deserialize;
+
+const PER_PAGE: usize = 100;
+/// GitHub lists at most 1000 releases.
+const MAX_PAGES: usize = 10;
+const MAX_REPLY: u64 = 64 << 20;
+
+#[derive(Deserialize)]
+struct Release {
+    tag_name: String,
+    /// Like `2026-12-23T08:34:10Z`, so the newest is last in text order.
+    published_at: Option<String>,
+    draft: bool,
+    prerelease: bool,
+    assets: Vec<Asset>,
+}
+
+#[derive(Deserialize)]
+struct Asset {
+    name: String,
+    browser_download_url: String,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Found {
+    pub release: String,
+    pub url: String,
+}
+
+pub fn newest(repo: &Repo) -> Result<Found> {
+    let mut all: Vec<Release> = Vec::new();
+    for page in 1..=MAX_PAGES {
+        let url = format!("{}?per_page={PER_PAGE}&page={page}", repo.releases_url());
+        let reply = download::get(&url, MAX_REPLY).context("asking GitHub for releases")?;
+        let releases: Vec<Release> =
+            serde_json::from_slice(&reply).context("GitHub's list of releases")?;
+        let last = releases.len() < PER_PAGE;
+        all.extend(releases);
+        if last {
+            break;
+        }
+    }
+    pick(all, &repo.file_name())
+}
+
+/// By date, since GitHub doesn't list them in order.
+fn pick(releases: Vec<Release>, file: &str) -> Result<Found> {
+    let published = releases.into_iter().filter(|r| !r.draft && !r.prerelease);
+    let with_file = published.filter_map(|r| {
+        let asset = r.assets.into_iter().find(|a| a.name == file)?;
+        Some((
+            r.published_at?,
+            Found {
+                release: r.tag_name,
+                url: asset.browser_download_url,
+            },
+        ))
+    });
+    match with_file.max_by(|(a, _), (b, _)| a.cmp(b)) {
+        Some((_, found)) => Ok(found),
+        None => bail!("no release has a {file}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn newest_release_with_the_file() -> Result<()> {
+        let release = |tag: &str, date: &str, pre: bool, file: &str| {
+            format!(
+                r#"{{"tag_name":"{tag}","published_at":"{date}","draft":false,"prerelease":{pre},
+                    "assets":[{{"name":"{file}","browser_download_url":"https://x/{tag}"}}]}}"#
+            )
+        };
+        let list = [
+            release("other-1", "2026-12-25T00:00:00Z", false, "other-song.zip"),
+            release("song-1", "2026-12-21T00:00:00Z", false, "song.zip"),
+            release("song-3", "2026-12-23T00:00:00Z", false, "song.zip"),
+            release("song-2", "2026-12-22T00:00:00Z", false, "song.zip"),
+            release("song-4", "2026-12-24T00:00:00Z", true, "song.zip"),
+        ];
+        let parse = || serde_json::from_str::<Vec<Release>>(&format!("[{}]", list.join(",")));
+        assert_eq!(pick(parse()?, "song.zip")?.release, "song-3");
+        assert!(pick(parse()?, "missing.zip").is_err());
+        Ok(())
+    }
+}

@@ -9,7 +9,6 @@ license.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-semver = { version = "1", features = ["serde"] }
 steam-input = { path = "../steam-input" }
 sha2 = "0.10"
 toml = "0.8"

@@ -1,19 +1,21 @@
-//! `<game>.lock`, next to the game's list: the exact packages last picked.
+//! `<name>.lock`, next to the game's list: exactly what was last picked.
 
+use crate::app_id::AppId;
 use crate::digest::Digest;
 use crate::manifest::Origin;
 use crate::package_id::PackageId;
 use crate::resolve::Packages;
 use anyhow::{Context, Result};
-use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::io::ErrorKind;
 use std::path::Path;
 
-const HEADER: &str = "# Written by modset. Run `modset update` to pick newer versions.\n\n";
+const HEADER: &str = "# Written by modset. Run `modset update` to pick the newest releases.\n\n";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Lock {
+    /// The game the mods were for, to find it again once none are listed.
+    pub steam: Option<AppId>,
     #[serde(default, rename = "package")]
     pub packages: Vec<Locked>,
 }
@@ -21,9 +23,10 @@ pub struct Lock {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Locked {
     pub name: PackageId,
-    pub version: Version,
-    /// Of the package's file in the index.
-    pub checksum: Digest,
+    /// Its GitHub release, for people to read.
+    pub release: Option<String>,
+    pub url: String,
+    pub sha256: Digest,
 }
 
 pub fn load(path: &Path) -> Result<Lock> {
@@ -40,18 +43,15 @@ pub fn save(path: &Path, lock: &Lock) -> Result<()> {
 }
 
 /// Patched packages aren't locked: they're whatever is in their folder.
-pub fn of(packages: &Packages) -> Lock {
+pub fn of(steam: Option<AppId>, packages: &Packages) -> Lock {
     let locked = packages
-        .iter()
-        .filter_map(|(name, package)| match &package.origin {
-            Origin::Index(checksum) => Some(Locked {
-                name: name.clone(),
-                version: package.manifest.package.version.clone(),
-                checksum: checksum.clone(),
-            }),
+        .values()
+        .filter_map(|package| match &package.origin {
+            Origin::Download { locked, .. } => Some(locked.clone()),
             Origin::Local(_) => None,
         });
     Lock {
+        steam,
         packages: locked.collect(),
     }
 }

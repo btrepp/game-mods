@@ -1,37 +1,50 @@
 # modset
 
-Makes a game's folder match a list of mods, with files that work like Cargo's. Working name,
-first version, tested only on Linux.
+Makes a game's folder match a list of mods. Working name, first version, tested only on Linux.
 
-For a computer without nix, `nix build .#modset-static` makes one file that runs on any x86-64
-Linux, SteamOS included. `.#modset-windows` makes a `modset.exe`, which hasn't been run yet.
-
-Each game you mod has its own list, named after the game:
+Each game you mod has its own list, called whatever you like:
 
 ```toml
 # ~/.config/modset/games/stage-tour.toml
-[dependencies]
-"btrepp/stage-tour-random-song" = "0.1"
+[mods]
+"btrepp/game-mods/stage-tour-random-song" = true
 ```
 
 ```
-nix run .#modset -- plan     # show what would change
-nix run .#modset -- apply    # change it
-nix run .#modset -- update   # pick newer versions, for the next apply
+modset plan     # show what would change
+modset apply    # change it
+modset update   # pick the newest releases, for the next apply
 ```
 
-These do every game with a list, or only the ones you name (`apply stage-tour`).
+These do every game with a list, or only the ones you name (`apply stage-tour`). With nix, run it
+as `nix run .#modset -- plan`. For a computer without nix, `nix build .#modset-static` makes one
+file that runs on any x86-64 Linux, SteamOS included. `.#modset-windows` makes a `modset.exe`,
+which hasn't been run yet.
 
-`apply` also installs what the mod depends on. To remove a mod, and anything only it needed,
-delete its line or write `{ version = "0.1", enabled = false }`, then apply. An empty list removes everything modset added;
-a deleted one doesn't.
+`apply` also installs what the mods require. To remove a mod, and anything only it needed, set it
+to `false` or delete its line, then apply. An empty list removes everything modset added; a
+deleted list doesn't.
 
-- `stage-tour.lock`, next to the list, holds the exact versions and checksums, so the same list
-  installs the same files until you `update`.
+- `stage-tour.lock`, next to the list, holds exactly what was picked, with checksums, so you get
+  the same files until you `update`.
 - It only touches files it wrote (listed in `.modset.json` in the game folder). If a file is in
   the way, it changes nothing and says which. Files you edited are left alone.
-- Settings files a package brings are written only if missing.
-- Packages are data: nothing in one runs at install time.
+- Packages are data: nothing in one runs at install time. The mods themselves still run in the
+  game, so only list ones you trust.
+
+## Where packages come from
+
+There's no central list: a package's name is where it is.
+
+| Name | Is |
+|---|---|
+| `owner/repo` | the newest GitHub release that has a `<repo>.zip` |
+| `owner/repo/package` | the newest that has a `<package>.zip`, for repos with several |
+| `https://…/any.zip` | that file, wherever it's hosted |
+| `file:///…/any.zip` | a file on this computer |
+
+There are no version numbers to choose. A game has one copy of each package, shared by the mods
+that require it.
 
 ## Settings
 
@@ -59,52 +72,40 @@ This asks the running Steam through its debug interface, which is off until you 
 `~/.local/share/Steam/.cef-enable-remote-debugging` and restart Steam. While it's on, any program
 on the computer can control Steam. Without it, modset prints the option for you to set.
 
-## Packages
+## A game from another store
 
 ```toml
-# modset.toml
-[package]
-name = "btrepp/stage-tour-random-song"
-version = "0.1.0"
-description = "One button in the song list jumps to a random song."
-game = "stage-tour"
+[game]
+path = "/home/me/Games/STAGE TOUR"
+```
 
-[dependencies]
-"bepinex/il2cpp-linux" = "6.0.0-be.793"
+Before changing it, apply with an empty list, or the old folder keeps its files.
+
+## Making a package
+
+A zip with a `modset.toml`, at the top or in the zip's one folder:
+
+```toml
+description = "One button in the song list jumps to a random song."
+game = { steam = 4452700 }
+requires = ["btrepp/game-mods/bepinex-il2cpp-linux"]
 
 [files] # path in the package = path in the game folder
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 ```
 
-Versions mean what they do in Cargo, except that a game gets one version of each package: the
-newest that suits every mod needing it. A mod loader has no `game`, since it works in
-several. `[install]` (`needs`, `executable`, `launch`) and `[defaults]` are optional; see
-`index/packages/bepinex`. modset itself knows no games or loaders.
+Put it on a GitHub release and it can be installed. A mod loader for several games has no `game`.
+To package someone else's download without rehosting it, add a `[source]` with its `url` and
+`sha256`; `src/loaders/bepinex-il2cpp-linux` does that, and shows the other options.
 
-To publish a version, put its `modset.toml` in the index as
-`index/packages/<owner>/<name>/<version>.toml`, with a `[source]`: `url` (a zip), `sha256`, and
-`root` if the package is in a folder in the zip. Don't change it afterwards.
-
-`index/games/<name>.toml` has a game's Steam app ID; Steam's own files say where it's installed.
-
-To use another index, put `index = "…"` in `~/.config/modset/config.toml`: an https link to a zip
-with an `index` folder, or the absolute path of an index folder.
-
-## Patches
-
-Use a folder instead of what the index says, for that game:
+While developing, use a folder with a `modset.toml` instead of the download:
 
 ```toml
-[game] # a copy from another store
-path = "/home/me/Games/STAGE TOUR"
-
-[patch] # a mod in development; its folder needs a modset.toml
-"btrepp/stage-tour-random-song" = { path = "/path/to/game-mods/result" }
+[patch]
+"btrepp/game-mods/stage-tour-random-song" = { path = "/path/to/game-mods/result" }
 ```
-
-A patched package needn't be in the index. Before changing `[game]`, apply with an empty list, or
-the old folder keeps its files.
 
 ## Not there yet
 
-Settings in files that aren't ini-style, and finding games from stores other than Steam.
+Settings in files that aren't ini-style, finding games from stores other than Steam, and going
+back after an update (keep a copy of the `.lock`).

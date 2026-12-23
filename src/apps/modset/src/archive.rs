@@ -1,14 +1,46 @@
-//! Picks a package's files out of its zip.
+//! Reads zips: a package's manifest, and the files it wants.
 
+use crate::manifest::{self, Manifest};
 use crate::rel_path::{RelPath, relocate};
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Cursor, Read as _};
 
+/// A package's own zip.
+pub struct Opened {
+    /// The folder in the zip that has the manifest: the top, or one below it.
+    pub root: RelPath,
+    pub manifest: Manifest,
+}
+
+pub fn open(zip: &[u8]) -> Result<Opened> {
+    let mut zip = zip::ZipArchive::new(Cursor::new(zip)).context("not a zip")?;
+    let names: Vec<String> = zip.file_names().map(str::to_owned).collect();
+    let mut roots = names.iter().filter_map(|name| Some((name, root(name)?)));
+    let (name, root) = roots
+        .next()
+        .with_context(|| format!("not a modset package: it has no {}", manifest::FILE))?;
+    if roots.next().is_some() {
+        bail!("it has more than one {}", manifest::FILE);
+    }
+    let mut text = String::new();
+    zip.by_name(name)?.read_to_string(&mut text)?;
+    let manifest = toml::from_str(&text).with_context(|| format!("its {name}"))?;
+    Ok(Opened { root, manifest })
+}
+
+fn root(name: &str) -> Option<RelPath> {
+    match name.split_once('/') {
+        None if name == manifest::FILE => Some(RelPath::folder()),
+        Some((folder, file)) if file == manifest::FILE => folder.to_owned().try_into().ok(),
+        None | Some(_) => None,
+    }
+}
+
 /// Each wanted file's path in the game folder, and its contents.
 pub fn pick(
     zip: &[u8],
-    root: Option<&RelPath>,
+    root: &RelPath,
     files: &BTreeMap<RelPath, RelPath>,
 ) -> Result<Vec<(RelPath, Vec<u8>)>> {
     let mut zip = zip::ZipArchive::new(Cursor::new(zip)).context("not a zip")?;
@@ -21,11 +53,12 @@ pub fn pick(
         }
         let path = RelPath::try_from(entry.name().to_owned())?;
         // Paths are relative to `root`; anything outside it isn't part of the package.
-        let path = match root {
-            Some(root) => relocate(&path, root, &RelPath::folder()),
-            None => Some(path),
+        let Some(path) = relocate(&path, root, &RelPath::folder()) else {
+            continue;
         };
-        let Some(path) = path else { continue };
+        if path.as_str() == manifest::FILE {
+            continue;
+        }
         let mut contents = None;
         for (from, to) in files {
             let Some(dest) = relocate(&path, from, to) else {
@@ -46,5 +79,20 @@ pub fn pick(
     match files.keys().find(|from| !used.contains(from)) {
         Some(missing) => bail!("{missing} isn't in the archive"),
         None => Ok(picked),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_manifest_is_at_the_top_or_one_below() {
+        let found = |name| root(name).map(|r| r.to_string());
+        assert_eq!(found("modset.toml").as_deref(), Some("."));
+        assert_eq!(found("song/modset.toml").as_deref(), Some("song"));
+        assert_eq!(found("song/deep/modset.toml"), None);
+        assert_eq!(found("../modset.toml"), None);
+        assert_eq!(found("song/other.toml"), None);
     }
 }

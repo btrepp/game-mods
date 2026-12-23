@@ -2,10 +2,10 @@
 //!
 //!     modset plan   [GAME…]   # show what would change
 //!     modset apply  [GAME…]   # change it
-//!     modset update [GAME…]   # pick newer versions
+//!     modset update [GAME…]   # pick the newest releases
 //!
 //! Each game has a list, `~/.config/modset/games/<name>.toml`, and a `.lock` beside it with
-//! the exact versions. Packages come from an index. See README.md.
+//! exactly what was picked. Packages come from wherever their names say. See README.md.
 
 /// `println!` that ends quietly when stdout closes instead of panicking.
 macro_rules! say {
@@ -25,11 +25,12 @@ mod config;
 mod digest;
 mod dirs;
 mod download;
+mod fetch;
 mod folder;
 mod game;
 mod game_dir;
 mod game_id;
-mod index;
+mod github;
 mod ini;
 mod launch;
 mod lock;
@@ -44,7 +45,7 @@ mod state;
 mod steam;
 mod write;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use args::{Args, Command};
 use game::Game;
 use game_id::GameId;
@@ -53,7 +54,6 @@ use std::collections::BTreeMap;
 /// What every game's run needs.
 struct Setup {
     args: Args,
-    index: index::Index,
     steam: BTreeMap<app_id::AppId, Game>,
 }
 
@@ -65,9 +65,8 @@ fn main() -> Result<()> {
     } else {
         args.games.clone()
     };
-    let index = index::load(&config::options(&args.config)?.index)?;
     let steam = steam::installed(args.steam.as_deref())?;
-    let setup = Setup { args, index, steam };
+    let setup = Setup { args, steam };
     let mut dirs = Vec::new();
     for id in games {
         dirs.extend(run_game(&setup, &id).with_context(|| id.to_string())?);
@@ -86,7 +85,7 @@ fn main() -> Result<()> {
 
 /// Carries out the command for one game, and returns its folder if that was looked at.
 fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
-    let Setup { args, index, steam } = setup;
+    let Setup { args, steam } = setup;
     let list = config::list(&args.config, id)?;
     let lock_file = config::lock_file(&args.config, id);
     let lock = lock::load(&lock_file)?;
@@ -94,13 +93,19 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         Command::Update => &lock::Lock::default(),
         Command::Plan | Command::Apply => &lock,
     };
-    let packages = resolve::packages(id, &config::enabled(&list), keep, |id| {
-        match list.patch.get(id) {
-            Some(patch) => Ok(vec![folder::package(&patch.path, id)?]),
-            None => index::versions(index, id),
-        }
+    let packages = resolve::packages(config::enabled(&list), |id| match list.patch.get(id) {
+        Some(patch) => folder::package(&patch.path),
+        None => fetch::package(id, keep),
     })?;
-    let picked = lock::of(&packages);
+    let app = match (resolve::steam_app(&packages)?, list.game.steam) {
+        (Some(mods), Some(listed)) if mods != listed => {
+            bail!("its mods are for {mods}, not {listed}")
+        }
+        (Some(app), _) | (None, Some(app)) => Some(app),
+        (None, None) if packages.is_empty() => lock.steam,
+        (None, None) => None,
+    };
+    let picked = lock::of(app, &packages);
     if args.command != Command::Plan && picked != lock {
         lock::save(&lock_file, &picked)?;
     }
@@ -108,7 +113,7 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         report::updated(id, &lock, &picked);
         return Ok(None);
     }
-    let game = game::locate(id, &list, index, steam)?;
+    let game = game::locate(id, list.game.path.as_deref(), app, steam)?;
     update(&setup.args, &game, &list, &packages)?;
     Ok(Some(game.dir))
 }

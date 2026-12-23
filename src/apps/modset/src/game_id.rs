@@ -1,13 +1,11 @@
-//! A game's name in the index, like `stage-tour`, whichever store it came from.
+//! The player's own name for a game: what its list is called, like `stage-tour`.
 
 use crate::package_id::is_part;
 use anyhow::{Result, bail};
-use serde::{Deserialize, Serialize};
 use std::fmt;
 
 /// Invariant: something that could be one part of a package name, so it's a safe file name.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
-#[serde(try_from = "String", into = "String")]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct GameId(String);
 
 impl TryFrom<String> for GameId {
@@ -16,14 +14,8 @@ impl TryFrom<String> for GameId {
         if is_part(&text) {
             Ok(Self(text))
         } else {
-            bail!("{text:?} isn't a game name like stage-tour (lowercase)")
+            bail!("{text:?} can't name a game's list; use something like stage-tour")
         }
-    }
-}
-
-impl From<GameId> for String {
-    fn from(id: GameId) -> Self {
-        id.0
     }
 }
 

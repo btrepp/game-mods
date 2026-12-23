@@ -1,23 +1,13 @@
-//! The player's files: `config.toml`, and `games/<name>.toml` for each game they mod.
+//! The player's files: `games/<name>.toml` for each game they mod.
 
+use crate::app_id::AppId;
 use crate::game_id::GameId;
-use crate::index::Location;
 use crate::package_id::PackageId;
 use crate::settings::Settings;
 use anyhow::{Context, Result, bail};
-use semver::VersionReq;
 use serde::Deserialize;
-use serde::de::DeserializeOwned;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-
-/// `config.toml`, which is optional.
-#[derive(Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Options {
-    #[serde(default)]
-    pub index: Location,
-}
 
 /// One game's list of mods: the desired state of its folder.
 #[derive(Deserialize)]
@@ -26,8 +16,8 @@ pub struct ModList {
     #[serde(default)]
     pub game: GameOptions,
     #[serde(default)]
-    pub dependencies: BTreeMap<PackageId, Listed>,
-    /// Folders to use instead of packages from the index, for developing mods.
+    pub mods: BTreeMap<PackageId, bool>,
+    /// Folders to use instead of downloading packages, for developing mods.
     #[serde(default)]
     pub patch: BTreeMap<PackageId, Folder>,
     /// Values to keep set in ini-style files.
@@ -39,30 +29,12 @@ pub struct ModList {
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GameOptions {
-    /// Where the game is, if it's not from a store the index knows. Like `Folder::path`.
+    /// Its Steam app ID, if no mod says.
+    pub steam: Option<AppId>,
+    /// Where the game is, if it's not from Steam. Like `Folder::path`.
     pub path: Option<PathBuf>,
     /// The Steam launch option, instead of what the mods ask for.
     pub launch: Option<String>,
-}
-
-/// `"0.1"`, or `{ version = "0.1", enabled = false }`.
-#[derive(Deserialize)]
-#[serde(untagged)]
-pub enum Listed {
-    Version(VersionReq),
-    Detailed(Detailed),
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Detailed {
-    version: VersionReq,
-    #[serde(default = "on")]
-    enabled: bool,
-}
-
-fn on() -> bool {
-    true
 }
 
 #[derive(Deserialize)]
@@ -70,15 +42,6 @@ fn on() -> bool {
 pub struct Folder {
     /// Relative ones are relative to the file they're in; absolute once loaded.
     pub path: PathBuf,
-}
-
-pub fn options(dir: &Path) -> Result<Options> {
-    let file = dir.join("config.toml");
-    if file.exists() {
-        read(&file)
-    } else {
-        Ok(Options::default())
-    }
 }
 
 pub fn list_file(dir: &Path, game: &GameId) -> PathBuf {
@@ -116,7 +79,10 @@ pub fn games(dir: &Path) -> Result<Vec<GameId>> {
 
 pub fn list(dir: &Path, game: &GameId) -> Result<ModList> {
     let file = std::path::absolute(list_file(dir, game))?;
-    let mut list: ModList = read(&file)?;
+    let text =
+        std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+    let mut list: ModList =
+        toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
     let base = file.parent().unwrap_or(Path::new("/"));
     let patches = list.patch.values_mut().map(|patch| &mut patch.path);
     for path in patches.chain(&mut list.game.path) {
@@ -125,22 +91,9 @@ pub fn list(dir: &Path, game: &GameId) -> Result<ModList> {
     Ok(list)
 }
 
-fn read<T: DeserializeOwned>(file: &Path) -> Result<T> {
-    let text =
-        std::fs::read_to_string(file).with_context(|| format!("reading {}", file.display()))?;
-    toml::from_str(&text).with_context(|| format!("in {}", file.display()))
-}
-
-/// The mods that are on, and the versions of each that will do.
-pub fn enabled(list: &ModList) -> BTreeMap<PackageId, VersionReq> {
-    let version = |listed: &Listed| match listed {
-        Listed::Version(version) => Some(version.clone()),
-        Listed::Detailed(d) => d.enabled.then(|| d.version.clone()),
-    };
-    list.dependencies
-        .iter()
-        .filter_map(|(id, listed)| Some((id.clone(), version(listed)?)))
-        .collect()
+/// The mods that are on.
+pub fn enabled(list: &ModList) -> impl Iterator<Item = &PackageId> {
+    list.mods.iter().filter(|(_, on)| **on).map(|(id, _)| id)
 }
 
 #[cfg(test)]
@@ -153,24 +106,18 @@ mod tests {
             r#"
             [game]
             path = "/games/st"
-            [dependencies]
-            "a/on" = "0.1"
-            "a/also-on" = { version = "1" }
-            "a/off" = { version = "1", enabled = false }
+            [mods]
+            "a/on" = true
+            "a/repo/off" = false
+            "https://example.com/on.zip" = true
             [settings."a.cfg".Section]
             on = true
             [patch]
             "a/on" = { path = "dev" }
             "#,
         )?;
-        let on: Vec<String> = enabled(&list).keys().map(ToString::to_string).collect();
-        assert_eq!(on, ["a/also-on", "a/on"]);
-        assert!(
-            toml::from_str::<ModList>(
-                "[dependencies]\n\"a/b\" = { version = \"1\", enable = false }"
-            )
-            .is_err()
-        );
+        let on: Vec<String> = enabled(&list).map(ToString::to_string).collect();
+        assert_eq!(on, ["a/on", "https://example.com/on.zip"]);
         Ok(())
     }
 }

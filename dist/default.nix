@@ -5,7 +5,7 @@ runCommand "game-mods-dist" { nativeBuildInputs = [ zip ]; } ''
   mkdir -p $out
   ${builtins.concatStringsSep "\n" (map (name: ''
     cp -r --no-preserve=mode ${mods.${name}} ${name}
-    chmod +x ${name}/*.sh
+    find ${name} -maxdepth 1 -name "*.sh" -exec chmod +x {} +
     rm -rf ${name}/vendor
     zip -qr $out/${name}.zip ${name}
   '') (builtins.attrNames mods))}

@@ -4,7 +4,7 @@ use crate::archive;
 use crate::digest::{self, Digest};
 use crate::download;
 use crate::folder;
-use crate::manifest::{Origin, Package};
+use crate::manifest::{Manifest, Origin, Package};
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
 use crate::resolve::Packages;
@@ -44,16 +44,15 @@ pub fn files(packages: &Packages) -> Result<WantedFiles> {
 }
 
 fn shipped(package: &Package) -> Result<Vec<(RelPath, Vec<u8>)>> {
-    let files = &package.manifest.files;
-    match (&package.origin, &package.manifest.source) {
-        (Origin::Local(folder), _) => folder::pick(folder, files),
-        (Origin::Index(_), Some(source)) => archive::pick(
+    let Manifest { files, source, .. } = &package.manifest;
+    match (source, &package.origin) {
+        (Some(source), _) => archive::pick(
             &download::archive(&source.url, &source.sha256)?,
-            source.root.as_ref(),
+            &RelPath::folder(),
             files,
         ),
-        (Origin::Index(_), None) if files.is_empty() => Ok(Vec::new()),
-        (Origin::Index(_), None) => bail!("it lists files but no [source] to get them from"),
+        (None, Origin::Local(folder)) => folder::pick(folder, files),
+        (None, Origin::Download { root, zip, .. }) => archive::pick(zip, root, files),
     }
 }
 
@@ -65,7 +64,7 @@ fn package_files(package: &Package) -> Result<Vec<(RelPath, Wanted)>> {
         .iter()
         .map(|(path, text)| (path.clone(), text.clone().into_bytes()));
     let wanted = |kind, path: RelPath, bytes: Vec<u8>| {
-        let executable = manifest.install.executable.contains(&path);
+        let executable = manifest.executable.contains(&path);
         let sha256 = digest::of(&bytes);
         (
             path,

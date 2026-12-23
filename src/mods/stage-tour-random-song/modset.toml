@@ -1,12 +1,7 @@
-[package]
-name = "btrepp/stage-tour-random-song"
-version = "0.1.0"
 description = "One button in the song list jumps to a random song."
-game = "stage-tour"
+game = { steam = 4452700 }
 tested-steam-build = 27382270
-
-[dependencies]
-"bepinex/il2cpp-linux" = "6.0.0-be.793"
+requires = ["btrepp/game-mods/bepinex-il2cpp-linux"]
 
 [files]
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"

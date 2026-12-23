@@ -2,47 +2,25 @@
 
 use crate::app_id::AppId;
 use crate::digest::Digest;
-use crate::game_id::GameId;
+use crate::lock::Locked;
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
-use semver::{Version, VersionReq};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Manifest {
-    pub package: About,
-    #[serde(default)]
-    pub dependencies: BTreeMap<PackageId, VersionReq>,
-    #[serde(default)]
-    pub install: Install,
-    /// Path in the package → path in the game folder; folders bring everything in them.
-    #[serde(default)]
-    pub files: BTreeMap<RelPath, RelPath>,
-    /// Settings files, written only if missing.
-    #[serde(default)]
-    pub defaults: BTreeMap<RelPath, String>,
-    /// Where its files come from. A local package's are in its own folder.
-    pub source: Option<Source>,
-}
+pub const FILE: &str = "modset.toml";
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
-pub struct About {
-    pub name: PackageId,
-    pub version: Version,
+pub struct Manifest {
     pub description: String,
     /// The game it's for. A mod loader for many games has none.
-    pub game: Option<GameId>,
+    pub game: Option<GameRef>,
     /// Other builds only get a warning.
     pub tested_steam_build: Option<u32>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Install {
+    #[serde(default)]
+    pub requires: Vec<PackageId>,
     /// Files the game itself must have.
     #[serde(default)]
     pub needs: Vec<RelPath>,
@@ -50,31 +28,38 @@ pub struct Install {
     pub executable: Vec<RelPath>,
     /// Steam launch option.
     pub launch: Option<String>,
+    /// Someone else's zip that the files are in, if they're not in the package itself.
+    pub source: Option<Source>,
+    /// Path in the package → path in the game folder; folders bring everything in them.
+    #[serde(default)]
+    pub files: BTreeMap<RelPath, RelPath>,
+    /// Settings files, written only if missing.
+    #[serde(default)]
+    pub defaults: BTreeMap<RelPath, String>,
 }
 
-/// A zip to download.
+/// `{ steam = 4452700 }`. Players with it from another store give its folder themselves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GameRef {
+    pub steam: AppId,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Source {
     pub url: String,
     pub sha256: Digest,
-    /// The folder in the zip that the package is in.
-    pub root: Option<RelPath>,
-}
-
-/// A game in the index: which stores have it.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct GameManifest {
-    pub name: String,
-    /// Its Steam app ID.
-    pub steam: Option<AppId>,
 }
 
 #[derive(Clone, Debug)]
 pub enum Origin {
-    /// Checksum of its file in the index, which has its download's checksum in turn.
-    Index(Digest),
+    /// `root` is the folder in the zip that has the manifest.
+    Download {
+        locked: Locked,
+        root: RelPath,
+        zip: Vec<u8>,
+    },
     /// The folder it's patched with.
     Local(PathBuf),
 }

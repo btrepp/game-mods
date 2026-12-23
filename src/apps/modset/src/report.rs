@@ -2,7 +2,7 @@
 
 use crate::game::Game;
 use crate::game_id::GameId;
-use crate::lock::{self, Lock};
+use crate::lock::{self, Lock, Locked};
 use crate::manifest::{Origin, Package};
 use crate::plan::Plan;
 use crate::resolve::Packages;
@@ -10,10 +10,13 @@ use crate::resolve::Packages;
 pub fn game(game: &Game, packages: &Packages) {
     say!("{} ({})", game.name, game.dir.display());
     for (id, Package { origin, manifest }) in packages {
-        let about = &manifest.package;
         match origin {
-            Origin::Local(folder) => say!("  {id} {}: local, {}", about.version, folder.display()),
-            Origin::Index(_) => say!("  {id} {}: {}", about.version, about.description),
+            Origin::Local(folder) => say!(
+                "  {id} (local, {}): {}",
+                folder.display(),
+                manifest.description
+            ),
+            Origin::Download { .. } => say!("  {id}: {}", manifest.description),
         }
     }
 }
@@ -45,10 +48,18 @@ pub fn updated(game: &GameId, old: &Lock, new: &Lock) {
     say!("{game}: changed; run `modset apply` to install");
     for p in new.packages.iter().filter(|p| !old.packages.contains(p)) {
         match lock::get(old, &p.name) {
-            Some(was) => say!("  {} {} -> {}", p.name, was.version, p.version),
-            None => say!("  {} {}", p.name, p.version),
+            Some(was) => say!("  {}: {} -> {}", p.name, version(was), version(p)),
+            None => say!("  {}: {}", p.name, version(p)),
         }
     }
+}
+
+/// What to call it: its release, or its checksum if it was only a link.
+fn version(locked: &Locked) -> String {
+    locked
+        .release
+        .clone()
+        .unwrap_or_else(|| locked.sha256.to_string())
 }
 
 /// Modded folders that no list covers. Only mentioned: clearing them could be a surprise.

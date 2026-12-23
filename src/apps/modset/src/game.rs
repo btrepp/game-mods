@@ -1,9 +1,7 @@
 //! A game's folder, and whether packages can go in it.
 
 use crate::app_id::AppId;
-use crate::config::ModList;
 use crate::game_id::GameId;
-use crate::index::{self, Index};
 use crate::manifest::Package;
 use crate::rel_path::RelPath;
 use crate::resolve::Packages;
@@ -25,14 +23,14 @@ pub struct InSteam {
     pub build: u32,
 }
 
-/// The folder in the player's list if it has one, else where the store in the index put it.
+/// The folder in the player's list if it has one, else where Steam put it.
 pub fn locate(
     id: &GameId,
-    list: &ModList,
-    index: &Index,
+    path: Option<&Path>,
+    app: Option<AppId>,
     steam: &BTreeMap<AppId, Game>,
 ) -> Result<Game> {
-    if let Some(path) = &list.game.path {
+    if let Some(path) = path {
         let dir = path
             .canonicalize()
             .with_context(|| path.display().to_string())?;
@@ -42,14 +40,11 @@ pub fn locate(
             steam: None,
         });
     }
-    let game = index::game(index, id)?;
-    let app = game
-        .steam
-        .context("it isn't on Steam: give its folder as [game] path")?;
+    let app =
+        app.context("which game is this? None of its mods say, so add [game] steam = <app ID>")?;
     steam.get(&app).cloned().with_context(|| {
         format!(
-            "{} ({app}) isn't installed; if it's from elsewhere, give its folder as [game] path",
-            game.name
+            "{app} isn't installed; if the game is from elsewhere, give its folder as [game] path"
         )
     })
 }
@@ -58,11 +53,10 @@ pub fn locate(
 pub fn check(game: &Game, packages: &Packages) -> Result<()> {
     for (id, Package { manifest, .. }) in packages {
         let missing = |path: &&RelPath| !game.dir.join(path.as_str()).exists();
-        if let Some(missing) = manifest.install.needs.iter().find(missing) {
+        if let Some(missing) = manifest.needs.iter().find(missing) {
             bail!("{id} needs {missing}, which this build of the game doesn't have");
         }
-        if let (Some(tested), Some(steam)) =
-            (manifest.package.tested_steam_build, game.steam.as_ref())
+        if let (Some(tested), Some(steam)) = (manifest.tested_steam_build, game.steam.as_ref())
             && tested != steam.build
         {
             say!(
