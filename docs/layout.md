@@ -10,12 +10,12 @@ flat inside each folder (no grouping by engine or platform):
 - `src/mods/*`: one package per folder. Our mods are named `<game>-<what it does>`. Other people's
   mod loaders, which our mods require, go by their own names and are only a `modset.toml` that
   points at the official download. A mod has:
-  - `modset.toml`: what it is, the game and build it was tested on, what it requires and what
+  - `modset.toml`: what it is, the game, what it requires and what
     it installs. [modset](../src/apps/modset/README.md) reads it.
   - `default.nix` builds it, `README.md` is how to use it, and `FINDINGS.md` is how the game
     works where the mod hooks in.
   - `install.sh` installs it without modset: finds the game in any Steam library, checks the
-    build against `modset.toml`, downloads pinned dependencies, and supports an undo. It goes
+    build against the one it was tested on, downloads pinned dependencies, and supports an undo. It goes
     once modset has been shown to install that mod in the real game.
 - `src/apps/*`: things you build or run to *make* a mod (type-dump plugin, disassembler,
   mod-loader probe). As in world, an app produces something runnable. Apps are shared

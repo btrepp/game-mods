@@ -2,7 +2,6 @@ description = "Native Steam Input: the game's own actions and a default layout, 
 
 [target]
 steam = 2000890
-tested-build = 21801410
 exe-dir = "MW5Clans/Binaries/Win64"
 
 [requires]

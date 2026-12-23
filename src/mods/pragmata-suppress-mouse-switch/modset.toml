@@ -2,7 +2,6 @@ description = "Mouse input no longer switches the game out of controller mode."
 
 [target]
 steam = 3357650
-tested-build = 24543093
 
 [requires]
 reframework = "github:btrepp/game-mods#reframework"

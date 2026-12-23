@@ -22,8 +22,7 @@ done
 [[ -n $REMOVE || -f RandomSong.dll ]] || { echo "RandomSong.dll is missing: use a release zip or nix build." >&2; exit 1; }
 
 build_check() {
-    local tested build
-    tested=$(sed -n 's/^tested-build = \([0-9]*\).*/\1/p' modset.toml)
+    local tested=27382270 build
     build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
     [[ -n $build && $build == "$tested" ]] && return 0
     echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2

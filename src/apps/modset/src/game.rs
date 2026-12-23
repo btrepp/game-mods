@@ -83,23 +83,25 @@ pub fn check_roots<'a>(game: &Game, dests: impl Iterator<Item = &'a Dest>) -> Re
     Ok(())
 }
 
-/// Stops if a package can't work here; only warns about an untested build.
+/// Stops if a package can't work here.
 pub fn check(game: &Game, packages: &Packages) -> Result<()> {
     for (id, Package { manifest, .. }) in packages {
         let missing = |path: &&RelPath| !game.dir.join(path.as_str()).exists();
         if let Some(missing) = manifest.target.has.iter().find(missing) {
             bail!("{id} needs {missing}, which this build of the game doesn't have");
         }
-        if let (Some(tested), Some(steam)) = (manifest.target.tested_build, game.steam.as_ref())
-            && tested != steam.build
-        {
-            say!(
-                "  warning: {id} was tested on Steam build {tested}; this is {}",
-                steam.build
-            );
-        }
     }
     Ok(())
+}
+
+/// Its Steam build, if it's from Steam.
+pub fn build(game: &Game) -> Option<u32> {
+    game.steam.as_ref().map(|steam| steam.build)
+}
+
+/// Whether Steam has updated it since the mods were applied.
+pub fn is_updated(game: &Game, applied: Option<u32>) -> bool {
+    matches!((applied, build(game)), (Some(then), Some(now)) if then != now)
 }
 
 /// Whether it's running (Linux; Windows locks the files).
@@ -124,4 +126,26 @@ pub fn is_running(game: &Game) -> bool {
             })
     };
     processes.flatten().any(|process| ours(&process.path()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notices_a_game_update() {
+        let game = |build: Option<u32>| Game {
+            name: String::new(),
+            dir: PathBuf::new(),
+            local_app_data: None,
+            steam: build.map(|build| InSteam {
+                app: AppId(1),
+                build,
+            }),
+        };
+        assert!(is_updated(&game(Some(2)), Some(1)));
+        assert!(!is_updated(&game(Some(1)), Some(1)));
+        assert!(!is_updated(&game(Some(1)), None), "never applied");
+        assert!(!is_updated(&game(None), Some(1)), "not from Steam");
+    }
 }

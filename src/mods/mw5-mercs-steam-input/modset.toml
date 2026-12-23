@@ -2,7 +2,6 @@ description = "Native Steam Input: the game's own actions and a default layout, 
 
 [target]
 steam = 784080
-tested-build = 27075519
 exe-dir = "MW5Mercs/Binaries/Win64"
 
 [requires]

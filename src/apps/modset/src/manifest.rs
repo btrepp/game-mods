@@ -51,8 +51,6 @@ pub struct Launch {
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Target {
     pub steam: Option<AppId>,
-    /// The Steam build it was tested on. Others only get a warning.
-    pub tested_build: Option<u32>,
     /// The folder with the game's program, which `%EXE_DIR%` stands for in every package.
     pub exe_dir: Option<RelPath>,
     /// Files the game must have, such as ones that only its Linux build has.

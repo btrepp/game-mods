@@ -30,6 +30,8 @@ deleted list doesn't.
   the same files until you `update`.
 - It only touches files it wrote (listed in `.modset.json` in the game folder). If a file is in
   the way, it changes nothing and says which. Files you edited are left alone.
+- If Steam has updated the game since your last `apply`, `plan` and `apply` say so, in case a mod
+  no longer works with it.
 - Files that a mod's own `install.sh` or you put there aren't modset's, so it won't remove them.
   Uninstall those first.
 - Packages are data: nothing in one runs at install time. The mods themselves still run in the
@@ -132,7 +134,6 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 | `settings-file` | where its settings are, if that file is ini-style |
 | `by-hand` | says why modset can't install it yet |
 | `[target]` `steam` | the game; left out for a mod loader that works with several |
-| `tested-build` | the Steam build it was tested on; others get a warning |
 | `exe-dir` | the folder with the game's program: `%EXE_DIR%` in any package's paths |
 | `has` | files the game must have, e.g. ones only its Linux build has |
 | `[source]` `url`, `sha256` | someone else's download that has the files, so you needn't rehost it |

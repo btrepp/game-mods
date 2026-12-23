@@ -13,10 +13,9 @@ REF_TAG=nightly-01470-dc8a6f97ff939b69c6605fb3d76cbfeb9b72d0fd
 REF_SHA=cf93daa78a48a03f2a2e88d33be1b665104983e692559b90b28dee65b31953bc
 REF_ZIP=vendor/REFramework-${REF_TAG:8:5}.zip
 
-# Is this the game build in modset.toml? 0 = yes, 2 = no.
+# Is this the game build it was tested on? 0 = yes, 2 = no.
 build_check() {
-    local tested build
-    tested=$(sed -n 's/^tested-build = \([0-9]*\).*/\1/p' modset.toml)
+    local tested=24543093 build
     build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
     [[ -n $build && $build == "$tested" ]] && return 0
     echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2

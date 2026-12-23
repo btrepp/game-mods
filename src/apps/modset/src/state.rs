@@ -37,6 +37,8 @@ pub struct State {
     pub settings: Vec<Setting>,
     /// The Steam launch option modset set.
     pub launch: Option<String>,
+    /// The game's Steam build when its mods were last applied.
+    pub build: Option<u32>,
 }
 
 pub fn load(game: &Path) -> Result<State> {

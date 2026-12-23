@@ -390,6 +390,7 @@ mod tests {
                 files,
                 settings: plan.settings,
                 launch: None,
+                build: None,
             };
             Ok((text.unwrap_or_else(|| disk.to_owned()), after))
         };

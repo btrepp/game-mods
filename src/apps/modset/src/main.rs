@@ -138,6 +138,12 @@ fn update(
         )
     };
     let state = state::load(&game.dir)?;
+    if game::is_updated(game, state.build) {
+        say!(
+            "  {} has updated since you last applied, so if a mod misbehaves, that may be why",
+            game.name
+        );
+    }
     let mut wanted = collect::files(packages, &list.mods)?;
     settings::overlay(&settings, &mut wanted)?;
     game::check_roots(game, wanted.keys())?;
@@ -161,6 +167,7 @@ fn update(
     );
     if apply {
         after.launch = ours;
+        after.build = game::build(game).filter(|_| !packages.is_empty());
         state::save(&game.dir, &after)?;
         say!("  done");
     }

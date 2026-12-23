@@ -2,7 +2,6 @@ description = "Native Steam Input: the game's own actions and a default layout, 
 
 [target]
 steam = 3357650
-tested-build = 24543093
 
 [files]
 "xinput1_4.dll" = "xinput1_4.dll"

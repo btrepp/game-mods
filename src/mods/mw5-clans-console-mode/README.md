@@ -11,7 +11,7 @@ swapping glyphs and dropping input.
 to gamepad (see [FINDINGS.md](FINDINGS.md)). With it set to 1, you keep controller glyphs,
 gyro-to-mouse still aims, and you get the console (throttle) control scheme.
 
-**Game builds:** tested on Steam build 21801410 (see `modset.toml`). It's a config setting, so
+**Game builds:** tested on Steam build 21801410. It's a config setting, so
 `install.sh` only warns on other builds.
 
 ## Install

@@ -11,10 +11,9 @@ PROCESS='PRAGMATA[.]exe'
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Is this the game build in modset.toml? 0 = yes, 2 = no.
+# Is this the game build it was tested on? 0 = yes, 2 = no.
 build_check() {
-    local tested build
-    tested=$(sed -n 's/^tested-build = \([0-9]*\).*/\1/p' modset.toml)
+    local tested=24543093 build
     build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
     [[ -n $build && $build == "$tested" ]] && return 0
     echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2

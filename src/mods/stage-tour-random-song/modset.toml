@@ -3,7 +3,6 @@ settings-file = "BepInEx/config/stage-tour-random-song.cfg"
 
 [target]
 steam = 4452700
-tested-build = 27382270
 
 [requires]
 bepinex = "github:btrepp/game-mods#bepinex-il2cpp-linux"
