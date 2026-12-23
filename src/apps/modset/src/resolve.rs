@@ -1,7 +1,7 @@
 //! Turns a list of mods into the packages each game gets.
 
-use crate::app_id::AppId;
 use crate::dependency::Dependency;
+use crate::game_id::GameId;
 use crate::package_id::PackageId;
 use crate::recipe::Package;
 use anyhow::{Context, Result, bail};
@@ -14,9 +14,9 @@ pub type Packages = BTreeMap<PackageId, Package>;
 pub fn by_game<'a>(
     mods: impl Iterator<Item = &'a PackageId> + Clone,
     package: impl Fn(&PackageId) -> Result<Package>,
-) -> Result<BTreeMap<AppId, Packages>> {
+) -> Result<BTreeMap<GameId, Packages>> {
     let all = closure(mods.clone(), package)?;
-    let mut games: BTreeMap<AppId, Packages> = BTreeMap::new();
+    let mut games: BTreeMap<GameId, Packages> = BTreeMap::new();
     for id in mods {
         let needed = closure([id].into_iter(), |id| {
             all.get(id).cloned().context("not loaded")
@@ -29,14 +29,14 @@ pub fn by_game<'a>(
     Ok(games)
 }
 
-fn game_of(id: &PackageId, needed: &Packages) -> Result<AppId> {
-    let games: BTreeSet<AppId> = needed
+fn game_of(id: &PackageId, needed: &Packages) -> Result<GameId> {
+    let games: BTreeSet<&GameId> = needed
         .values()
         .flat_map(|p| &p.recipe.requires)
-        .filter_map(steam)
+        .filter_map(game)
         .collect();
     match (games.first(), games.last()) {
-        (Some(one), Some(other)) if one == other => Ok(*one),
+        (Some(one), Some(other)) if one == other => Ok((*one).clone()),
         (Some(one), Some(other)) => bail!("{id} leads to two games, {one} and {other}"),
         (None, _) | (_, None) => {
             bail!("{id} doesn't say which game it's for; list a mod that needs it instead")
@@ -44,9 +44,9 @@ fn game_of(id: &PackageId, needed: &Packages) -> Result<AppId> {
     }
 }
 
-fn steam(dep: &Dependency) -> Option<AppId> {
+fn game(dep: &Dependency) -> Option<&GameId> {
     match dep {
-        Dependency::Steam(app) => Some(*app),
+        Dependency::Game(game) => Some(game),
         Dependency::Package(_) => None,
     }
 }
@@ -69,7 +69,7 @@ fn closure<'a>(
         for dep in &p.recipe.requires {
             match dep {
                 Dependency::Package(dep) => todo.push((dep.clone(), id.to_string())),
-                Dependency::Steam(_) => {}
+                Dependency::Game(_) => {}
             }
         }
         found.insert(id, p);
@@ -83,12 +83,12 @@ mod tests {
 
     fn fake(id: &PackageId) -> Result<Package> {
         let requires = match id.to_string().as_str() {
-            "t/song" => r#"["steam/1", "t/menu", "t/loader"]"#,
-            "t/menu" => r#"["steam/1", "t/loader"]"#,
-            "t/other-game" => r#"["steam/2", "t/loader"]"#,
-            "t/mixed" => r#"["steam/2", "t/menu"]"#,
+            "t/song" => r#"["game/one", "t/menu", "t/loader"]"#,
+            "t/menu" => r#"["game/one", "t/loader"]"#,
+            "t/other-game" => r#"["game/two", "t/loader"]"#,
+            "t/mixed" => r#"["game/two", "t/menu"]"#,
             "t/loader" => "[]",
-            "t/ping" => r#"["steam/1", "t/pong"]"#,
+            "t/ping" => r#"["game/one", "t/pong"]"#,
             "t/pong" => r#"["t/ping"]"#,
             other => bail!("no {other}"),
         };
@@ -106,24 +106,24 @@ mod tests {
             .map(|m| PackageId::try_from((*m).to_owned()))
             .collect::<Result<Vec<_>>>()?;
         let games = by_game(ids.iter(), fake)?;
-        let line = |(app, packages): (&AppId, &Packages)| {
+        let line = |(game, packages): (&GameId, &Packages)| {
             let names: Vec<String> = packages.keys().map(ToString::to_string).collect();
-            format!("{app}: {}", names.join(" "))
+            format!("{game}: {}", names.join(" "))
         };
         Ok(games.iter().map(line).collect())
     }
 
     #[test]
     fn a_loader_goes_wherever_it_is_needed() -> Result<()> {
-        assert_eq!(plan(&["t/song"])?, ["steam/1: t/loader t/menu t/song"]);
+        assert_eq!(plan(&["t/song"])?, ["game/one: t/loader t/menu t/song"]);
         assert_eq!(
             plan(&["t/song", "t/other-game"])?,
             [
-                "steam/1: t/loader t/menu t/song",
-                "steam/2: t/loader t/other-game"
+                "game/one: t/loader t/menu t/song",
+                "game/two: t/loader t/other-game"
             ]
         );
-        assert_eq!(plan(&["t/pong"])?, ["steam/1: t/ping t/pong"]);
+        assert_eq!(plan(&["t/pong"])?, ["game/one: t/ping t/pong"]);
         Ok(())
     }
 

@@ -1,22 +1,13 @@
 //! A Steam app ID.
 
-use anyhow::{Context, Result};
+use serde::Deserialize;
 use std::fmt;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 pub struct AppId(pub u32);
-
-impl TryFrom<String> for AppId {
-    type Error = anyhow::Error;
-    fn try_from(text: String) -> Result<Self> {
-        text.parse()
-            .map(Self)
-            .with_context(|| format!("{text:?} isn't a Steam app ID"))
-    }
-}
 
 impl fmt::Display for AppId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "steam/{}", self.0)
+        write!(f, "Steam app {}", self.0)
     }
 }

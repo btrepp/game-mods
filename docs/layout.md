@@ -16,6 +16,7 @@ flat inside each folder (no grouping by engine or platform):
   across mods, so they never name a game.
 - `index/<owner>/<name>.toml`: modset packages (`src/apps/modset`): where each mod or
   framework is downloaded from, its checksum, what it requires and where its files go.
+  `index/game/<name>.toml` says which stores a game is in.
 - `dist/`: how mods are distributed. It builds the release zips from the mod packages,
   leaving out `vendor/`, because install.sh downloads its pinned dependencies itself and
   the zips should only redistribute our own files.

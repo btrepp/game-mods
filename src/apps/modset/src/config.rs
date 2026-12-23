@@ -1,5 +1,6 @@
 //! The player's list of mods: the desired state.
 
+use crate::dependency::Dependency;
 use crate::index::Index;
 use crate::package_id::PackageId;
 use anyhow::{Context, Result};
@@ -11,14 +12,15 @@ use std::path::{Path, PathBuf};
 pub type Mods = BTreeMap<PackageId, bool>;
 
 /// Relative folders are relative to the config file.
-pub type Overrides = BTreeMap<PackageId, PathBuf>;
+pub type Overrides = BTreeMap<Dependency, PathBuf>;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     #[serde(default)]
     pub index: Index,
-    /// Local folders to use instead of the index, for developing a mod.
+    /// Folders to use instead of what the index says: a mod being developed, or a game
+    /// from another store.
     #[serde(default)]
     pub overrides: Overrides,
     pub mods: Mods,
@@ -51,7 +53,7 @@ mod tests {
         let config: Config = toml::from_str(text)?;
         let on: Vec<String> = enabled(&config.mods).map(ToString::to_string).collect();
         assert_eq!(on, ["a/b"]);
-        assert!(toml::from_str::<Config>("[mods]\n\"steam/1\" = true").is_err());
+        assert!(toml::from_str::<Config>("[mods]\n\"game/x\" = true").is_err());
         Ok(())
     }
 }

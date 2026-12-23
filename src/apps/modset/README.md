@@ -1,6 +1,6 @@
 # modset
 
-Makes a Steam game's folder match a list of mods. Working name, first version, tested only
+Makes a game's folder match a list of mods. Working name, first version, tested only
 on Linux.
 
 ```toml
@@ -27,22 +27,26 @@ If the mods need a Steam launch option, it's printed for you to set.
 ## Packages
 
 A package is `owner/name`, described by `index/<owner>/<name>.toml` in this repo (see the ones
-there). It can require other packages, and its game as `steam/<app id>`: Steam's own files say
-where that is, and the recipe's paths are inside it. A mod loader names no game; it goes where
+there). It can require other packages, and its game. A mod loader names no game; it goes where
 the mods that require it go. modset itself knows no games or loaders.
 
-`index = "…"` at the top of `mods.toml` uses
-another index: an https URL or an absolute path.
+A game is `game/<name>`, in `index/game/<name>.toml`, which has its Steam app ID. Steam's own
+files say where it's installed, and package paths are inside that folder.
 
-## Developing a mod
+`index = "…"` at the top of `mods.toml` uses another index: an https URL or an absolute path.
 
-Point a name at a local folder with a `modset.toml` (a recipe without `[archive]`). It's used
-wherever that package is wanted, including as a dependency, and needn't be in the index:
+## Overrides
+
+Replace a game or package with a folder, for everything that needs it:
 
 ```toml
 [overrides]
-"btrepp/stage-tour-random-song" = "/path/to/game-mods/result"
+"game/stage-tour" = "/home/me/Games/STAGE TOUR" # a copy from another store
+"btrepp/stage-tour-random-song" = "/path/to/game-mods/result" # a mod in development
 ```
+
+A package's folder needs a `modset.toml` (a recipe without `[archive]`), and it needn't be in
+the index. To drop a game override, apply with its mods off first, or their files stay there.
 
 ## Not there yet
 

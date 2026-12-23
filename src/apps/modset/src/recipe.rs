@@ -1,5 +1,6 @@
 //! What a package is: data only, nothing in it runs at install time.
 
+use crate::app_id::AppId;
 use crate::dependency::Dependency;
 use crate::digest::Digest;
 use crate::package_id::PackageId;
@@ -14,8 +15,8 @@ pub struct Recipe {
     pub version: String,
     pub description: String,
     /// The game build it was tested on; others only get a warning.
-    pub tested_build: Option<u32>,
-    /// Other packages, and the game (`steam/<app id>`). A mod loader for many games
+    pub tested_steam_build: Option<u32>,
+    /// Other packages, and the game (`game/<name>`). A mod loader for many games
     /// doesn't name one: it goes where the mods that require it go.
     #[serde(default)]
     pub requires: Vec<Dependency>,
@@ -34,6 +35,15 @@ pub struct Recipe {
     pub executable: Vec<RelPath>,
     /// Steam launch option.
     pub launch: Option<String>,
+}
+
+/// A game in the index: which stores have it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GameRecipe {
+    pub name: String,
+    /// Its Steam app ID.
+    pub steam: Option<AppId>,
 }
 
 /// A zip to download.

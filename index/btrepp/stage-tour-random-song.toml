@@ -1,7 +1,7 @@
 version = "0.1.0"
 description = "One button in the song list jumps to a random song."
-tested_build = 27382270
-requires = ["steam/4452700", "bepinex/il2cpp-linux"]
+tested_steam_build = 27382270
+requires = ["game/stage-tour", "bepinex/il2cpp-linux"]
 
 [archive]
 url = "https://github.com/btrepp/game-mods/releases/download/stage-tour-random-song-2b1370a56b/stage-tour-random-song.zip"

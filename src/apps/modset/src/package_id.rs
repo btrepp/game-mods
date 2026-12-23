@@ -4,7 +4,7 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
-/// Invariant: not `steam/…`, which names a game, and two parts of lowercase letters, digits, `-`, `_` and `.`, neither starting
+/// Invariant: not `game/…`, which names a game, and two parts of lowercase letters, digits, `-`, `_` and `.`, neither starting
 /// with a dot, so an ID is always a safe relative path and URL.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
@@ -14,7 +14,7 @@ impl TryFrom<String> for PackageId {
     type Error = anyhow::Error;
     fn try_from(text: String) -> Result<Self> {
         match text.split_once('/') {
-            Some((owner, name)) if owner != "steam" && is_part(owner) && is_part(name) => {
+            Some((owner, name)) if owner != "game" && is_part(owner) && is_part(name) => {
                 Ok(Self(text))
             }
             Some(_) | None => bail!("{text:?} isn't a package name like owner/name (lowercase)"),
@@ -34,7 +34,7 @@ impl fmt::Display for PackageId {
     }
 }
 
-fn is_part(part: &str) -> bool {
+pub fn is_part(part: &str) -> bool {
     let ok = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_' | '.');
     !part.is_empty() && !part.starts_with('.') && part.chars().all(ok)
 }
@@ -47,9 +47,7 @@ mod tests {
     fn accepts_only_owner_slash_name() {
         let ok = |s: &str| PackageId::try_from(s.to_owned()).is_ok();
         assert!(ok("btrepp/stage-tour-random-song"));
-        for bad in [
-            "name", "a/b/c", "../x", "a/..", "/x", "x/", "A/b", "steam/1",
-        ] {
+        for bad in ["name", "a/b/c", "../x", "a/..", "/x", "x/", "A/b", "game/x"] {
             assert!(!ok(bad), "{bad}");
         }
     }

@@ -1,4 +1,4 @@
-//! modset: make a Steam game's folder match a list of mods.
+//! modset: make a game's folder match a list of mods.
 //!
 //!     modset plan  [--config FILE] [--steam DIR]   # show what would change
 //!     modset apply [--config FILE] [--steam DIR]   # change it
@@ -28,6 +28,7 @@ mod download;
 mod folder;
 mod game;
 mod game_dir;
+mod game_id;
 mod index;
 mod package_id;
 mod plan;
@@ -36,27 +37,24 @@ mod rel_path;
 mod report;
 mod resolve;
 mod state;
+mod steam;
+mod targets;
 mod write;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use args::Command;
 
 fn main() -> Result<()> {
     let args = args::parse(std::env::args().skip(1))?;
     let config = config::load(&args.config)?;
-    let mut wanted = resolve::by_game(config::enabled(&config.mods), |id| {
+    let wanted = resolve::by_game(config::enabled(&config.mods), |id| {
         index::package(&config.index, &config.overrides, id)
     })?;
-    let games = game::installed(args.steam.as_deref())?;
-    if let Some(app) = wanted.keys().find(|app| !games.contains_key(app)) {
-        bail!("your list has mods for {app}, which isn't installed");
-    }
-    for (app, game) in games {
-        let packages = wanted.remove(&app).unwrap_or_default();
-        // A game with no mods listed still needs a look if modset put files in it before.
-        if !packages.is_empty() || game.dir.join(state::FILE).exists() {
-            update(args.command, &game, &packages).with_context(|| app.to_string())?;
-        }
+    let steam = steam::installed(args.steam.as_deref())?;
+    for (game, packages) in
+        targets::find(wanted, &config.index, &config.overrides, &steam)?.values()
+    {
+        update(args.command, game, packages).with_context(|| game.name.clone())?;
     }
     Ok(())
 }

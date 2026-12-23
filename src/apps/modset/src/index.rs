@@ -1,10 +1,12 @@
-//! The index: a folder of `owner/name.toml` recipes, on the web or on disk.
+//! The index: a folder of `owner/name.toml` packages and `game/name.toml` games, on the web or on disk.
 
 use crate::config::Overrides;
+use crate::dependency::Dependency;
 use crate::download;
 use crate::folder;
+use crate::game_id::GameId;
 use crate::package_id::PackageId;
-use crate::recipe::{Package, Recipe};
+use crate::recipe::{GameRecipe, Package, Recipe};
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -40,7 +42,7 @@ impl TryFrom<String> for Index {
 
 /// The package from its override folder if it has one, else from the index.
 pub fn package(index: &Index, overrides: &Overrides, id: &PackageId) -> Result<Package> {
-    let local = overrides.get(id).cloned();
+    let local = overrides.get(&Dependency::Package(id.clone())).cloned();
     let recipe = match &local {
         Some(folder) => folder::recipe(folder)?,
         None => recipe(index, id)?,
@@ -52,12 +54,23 @@ pub fn package(index: &Index, overrides: &Overrides, id: &PackageId) -> Result<P
     })
 }
 
+pub fn game(index: &Index, id: &GameId) -> Result<GameRecipe> {
+    toml::from_str(&read(index, &id.to_string())?).context("bad game file")
+}
+
 fn recipe(index: &Index, id: &PackageId) -> Result<Recipe> {
-    let text = match index {
-        Index::Web(base) => {
-            String::from_utf8(download::get(&format!("{base}/{id}.toml"), MAX_RECIPE)?)?
+    toml::from_str(&read(index, &id.to_string())?).context("bad recipe")
+}
+
+fn read(index: &Index, name: &str) -> Result<String> {
+    match index {
+        Index::Web(base) => Ok(String::from_utf8(download::get(
+            &format!("{base}/{name}.toml"),
+            MAX_RECIPE,
+        )?)?),
+        Index::Folder(dir) => {
+            let file = dir.join(format!("{name}.toml"));
+            std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))
         }
-        Index::Folder(dir) => std::fs::read_to_string(dir.join(format!("{id}.toml")))?,
-    };
-    toml::from_str(&text).context("bad recipe")
+    }
 }
