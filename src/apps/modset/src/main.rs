@@ -24,6 +24,7 @@ mod collect;
 mod config;
 mod digest;
 mod dirs;
+mod dll_name;
 mod download;
 mod fetch;
 mod folder;
@@ -33,9 +34,11 @@ mod game_id;
 mod github;
 mod ini;
 mod launch;
+mod link;
 mod lock;
 mod manifest;
 mod package_id;
+mod patch;
 mod plan;
 mod rel_path;
 mod report;
@@ -45,7 +48,7 @@ mod state;
 mod steam;
 mod write;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use args::{Args, Command};
 use game::Game;
 use game_id::GameId;
@@ -93,19 +96,11 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         Command::Update => &lock::Lock::default(),
         Command::Plan | Command::Apply => &lock,
     };
-    let packages = resolve::packages(config::enabled(&list), |id| match list.patch.get(id) {
-        Some(patch) => folder::package(&patch.path),
-        None => fetch::package(id, keep),
+    let packages = resolve::packages(config::enabled(&list), |id| {
+        fetch::package(id, list.patch.packages.get(id), keep)
     })?;
-    let app = match (resolve::steam_app(&packages)?, list.game.steam) {
-        (Some(mods), Some(listed)) if mods != listed => {
-            bail!("its mods are for {mods}, not {listed}")
-        }
-        (Some(app), _) | (None, Some(app)) => Some(app),
-        (None, None) if packages.is_empty() => lock.steam,
-        (None, None) => None,
-    };
-    let picked = lock::of(app, &packages);
+    let place = game::which(resolve::steam_app(&packages)?, &list, &lock, &packages)?;
+    let picked = lock::of(place.clone(), &packages);
     if args.command != Command::Plan && picked != lock {
         lock::save(&lock_file, &picked)?;
     }
@@ -113,8 +108,13 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         report::updated(id, &lock, &picked);
         return Ok(None);
     }
-    let game = game::locate(id, list.game.path.as_deref(), app, steam)?;
+    let unused = patch::unused(&list.patch, &packages, place.as_ref());
+    let place = place.context(
+        "which game is this? None of its mods say, so put game = \"steam:<app ID>\" at the top",
+    )?;
+    let game = game::locate(id, patch::game(&list.patch, place), steam)?;
     update(&setup.args, &game, &list, &packages)?;
+    report::unused_patches(&unused);
     Ok(Some(game.dir))
 }
 
@@ -128,16 +128,18 @@ fn update(
     report::game(game, packages);
     game::check(game, packages)?;
     // With every mod off, their settings and launch option go too.
-    let none = settings::Settings::new();
     let (settings, launch) = if packages.is_empty() {
-        (&none, None)
+        (settings::Fixed::new(), None)
     } else {
-        (&list.settings, list.game.launch.as_ref())
+        (
+            settings::merge(&list.settings, packages)?,
+            list.launch.as_ref(),
+        )
     };
     let state = state::load(&game.dir)?;
-    let mut wanted = collect::files(packages)?;
-    settings::overlay(settings, &mut wanted)?;
-    let plan = plan::make(wanted, settings, &state.files, |path| {
+    let mut wanted = collect::files(packages, &list.patch)?;
+    settings::overlay(&settings, &mut wanted)?;
+    let plan = plan::make(wanted, &settings, &state.files, |path| {
         game_dir::read(&game.dir, path)
     })?;
     report::plan(&plan);

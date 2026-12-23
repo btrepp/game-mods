@@ -23,6 +23,9 @@ pub fn packages<'a>(
             continue;
         }
         let p = package(&id).with_context(|| format!("{id}, required by {wanted_by}"))?;
+        if let Some(by_hand) = &p.manifest.by_hand {
+            bail!("modset can't install {id} yet: {by_hand}");
+        }
         todo.extend(
             p.manifest
                 .requires
@@ -38,7 +41,7 @@ pub fn packages<'a>(
 pub fn steam_app(packages: &Packages) -> Result<Option<AppId>> {
     let mut games = packages
         .iter()
-        .filter_map(|(id, p)| Some((id, p.manifest.game?.steam)));
+        .filter_map(|(id, p)| Some((id, p.manifest.game?)));
     let Some((first, app)) = games.next() else {
         return Ok(None);
     };
@@ -55,12 +58,15 @@ mod tests {
 
     fn fake(id: &PackageId) -> Result<Package> {
         let (game, requires) = match id.to_string().as_str() {
-            "t/song" => ("game.steam = 1", r#"["t/menu", "t/loader"]"#),
-            "t/menu" => ("game.steam = 1", r#"["t/loader"]"#),
-            "t/mixed" => ("game.steam = 2", r#"["t/menu"]"#),
-            "t/loader" => ("", "[]"),
-            "t/ping" => ("", r#"["t/pong"]"#),
-            "t/pong" => ("", r#"["t/ping"]"#),
+            "github:t/song" => (
+                "game = 'steam:1'",
+                r#"["github:t/menu", "github:t/loader"]"#,
+            ),
+            "github:t/menu" => ("game = 'steam:1'", r#"["github:t/loader"]"#),
+            "github:t/mixed" => ("game = 'steam:2'", r#"["github:t/menu"]"#),
+            "github:t/loader" => ("", "[]"),
+            "github:t/ping" => ("", r#"["github:t/pong"]"#),
+            "github:t/pong" => ("", r#"["github:t/ping"]"#),
             other => bail!("no {other}"),
         };
         let manifest = toml::from_str(&format!("description = ''\nrequires = {requires}\n{game}"))?;
@@ -77,17 +83,23 @@ mod tests {
     #[test]
     fn follows_mods_that_need_mods_once() -> Result<()> {
         let names = |p: &Packages| p.keys().map(ToString::to_string).collect::<Vec<_>>();
-        assert_eq!(names(&resolve("t/song")?), ["t/loader", "t/menu", "t/song"]);
-        assert_eq!(names(&resolve("t/ping")?), ["t/ping", "t/pong"]);
-        assert!(resolve("t/missing").is_err());
+        assert_eq!(
+            names(&resolve("github:t/song")?),
+            ["github:t/loader", "github:t/menu", "github:t/song"]
+        );
+        assert_eq!(
+            names(&resolve("github:t/ping")?),
+            ["github:t/ping", "github:t/pong"]
+        );
+        assert!(resolve("github:t/missing").is_err());
         Ok(())
     }
 
     #[test]
     fn mods_agree_on_the_game() -> Result<()> {
-        assert_eq!(steam_app(&resolve("t/song")?)?, Some(AppId(1)));
-        assert_eq!(steam_app(&resolve("t/loader")?)?, None);
-        assert!(steam_app(&resolve("t/mixed")?).is_err());
+        assert_eq!(steam_app(&resolve("github:t/song")?)?, Some(AppId(1)));
+        assert_eq!(steam_app(&resolve("github:t/loader")?)?, None);
+        assert!(steam_app(&resolve("github:t/mixed")?).is_err());
         Ok(())
     }
 }

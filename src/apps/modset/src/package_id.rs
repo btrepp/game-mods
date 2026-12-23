@@ -1,19 +1,23 @@
-//! A package's name, which is just where it comes from. There's no central list.
+//! A package's name, which is just where it comes from. There's no central list, and no host
+//! is assumed.
 
-use anyhow::{Result, bail};
+use crate::link::Link;
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::fmt;
+
+const GITHUB: &str = "github:";
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub enum PackageId {
     GitHub(Repo),
-    /// An `https://` or `file://` link to a zip.
-    Link(String),
+    /// A zip.
+    Link(Link),
 }
 
-/// `owner/repo`, or `owner/repo/package` for one of several: the newest release with a file
-/// called `<repo>.zip` or `<package>.zip`.
+/// `github:owner/repo`, or `github:owner/repo#package` for one of several: the newest
+/// release with a file called `<repo>.zip` or `<package>.zip`.
 ///
 /// Invariant: every part is a plain name, and the owner and repo are lowercase, since
 /// GitHub ignores their case.
@@ -40,24 +44,36 @@ impl Repo {
 impl TryFrom<String> for PackageId {
     type Error = anyhow::Error;
     fn try_from(text: String) -> Result<Self> {
-        if text.starts_with("https://") || text.starts_with("file:///") {
-            return Ok(Self::Link(text));
+        if let Some(rest) = text.strip_prefix(GITHUB) {
+            return Ok(Self::GitHub(
+                repo(rest).with_context(|| format!("{text:?}"))?,
+            ));
         }
-        let parts: Vec<&str> = text.split('/').collect();
-        let (owner, repo, package) = match parts.as_slice() {
-            [owner, repo] => (owner, repo, None),
-            [owner, repo, package] => (owner, repo, Some(package)),
-            _ => bail!("{text:?} isn't owner/repo, owner/repo/package or an https:// link"),
-        };
-        if !parts.iter().all(|part| is_part(part)) {
-            bail!("{text:?} has a part that isn't a plain name");
+        match Link::try_from(text.clone()) {
+            Ok(link) => Ok(Self::Link(link)),
+            Err(_) => {
+                bail!("{text:?} doesn't say where it is, like github:owner/repo or https://…")
+            }
         }
-        Ok(Self::GitHub(Repo {
-            owner: owner.to_lowercase(),
-            repo: repo.to_lowercase(),
-            package: package.map(|p| (*p).to_owned()),
-        }))
     }
+}
+
+fn repo(text: &str) -> Result<Repo> {
+    let (path, package) = match text.split_once('#') {
+        Some((path, package)) => (path, Some(package)),
+        None => (text, None),
+    };
+    let (owner, repo) = path
+        .split_once('/')
+        .context("it should be owner/repo or owner/repo#package")?;
+    if ![owner, repo].into_iter().chain(package).all(is_part) {
+        bail!("it has a part that isn't a plain name");
+    }
+    Ok(Repo {
+        owner: owner.to_lowercase(),
+        repo: repo.to_lowercase(),
+        package: package.map(str::to_owned),
+    })
 }
 
 impl From<PackageId> for String {
@@ -69,17 +85,19 @@ impl From<PackageId> for String {
 impl fmt::Display for PackageId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Link(url) => f.write_str(url),
+            Self::Link(link) => link.fmt(f),
             Self::GitHub(Repo {
                 owner,
                 repo,
                 package: None,
-            }) => write!(f, "{owner}/{repo}"),
+            }) => write!(f, "{GITHUB}{owner}/{repo}"),
             Self::GitHub(Repo {
                 owner,
                 repo,
                 package: Some(package),
-            }) => write!(f, "{owner}/{repo}/{package}"),
+            }) => {
+                write!(f, "{GITHUB}{owner}/{repo}#{package}")
+            }
         }
     }
 }
@@ -98,8 +116,8 @@ mod tests {
     fn a_name_says_where_it_is() -> Result<()> {
         let name = |s: &str| PackageId::try_from(s.to_owned());
         assert_eq!(
-            name("BTrepp/Game-Mods/Song")?.to_string(),
-            "btrepp/game-mods/Song"
+            name("github:BTrepp/Game-Mods#Song")?.to_string(),
+            "github:btrepp/game-mods#Song"
         );
         assert_eq!(
             name("https://example.com/a.zip")?.to_string(),
@@ -107,20 +125,22 @@ mod tests {
         );
         for bad in [
             "name",
-            "a/b/c/d",
-            "../x",
-            "a/..",
-            "/x",
-            "x/",
+            "owner/repo",
+            "github:a",
+            "github:a/b/c",
+            "github:../x",
+            "github:a/b#",
+            "github:a/b#c/d",
             "http://example.com/a.zip",
-            "a b/c",
+            "https://example.com/a.zip#b",
+            "gitlab:a/b",
         ] {
             assert!(name(bad).is_err(), "{bad}");
         }
-        let PackageId::GitHub(one) = name("a/b")? else {
+        let PackageId::GitHub(one) = name("github:a/b")? else {
             bail!("not GitHub")
         };
-        let PackageId::GitHub(several) = name("a/b/c")? else {
+        let PackageId::GitHub(several) = name("github:a/b#c")? else {
             bail!("not GitHub")
         };
         assert_eq!(

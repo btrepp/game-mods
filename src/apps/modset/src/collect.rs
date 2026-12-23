@@ -6,6 +6,7 @@ use crate::download;
 use crate::folder;
 use crate::manifest::{Manifest, Origin, Package};
 use crate::package_id::PackageId;
+use crate::patch::{self, Patches};
 use crate::rel_path::RelPath;
 use crate::resolve::Packages;
 use anyhow::{Context, Result, bail};
@@ -15,7 +16,7 @@ use std::collections::BTreeMap;
 pub enum Kind {
     /// The package's own file: kept exactly as shipped.
     Shipped,
-    /// Starting settings: the player's once written.
+    /// Only settings: the rest of it is the player's.
     Default,
 }
 
@@ -29,11 +30,13 @@ pub struct Wanted {
 
 pub type WantedFiles = BTreeMap<RelPath, Wanted>;
 
-pub fn files(packages: &Packages) -> Result<WantedFiles> {
+pub fn files(packages: &Packages, patches: &Patches) -> Result<WantedFiles> {
     let mut all = WantedFiles::new();
     let mut from: BTreeMap<RelPath, &PackageId> = BTreeMap::new();
     for (id, package) in packages {
-        for (path, wanted) in package_files(package).with_context(|| format!("package {id}"))? {
+        for (path, wanted) in
+            package_files(package, patches).with_context(|| format!("package {id}"))?
+        {
             if let Some(other) = from.insert(path.clone(), id) {
                 bail!("{other} and {id} both install {path}");
             }
@@ -43,11 +46,11 @@ pub fn files(packages: &Packages) -> Result<WantedFiles> {
     Ok(all)
 }
 
-fn shipped(package: &Package) -> Result<Vec<(RelPath, Vec<u8>)>> {
+fn shipped(package: &Package, patches: &Patches) -> Result<Vec<(RelPath, Vec<u8>)>> {
     let Manifest { files, source, .. } = &package.manifest;
     match (source, &package.origin) {
         (Some(source), _) => archive::pick(
-            &download::archive(&source.url, &source.sha256)?,
+            &download::archive(patch::mirror(patches, &source.url)?, &source.sha256)?,
             &RelPath::folder(),
             files,
         ),
@@ -56,29 +59,20 @@ fn shipped(package: &Package) -> Result<Vec<(RelPath, Vec<u8>)>> {
     }
 }
 
-fn package_files(package: &Package) -> Result<Vec<(RelPath, Wanted)>> {
+fn package_files(package: &Package, patches: &Patches) -> Result<Vec<(RelPath, Wanted)>> {
     let manifest = &package.manifest;
-    let shipped = shipped(package)?;
-    let defaults = manifest
-        .defaults
-        .iter()
-        .map(|(path, text)| (path.clone(), text.clone().into_bytes()));
-    let wanted = |kind, path: RelPath, bytes: Vec<u8>| {
+    let wanted = |(path, bytes): (RelPath, Vec<u8>)| {
         let executable = manifest.executable.contains(&path);
         let sha256 = digest::of(&bytes);
         (
             path,
             Wanted {
-                kind,
+                kind: Kind::Shipped,
                 executable,
                 sha256,
                 bytes,
             },
         )
     };
-    Ok(shipped
-        .into_iter()
-        .map(|(path, bytes)| wanted(Kind::Shipped, path, bytes))
-        .chain(defaults.map(|(path, bytes)| wanted(Kind::Default, path, bytes)))
-        .collect())
+    Ok(shipped(package, patches)?.into_iter().map(wanted).collect())
 }

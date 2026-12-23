@@ -10,14 +10,15 @@ use crate::resolve::Packages;
 pub fn game(game: &Game, packages: &Packages) {
     say!("{} ({})", game.name, game.dir.display());
     for (id, Package { origin, manifest }) in packages {
-        match origin {
-            Origin::Local(folder) => say!(
-                "  {id} (local, {}): {}",
-                folder.display(),
-                manifest.description
-            ),
-            Origin::Download { .. } => say!("  {id}: {}", manifest.description),
-        }
+        let from = match origin {
+            Origin::Local(folder) => format!(" (from {})", folder.display()),
+            Origin::Download { locked, .. } => locked
+                .from
+                .as_ref()
+                .map(|from| format!(" (from {from})"))
+                .unwrap_or_default(),
+        };
+        say!("  {id}{from}: {}", manifest.description);
     }
 }
 
@@ -37,6 +38,12 @@ pub fn plan(plan: &Plan) {
         (0, 0) if plan.edit.is_empty() => say!("  no files to change"),
         (0, 0) => {}
         (write, remove) => say!("  {write} files to write, {remove} to remove"),
+    }
+}
+
+pub fn unused_patches(patches: &[String]) {
+    for what in patches {
+        say!("  warning: nothing here uses {what}, which you patched");
     }
 }
 

@@ -6,7 +6,7 @@ sights. The main use is Steam Input **gyro → mouse**. Without this mod, the ga
 controller and keyboard/mouse modes: prompts flicker, movement breaks with mixed input, and ADS
 ignores the mouse.
 
-**Game builds:** tested on Steam build 24543093 (see `mod.json`). The script hooks specific game
+**Game builds:** tested on Steam build 24543093 (see `modset.toml`). The script hooks specific game
 functions, so a game update can break it. `install.sh` refuses untested builds unless you pass
 `--force`.
 

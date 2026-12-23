@@ -2,19 +2,19 @@
 
 use crate::digest::{self, Digest};
 use crate::dirs;
+use crate::link::Link;
 use anyhow::{Context, Result, bail};
 use std::io::Read;
 use std::path::PathBuf;
 
 const MAX_ARCHIVE: u64 = 4 << 30;
 
-/// `https://…`, or `file:///…` for a file on this computer.
-pub fn get(url: &str, max: u64) -> Result<Vec<u8>> {
+pub fn get(url: &Link, max: u64) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
-    let from: Box<dyn Read> = match url.strip_prefix("file://") {
-        Some(path) => Box::new(std::fs::File::open(path).with_context(|| url.to_owned())?),
+    let from: Box<dyn Read> = match url.as_str().strip_prefix("file://") {
+        Some(path) => Box::new(std::fs::File::open(path).with_context(|| url.to_string())?),
         None => Box::new(
-            ureq::get(url)
+            ureq::get(url.as_str())
                 .set("User-Agent", "modset")
                 .call()?
                 .into_reader(),
@@ -27,7 +27,7 @@ pub fn get(url: &str, max: u64) -> Result<Vec<u8>> {
 }
 
 /// Whatever is there now.
-pub fn newest(url: &str) -> Result<Vec<u8>> {
+pub fn newest(url: &Link) -> Result<Vec<u8>> {
     say!("  downloading {url}");
     let bytes = get(url, MAX_ARCHIVE)?;
     std::fs::create_dir_all(dirs::cache()?)?;
@@ -37,7 +37,7 @@ pub fn newest(url: &str) -> Result<Vec<u8>> {
 }
 
 /// The archive with this checksum, from the cache or `url`.
-pub fn archive(url: &str, sha256: &Digest) -> Result<Vec<u8>> {
+pub fn archive(url: &Link, sha256: &Digest) -> Result<Vec<u8>> {
     if let Ok(bytes) = std::fs::read(cached(sha256)?)
         && digest::of(&bytes) == *sha256
     {

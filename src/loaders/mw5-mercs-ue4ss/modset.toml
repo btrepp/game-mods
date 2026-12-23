@@ -1,0 +1,26 @@
+description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, set up for MechWarrior 5: Mercenaries."
+game = "steam:784080"
+dll-overrides = ["dwmapi"]
+
+[source]
+url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip"
+sha256 = "251ad0d1381a241750e036f5918cbf2b5d7ec58ebc608cb2dd09d459d0c81e45"
+
+[files] # without the sample mods it comes with
+"dwmapi.dll" = "MW5Mercs/Binaries/Win64/dwmapi.dll"
+"ue4ss/UE4SS.dll" = "MW5Mercs/Binaries/Win64/ue4ss/UE4SS.dll"
+"ue4ss/UE4SS-settings.ini" = "MW5Mercs/Binaries/Win64/ue4ss/UE4SS-settings.ini"
+"ue4ss/LICENSE" = "MW5Mercs/Binaries/Win64/ue4ss/LICENSE"
+
+# These hooks crash MW5: Clans; off here too, which is how it was tested.
+[settings."MW5Mercs/Binaries/Win64/ue4ss/UE4SS-settings.ini".Hooks]
+HookInitGameState = 0
+HookLoadMap = 0
+HookCallFunctionByNameWithArguments = 0
+HookBeginPlay = 0
+HookEndPlay = 0
+HookLocalPlayerExec = 0
+HookAActorTick = 0
+HookGameViewportClientTick = 0
+HookProcessConsoleExec = 0
+HookUStructLink = 0

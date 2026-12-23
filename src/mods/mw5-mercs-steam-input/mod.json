@@ -1,7 +1,0 @@
-{
-  "game": "MechWarrior 5: Mercenaries",
-  "steam_appid": 784080,
-  "kind": "code",
-  "builds": { "min": 27075519, "max": 27075519 },
-  "requires": "steam-input-bridge (built in)"
-}

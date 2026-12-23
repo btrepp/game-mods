@@ -1,0 +1,4 @@
+description = "Turns on the game's console mode, so gyro aim doesn't flip it to keyboard and mouse."
+game = "steam:2000890"
+tested-steam-build = 21801410
+by-hand = "it changes a file in the Proton prefix, so run its install.sh"

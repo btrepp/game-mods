@@ -90,8 +90,8 @@ fn find(lines: &[String], section: &str, key: &str) -> Found {
 fn equals(lines: &[String]) -> &'static str {
     let setting = |line: &&String| line.contains('=') && !line.trim_start().starts_with(['#', ';']);
     match lines.iter().find(setting) {
-        Some(line) if !line.contains(" =") => "=",
-        Some(_) | None => " = ",
+        Some(line) if line.contains(" =") => " = ",
+        Some(_) | None => "=", // the one every reader takes
     }
 }
 
@@ -147,7 +147,7 @@ mod tests {
             change("[A]\r\nk=1\r\n", "B", "n", "2")?,
             "[A]\r\nk=1\r\n\r\n[B]\r\nn=2\r\n"
         );
-        assert_eq!(change("", "A", "k", "1")?, "[A]\nk = 1\n");
+        assert_eq!(change("", "A", "k", "1")?, "[A]\nk=1\n");
         assert_eq!(
             change("[A]\nk = 1\n", "", "top", "1")?,
             "top = 1\n[A]\nk = 1\n"

@@ -7,7 +7,7 @@ Each game you mod has its own list, called whatever you like:
 ```toml
 # ~/.config/modset/games/stage-tour.toml
 [mods]
-"btrepp/game-mods/stage-tour-random-song" = true
+"github:btrepp/game-mods#stage-tour-random-song" = true
 ```
 
 ```
@@ -38,17 +38,37 @@ There's no central list: a package's name is where it is.
 
 | Name | Is |
 |---|---|
-| `owner/repo` | the newest GitHub release that has a `<repo>.zip` |
-| `owner/repo/package` | the newest that has a `<package>.zip`, for repos with several |
+| `github:owner/repo` | the newest release that has a `<repo>.zip` |
+| `github:owner/repo#package` | the newest that has a `<package>.zip`, for repos with several |
 | `https://…/any.zip` | that file, wherever it's hosted |
 | `file:///…/any.zip` | a file on this computer |
 
 There are no version numbers to choose. A game has one copy of each package, shared by the mods
 that require it.
 
+## Getting something from elsewhere
+
+`[patch]` swaps where something comes from, for your list and for anything the mods require:
+
+```toml
+[patch]
+# a folder with a modset.toml, for developing a mod
+"github:btrepp/game-mods#stage-tour-random-song" = "/home/me/game-mods/result"
+# a fork or mirror of a package
+"github:btrepp/game-mods#bepinex-il2cpp-linux" = "https://my.host/bepinex.zip"
+# a mirror of a download that a package points at; its checksum still has to match
+"https://builds.bepinex.dev/projects/x.zip" = "https://my.host/x.zip"
+# the game itself, when Steam's copy isn't the one you mean
+"steam:4452700" = "/home/me/Games/STAGE TOUR"
+```
+
+Folders are full paths, or start with `./` or `../` from the list's own folder. Before moving to
+another copy of the game, apply with an empty list, or the old one keeps its files.
+
 ## Settings
 
-Values to keep set in ini-style files, by file and section:
+Mods set what they need in ini-style files. Your list can change those and set others, by file
+and section:
 
 ```toml
 [settings."BepInEx/config/BepInEx.cfg".Logging]
@@ -56,7 +76,7 @@ UnityLogListening = false
 ```
 
 `plan` shows any that have drifted, and `apply` sets them again. Everything else in the file is
-left alone. Dropping one from the list leaves its value as it is.
+left alone. Dropping one leaves its value as it is.
 
 ## Launch options
 
@@ -64,22 +84,12 @@ If the mods need a Steam launch option, `apply` sets it and clears it again when
 never replaces one you set yourself: to combine them, put the result in the list.
 
 ```toml
-[game]
-launch = "mangohud ./run_bepinex.sh %command%"
+launch = "mangohud ./run_bepinex.sh %command%" # at the top, above [mods]
 ```
 
 This asks the running Steam through its debug interface, which is off until you create
 `~/.local/share/Steam/.cef-enable-remote-debugging` and restart Steam. While it's on, any program
 on the computer can control Steam. Without it, modset prints the option for you to set.
-
-## A game from another store
-
-```toml
-[game]
-path = "/home/me/Games/STAGE TOUR"
-```
-
-Before changing it, apply with an empty list, or the old folder keeps its files.
 
 ## Making a package
 
@@ -87,25 +97,31 @@ A zip with a `modset.toml`, at the top or in the zip's one folder:
 
 ```toml
 description = "One button in the song list jumps to a random song."
-game = { steam = 4452700 }
-requires = ["btrepp/game-mods/bepinex-il2cpp-linux"]
+game = "steam:4452700"
+requires = ["github:btrepp/game-mods#bepinex-il2cpp-linux"]
 
 [files] # path in the package = path in the game folder
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 ```
 
-Put it on a GitHub release and it can be installed. A mod loader for several games has no `game`.
-To package someone else's download without rehosting it, add a `[source]` with its `url` and
-`sha256`; `src/loaders/bepinex-il2cpp-linux` does that, and shows the other options.
+Put it on a GitHub release, or anywhere else, and it can be installed. The rest is optional:
 
-While developing, use a folder with a `modset.toml` instead of the download:
+| Key | Is |
+|---|---|
+| `game` | left out for a mod loader that works with several |
+| `tested-steam-build` | other builds get a warning |
+| `[source]` `url`, `sha256` | someone else's download that has the files, so you needn't rehost it |
+| `needs` | files the game must have, e.g. ones only its Linux build has |
+| `executable` | installed files to make runnable |
+| `launch` | a Steam launch option |
+| `dll-overrides` | DLLs in the game folder that Proton should use over its own |
+| `[settings]` | as in a list |
+| `by-hand` | says why modset can't install it yet |
 
-```toml
-[patch]
-"btrepp/game-mods/stage-tour-random-song" = { path = "/path/to/game-mods/result" }
-```
+`src/loaders/` and `src/mods/` have examples.
 
 ## Not there yet
 
-Settings in files that aren't ini-style, finding games from stores other than Steam, and going
-back after an update (keep a copy of the `.lock`).
+Files outside the game folder (such as in a Proton prefix), settings in files that aren't
+ini-style, finding games from stores other than Steam, and going back after an update (keep a
+copy of the `.lock`).

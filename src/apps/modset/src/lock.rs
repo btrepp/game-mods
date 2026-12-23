@@ -1,9 +1,10 @@
 //! `<name>.lock`, next to the game's list: exactly what was last picked.
 
-use crate::app_id::AppId;
 use crate::digest::Digest;
+use crate::link::Link;
 use crate::manifest::Origin;
 use crate::package_id::PackageId;
+use crate::patch::GamePlace;
 use crate::resolve::Packages;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -15,7 +16,7 @@ const HEADER: &str = "# Written by modset. Run `modset update` to pick the newes
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Lock {
     /// The game the mods were for, to find it again once none are listed.
-    pub steam: Option<AppId>,
+    pub game: Option<GamePlace>,
     #[serde(default, rename = "package")]
     pub packages: Vec<Locked>,
 }
@@ -23,9 +24,11 @@ pub struct Lock {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Locked {
     pub name: PackageId,
+    /// What it was patched with, if it came from there instead.
+    pub from: Option<PackageId>,
     /// Its GitHub release, for people to read.
     pub release: Option<String>,
-    pub url: String,
+    pub url: Link,
     pub sha256: Digest,
 }
 
@@ -42,16 +45,16 @@ pub fn save(path: &Path, lock: &Lock) -> Result<()> {
     std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 
-/// Patched packages aren't locked: they're whatever is in their folder.
-pub fn of(steam: Option<AppId>, packages: &Packages) -> Lock {
+/// Packages from folders aren't locked: they're whatever is in there.
+pub fn of(game: Option<GamePlace>, packages: &Packages) -> Lock {
     let locked = packages
         .values()
         .filter_map(|package| match &package.origin {
-            Origin::Download { locked, .. } => Some(locked.clone()),
+            Origin::Download { locked, .. } => Some((**locked).clone()),
             Origin::Local(_) => None,
         });
     Lock {
-        steam,
+        game,
         packages: locked.collect(),
     }
 }

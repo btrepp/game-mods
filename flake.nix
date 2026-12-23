@@ -9,14 +9,17 @@
       pkgs = nixpkgs.legacyPackages.${system};
       steam-input-bridge = pkgs.callPackage ./src/apps/steam-input-bridge { };
       uevr-loader = pkgs.callPackage ./src/apps/uevr-loader { };
-      mods = {
+      # Each loader is only a modset.toml that points at the official download.
+      loaders = builtins.mapAttrs
+        (name: _: pkgs.runCommand name { } "install -Dm644 ${./src/loaders/${name}/modset.toml} $out/modset.toml")
+        (builtins.readDir ./src/loaders);
+      mods = loaders // {
         mw5-clans-console-mode = pkgs.callPackage ./src/mods/mw5-clans-console-mode { };
         mw5-clans-steam-input = pkgs.callPackage ./src/mods/mw5-clans-steam-input { inherit steam-input-bridge; };
         mw5-mercs-steam-input = pkgs.callPackage ./src/mods/mw5-mercs-steam-input { inherit steam-input-bridge; };
         mw5-mercs-vr = pkgs.callPackage ./src/mods/mw5-mercs-vr { inherit uevr-loader; };
         pragmata-steam-input = pkgs.callPackage ./src/mods/pragmata-steam-input { inherit steam-input-bridge; };
         pragmata-suppress-mouse-switch = pkgs.callPackage ./src/mods/pragmata-suppress-mouse-switch { };
-        bepinex-il2cpp-linux = pkgs.callPackage ./src/loaders/bepinex-il2cpp-linux { };
         stage-tour-random-song = pkgs.callPackage ./src/mods/stage-tour-random-song { };
       };
     in {

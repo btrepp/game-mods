@@ -1,0 +1,10 @@
+description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
+game = "steam:784080"
+tested-steam-build = 27075519
+requires = ["github:btrepp/game-mods#mw5-mercs-ue4ss"]
+dll-overrides = ["xinput1_3"]
+
+[files]
+"xinput1_3.dll" = "MW5Mercs/Binaries/Win64/xinput1_3.dll"
+"controller_config" = "controller_config"
+"ue4ss/Mods/SteamInputState" = "MW5Mercs/Binaries/Win64/ue4ss/Mods/SteamInputState"

@@ -1,26 +1,29 @@
-//! Settings the player's list fixes in ini-style files.
+//! Settings that the player's list and the mods fix in ini-style files.
 
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::digest;
 use crate::ini;
 use crate::rel_path::RelPath;
-use anyhow::{Context, Result};
+use crate::resolve::Packages;
+use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// By file, then `key = value`, or `[section]` tables of them.
-pub type Settings = BTreeMap<RelPath, File>;
-pub type File = BTreeMap<String, Entry>;
+/// As written: by file, then `key = value`, or `[section]` tables of them.
+pub type Settings = BTreeMap<RelPath, BTreeMap<String, Entry>>;
 
-#[derive(Deserialize)]
+/// By file, then section (`""` for none) and key.
+pub type Fixed = BTreeMap<RelPath, BTreeMap<(String, String), Value>>;
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(untagged)]
 pub enum Entry {
     Value(Value),
     Section(BTreeMap<String, Value>),
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(untagged)]
 pub enum Value {
     Bool(bool),
@@ -41,12 +44,15 @@ impl fmt::Display for Value {
 }
 
 /// The file with its settings made, and a line about each one that changed.
-pub fn apply(file: &File, before: &[u8]) -> Result<(Vec<u8>, Vec<String>)> {
+pub fn apply(
+    file: &BTreeMap<(String, String), Value>,
+    before: &[u8],
+) -> Result<(Vec<u8>, Vec<String>)> {
     let mut text = std::str::from_utf8(before)
         .context("it isn't UTF-8 text")?
         .to_owned();
     let mut changes = Vec::new();
-    for (section, key, value) in flat(file) {
+    for ((section, key), value) in file {
         let value = value.to_string();
         let (after, old) = ini::set(&text, section, key, &value)?;
         let old = old.as_deref();
@@ -61,24 +67,49 @@ pub fn apply(file: &File, before: &[u8]) -> Result<(Vec<u8>, Vec<String>)> {
     Ok((text.into_bytes(), changes))
 }
 
-fn flat(file: &File) -> Vec<(&str, &str, &Value)> {
-    let mut all = Vec::new();
-    for (name, entry) in file {
-        match entry {
-            Entry::Value(value) => all.push(("", name.as_str(), value)),
-            Entry::Section(keys) => {
-                all.extend(
-                    keys.iter()
-                        .map(|(key, value)| (name.as_str(), key.as_str(), value)),
-                );
+/// Everything to set. The player's list wins; otherwise mods have to agree.
+pub fn merge(list: &Settings, packages: &Packages) -> Result<Fixed> {
+    let listed = flat(list);
+    let mut all = Fixed::new();
+    for (id, package) in packages {
+        for (path, file) in flat(&package.manifest.settings) {
+            for (at, value) in file {
+                let chosen = listed.get(&path).is_some_and(|file| file.contains_key(&at));
+                let before = all
+                    .entry(path.clone())
+                    .or_default()
+                    .insert(at.clone(), value.clone());
+                if !chosen && before.is_some_and(|before| before != value) {
+                    let (section, key) = at;
+                    bail!(
+                        "{id} and another mod disagree on [{section}] {key} in {path}; pick one under [settings]"
+                    );
+                }
             }
         }
     }
-    all
+    for (path, file) in listed {
+        all.entry(path).or_default().extend(file);
+    }
+    Ok(all)
+}
+
+fn flat(settings: &Settings) -> Fixed {
+    let entries = |(name, entry): (&String, &Entry)| match entry {
+        Entry::Value(value) => vec![((String::new(), name.clone()), value.clone())],
+        Entry::Section(keys) => keys
+            .iter()
+            .map(|(key, value)| ((name.clone(), key.clone()), value.clone()))
+            .collect(),
+    };
+    settings
+        .iter()
+        .map(|(path, file)| (path.clone(), file.iter().flat_map(entries).collect()))
+        .collect()
 }
 
 /// Makes the settings in the files about to be installed, adding files that no package has.
-pub fn overlay(settings: &Settings, wanted: &mut WantedFiles) -> Result<()> {
+pub fn overlay(settings: &Fixed, wanted: &mut WantedFiles) -> Result<()> {
     for (path, file) in settings {
         let entry = wanted.entry(path.clone()).or_insert_with(|| Wanted {
             kind: Kind::Default,
@@ -97,19 +128,40 @@ pub fn overlay(settings: &Settings, wanted: &mut WantedFiles) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::manifest::{Origin, Package};
 
     #[test]
     fn reads_sections_and_plain_values() -> Result<()> {
-        let file: File = toml::from_str("top = 1.0\n[Logging]\nOn = false\nLevel = \"All\"")?;
-        let (text, changes) = apply(&file, b"[Logging]\nOn = true\nLevel = All\n")?;
+        let settings = flat(&toml::from_str(
+            "['a.cfg']\ntop = 1.0\n['a.cfg'.Logging]\nOn = false\nLevel = 'All'",
+        )?);
+        let file = settings.values().next().context("no file")?;
+        let (text, changes) = apply(file, b"[Logging]\nOn = true\nLevel = All\n")?;
         assert_eq!(
             String::from_utf8(text)?,
             "top = 1.0\n[Logging]\nOn = false\nLevel = All\n"
         );
         assert_eq!(
             changes,
-            ["[Logging] On: true -> false", "[] top: not set -> 1.0"]
+            ["[] top: not set -> 1.0", "[Logging] On: true -> false"]
         );
+        Ok(())
+    }
+
+    #[test]
+    fn mods_agree_or_the_player_picks() -> Result<()> {
+        let mut packages = Packages::new();
+        for (name, value) in [("github:t/a", 1), ("github:t/b", 2)] {
+            let manifest = toml::from_str(&format!(
+                "description = ''\n[settings.'a.cfg'.S]\nk = {value}"
+            ))?;
+            let origin = Origin::Local("".into());
+            packages.insert(name.to_owned().try_into()?, Package { origin, manifest });
+        }
+        assert!(merge(&Settings::new(), &packages).is_err());
+        let picked = merge(&toml::from_str("['a.cfg'.S]\nk = 3")?, &packages)?;
+        let values: Vec<&Value> = picked.values().flat_map(BTreeMap::values).collect();
+        assert_eq!(values, [&Value::Whole(3)]);
         Ok(())
     }
 }

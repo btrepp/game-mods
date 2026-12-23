@@ -2,7 +2,7 @@
 # Install native Steam Input for PRAGMATA on Linux / SteamOS (Proton).
 #   ./install.sh             install the bridge DLL + controller_config, set the xinput1_4 override
 #   ./install.sh --uninstall remove them again
-#   ./install.sh --force     install even if the game build is outside mod.json's tested range
+#   ./install.sh --force     install even if the game build isn't the tested one
 # Run with the game closed.
 APPID=3357650
 GAMEDIR="PRAGMATA"
@@ -11,19 +11,14 @@ PROCESS='PRAGMATA[.]exe'
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Compare the installed game build with the range in mod.json. Exit 0 = tested, 2 = untested.
+# Is this the game build in modset.toml? 0 = yes, 2 = no.
 build_check() {
-    python3 - "$1" <<'PY'
-import json, re, sys
-mod = json.load(open("mod.json"))
-acf = open(f"{sys.argv[1]}/steamapps/appmanifest_{mod['steam_appid']}.acf").read()
-build = int(re.search(r'"buildid"\s*"(\d+)"', acf).group(1))
-lo, hi = mod["builds"]["min"], mod["builds"]["max"]
-if lo <= build <= hi:
-    sys.exit(0)
-print(f"{mod['game']} is build {build}; this mod was tested on {lo}-{hi}.", file=sys.stderr)
-sys.exit(2)
-PY
+    local tested build
+    tested=$(sed -n 's/^tested-steam-build = \([0-9]*\).*/\1/p' modset.toml)
+    build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
+    [[ -n $build && $build == "$tested" ]] && return 0
+    echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2
+    return 2
 }
 
 pgrep -f "$PROCESS" >/dev/null && { echo "Quit the game first." >&2; exit 1; }

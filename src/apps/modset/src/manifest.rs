@@ -2,9 +2,12 @@
 
 use crate::app_id::AppId;
 use crate::digest::Digest;
+use crate::dll_name::DllName;
+use crate::link::Link;
 use crate::lock::Locked;
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
+use crate::settings::Settings;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -16,7 +19,7 @@ pub const FILE: &str = "modset.toml";
 pub struct Manifest {
     pub description: String,
     /// The game it's for. A mod loader for many games has none.
-    pub game: Option<GameRef>,
+    pub game: Option<AppId>,
     /// Other builds only get a warning.
     pub tested_steam_build: Option<u32>,
     #[serde(default)]
@@ -28,27 +31,25 @@ pub struct Manifest {
     pub executable: Vec<RelPath>,
     /// Steam launch option.
     pub launch: Option<String>,
+    /// DLLs in the game folder that Proton should use over its own.
+    #[serde(default)]
+    pub dll_overrides: Vec<DllName>,
+    /// Why modset can't install it yet, and what to do instead.
+    pub by_hand: Option<String>,
     /// Someone else's zip that the files are in, if they're not in the package itself.
     pub source: Option<Source>,
     /// Path in the package → path in the game folder; folders bring everything in them.
     #[serde(default)]
     pub files: BTreeMap<RelPath, RelPath>,
-    /// Settings files, written only if missing.
+    /// Values the mod needs in ini-style files, unless the player's list says otherwise.
     #[serde(default)]
-    pub defaults: BTreeMap<RelPath, String>,
-}
-
-/// `{ steam = 4452700 }`. Players with it from another store give its folder themselves.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct GameRef {
-    pub steam: AppId,
+    pub settings: Settings,
 }
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Source {
-    pub url: String,
+    pub url: Link,
     pub sha256: Digest,
 }
 
@@ -56,11 +57,11 @@ pub struct Source {
 pub enum Origin {
     /// `root` is the folder in the zip that has the manifest.
     Download {
-        locked: Locked,
+        locked: Box<Locked>,
         root: RelPath,
         zip: Vec<u8>,
     },
-    /// The folder it's patched with.
+    /// A folder.
     Local(PathBuf),
 }
 

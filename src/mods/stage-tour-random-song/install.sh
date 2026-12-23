@@ -22,17 +22,12 @@ done
 [[ -n $REMOVE || -f RandomSong.dll ]] || { echo "RandomSong.dll is missing: use a release zip or nix build." >&2; exit 1; }
 
 build_check() {
-    python3 - "$1" <<'PY'
-import json, re, sys
-mod = json.load(open("mod.json"))
-acf = open(f"{sys.argv[1]}/steamapps/appmanifest_{mod['steam_appid']}.acf").read()
-build = int(re.search(r'"buildid"\s*"(\d+)"', acf).group(1))
-lo, hi = mod["builds"]["min"], mod["builds"]["max"]
-if lo <= build <= hi:
-    sys.exit(0)
-print(f"{mod['game']} is build {build}; this mod was tested on {lo}-{hi}.", file=sys.stderr)
-sys.exit(2)
-PY
+    local tested build
+    tested=$(sed -n 's/^tested-steam-build = \([0-9]*\).*/\1/p' modset.toml)
+    build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
+    [[ -n $build && $build == "$tested" ]] && return 0
+    echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2
+    return 2
 }
 
 LIB=""

@@ -3,7 +3,7 @@
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::digest;
 use crate::rel_path::RelPath;
-use crate::settings::{self, Settings};
+use crate::settings::{self, Fixed};
 use crate::state::{Owned, OwnedFiles};
 use anyhow::{Context, Result};
 
@@ -33,14 +33,14 @@ enum Verdict {
     Write,
     /// Already as wanted; still modset's if it was.
     Keep(Option<Owned>),
-    /// The player's settings file, which may need edits.
+    /// A settings file that's there, which may need edits.
     Settings,
     Blocked,
 }
 
 pub fn make(
     wanted: WantedFiles,
-    settings: &Settings,
+    settings: &Fixed,
     owned: &OwnedFiles,
     on_disk: impl Fn(&RelPath) -> Result<Option<Vec<u8>>>,
 ) -> Result<Plan> {
@@ -93,7 +93,7 @@ fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdic
     }
 }
 
-fn edit(path: &RelPath, settings: &Settings, now: &[u8]) -> Result<Option<Edit>> {
+fn edit(path: &RelPath, settings: &Fixed, now: &[u8]) -> Result<Option<Edit>> {
     let Some(file) = settings.get(path) else {
         return Ok(None);
     };
@@ -124,6 +124,7 @@ fn ownership(file: &Wanted) -> Owned {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::resolve::Packages;
 
     fn path() -> Result<RelPath> {
         RelPath::try_from("a.dll".to_owned())
@@ -153,7 +154,7 @@ mod tests {
                 },
             );
         }
-        make(wanted, &Settings::new(), &had, |_| {
+        make(wanted, &Fixed::new(), &had, |_| {
             Ok(disk.map(|text| text.as_bytes().to_vec()))
         })
     }
@@ -227,7 +228,7 @@ mod tests {
 
     #[test]
     fn edits_settings_in_place() -> Result<()> {
-        let settings: Settings = toml::from_str("['a.cfg'.S]\nk = 2")?;
+        let settings = settings::merge(&toml::from_str("['a.cfg'.S]\nk = 2")?, &Packages::new())?;
         let path = RelPath::try_from("a.cfg".to_owned())?;
         let run = |disk: Option<&str>, owned: Option<&str>| -> Result<Plan> {
             let mut wanted = WantedFiles::new();

@@ -11,11 +11,6 @@ sha256 = "0fce7375836e5383b7927807679fdbefc7bf88ed2073ef83a0f8d086cadbafed"
 [files]
 "." = "."
 
-# Written only if missing. Unity log forwarding crashes this build on Linux
-# (src/mods/stage-tour-random-song/FINDINGS.md).
-[defaults]
-"BepInEx/config/BepInEx.cfg" = """
-[Logging]
-
+# Unity log forwarding crashes STAGE TOUR's Linux build (src/mods/stage-tour-random-song/FINDINGS.md).
+[settings."BepInEx/config/BepInEx.cfg".Logging]
 UnityLogListening = false
-"""

@@ -2,6 +2,7 @@
 //! Steam, through its debug interface; without that, the player is told what to do.
 
 use crate::app_id::AppId;
+use crate::dll_name::DllName;
 use crate::game::Game;
 use crate::resolve::Packages;
 use anyhow::{Context, Result};
@@ -33,15 +34,38 @@ pub fn wanted(listed: Option<&String>, packages: &Packages) -> Wanted {
     if let Some(listed) = listed {
         return Wanted::Listed(listed.clone());
     }
-    let needed: BTreeSet<&String> = packages
+    let mut needed: BTreeSet<String> = packages
         .values()
-        .filter_map(|p| p.manifest.launch.as_ref())
+        .filter_map(|p| p.manifest.launch.clone())
         .collect();
-    match (needed.first(), needed.last()) {
-        (Some(one), Some(last)) if one == last => Wanted::Needed((*one).clone()),
-        (Some(_), Some(_)) => Wanted::Several(needed.into_iter().cloned().collect()),
-        (None, _) | (_, None) => Wanted::Nothing,
+    let env = overrides(packages);
+    if needed.is_empty() && env.is_some() {
+        needed.insert("%command%".to_owned());
     }
+    let with_env = |option: String| match &env {
+        Some(env) => format!("{env} {option}"),
+        None => option,
+    };
+    let mut needed: Vec<String> = needed.into_iter().map(with_env).collect();
+    match (needed.pop(), needed.is_empty()) {
+        (None, _) => Wanted::Nothing,
+        (Some(only), true) => Wanted::Needed(only),
+        (Some(last), false) => {
+            needed.push(last);
+            Wanted::Several(needed)
+        }
+    }
+}
+
+/// Tells Proton to use the mods' DLLs. Windows always looks in the game folder first.
+fn overrides(packages: &Packages) -> Option<String> {
+    let dlls: BTreeSet<&DllName> = packages
+        .values()
+        .flat_map(|p| &p.manifest.dll_overrides)
+        .collect();
+    let names: Vec<String> = dlls.into_iter().map(ToString::to_string).collect();
+    (!cfg!(windows) && !names.is_empty())
+        .then(|| format!("WINEDLLOVERRIDES=\"{}=n,b\"", names.join(",")))
 }
 
 /// Sees to the launch option (or only says so, with `apply` off). `ours` is what modset last
@@ -66,7 +90,7 @@ pub fn update(
         Step::Conflict(needs) => {
             say!("  your Steam launch option is in the way: {now}");
             say!("    these mods need: {needs}");
-            say!("    put one that does both in your list, as [game] launch = \"…\"");
+            say!("    put one that does both at the top of your list, as launch = '…'");
             return None;
         }
         Step::Set(_) | Step::Clear if !apply => {
@@ -177,6 +201,7 @@ fn details_js(app: AppId, done: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::manifest::{Origin, Package};
 
     #[test]
     fn never_replaces_the_players_own_option() {
@@ -213,5 +238,40 @@ mod tests {
             decide(&Wanted::Nothing, None, "mangohud %command%"),
             Step::Keep
         );
+    }
+
+    #[test]
+    fn joins_dll_overrides() -> Result<()> {
+        let wanted = |manifests: &[&str]| -> Result<Wanted> {
+            let mut packages = Packages::new();
+            for (i, text) in manifests.iter().enumerate() {
+                let manifest = toml::from_str(&format!("description = ''\n{text}"))?;
+                let origin = Origin::Local("".into());
+                packages.insert(
+                    format!("github:t/p{i}").try_into()?,
+                    Package { origin, manifest },
+                );
+            }
+            Ok(super::wanted(None, &packages))
+        };
+        let (a, b) = (
+            "dll-overrides = ['dwmapi']",
+            "dll-overrides = ['xinput1_3', 'dwmapi']",
+        );
+        let both = r#"WINEDLLOVERRIDES="dwmapi,xinput1_3=n,b""#;
+        assert_eq!(
+            wanted(&[a, b])?,
+            Wanted::Needed(format!("{both} %command%"))
+        );
+        assert_eq!(
+            wanted(&[a, b, "launch = './m %command%'"])?,
+            Wanted::Needed(format!("{both} ./m %command%"))
+        );
+        assert_eq!(
+            wanted(&["launch = 'x'", "launch = 'y'"])?,
+            Wanted::Several(vec!["x".into(), "y".into()])
+        );
+        assert_eq!(wanted(&[""])?, Wanted::Nothing);
+        Ok(())
     }
 }

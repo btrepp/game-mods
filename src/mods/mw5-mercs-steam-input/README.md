@@ -24,7 +24,7 @@ Game closed, then from a release zip (or `nix build .#mw5-mercs-steam-input`):
 ./install.sh --uninstall  # remove it all again
 ```
 
-It refuses game builds it wasn't tested on (mod.json); `--force` tries anyway.
+It refuses game builds it wasn't tested on (modset.toml); `--force` tries anyway.
 In Steam, pick the layout "MechWarrior 5: Mercenaries (game-mods)" if it isn't already.
 
 ## Default layout (Steam Controller)

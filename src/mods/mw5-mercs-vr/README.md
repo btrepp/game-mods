@@ -32,7 +32,7 @@ needs the other.
    ./install.sh --uninstall  # remove it all again
    ```
 
-   It refuses game builds it wasn't tested on (mod.json); `--force` tries anyway.
+   It refuses game builds it wasn't tested on (modset.toml); `--force` tries anyway.
 3. Set the game's Steam launch options to
 
    ```

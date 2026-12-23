@@ -1,7 +1,0 @@
-{
-  "game": "MechWarrior 5: Clans",
-  "steam_appid": 2000890,
-  "kind": "code",
-  "builds": { "min": 21801410, "max": 21801410 },
-  "requires": "steam-input-bridge (built in)"
-}

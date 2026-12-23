@@ -1,6 +1,7 @@
 //! Finds a package's newest release on GitHub.
 
 use crate::download;
+use crate::link::Link;
 use crate::package_id::Repo;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -23,19 +24,19 @@ struct Release {
 #[derive(Deserialize)]
 struct Asset {
     name: String,
-    browser_download_url: String,
+    browser_download_url: Link,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Found {
     pub release: String,
-    pub url: String,
+    pub url: Link,
 }
 
 pub fn newest(repo: &Repo) -> Result<Found> {
     let mut all: Vec<Release> = Vec::new();
     for page in 1..=MAX_PAGES {
-        let url = format!("{}?per_page={PER_PAGE}&page={page}", repo.releases_url());
+        let url = format!("{}?per_page={PER_PAGE}&page={page}", repo.releases_url()).try_into()?;
         let reply = download::get(&url, MAX_REPLY).context("asking GitHub for releases")?;
         let releases: Vec<Release> =
             serde_json::from_slice(&reply).context("GitHub's list of releases")?;

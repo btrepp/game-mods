@@ -1,7 +1,7 @@
 description = "One button in the song list jumps to a random song."
-game = { steam = 4452700 }
+game = "steam:4452700"
 tested-steam-build = 27382270
-requires = ["btrepp/game-mods/bepinex-il2cpp-linux"]
+requires = ["github:btrepp/game-mods#bepinex-il2cpp-linux"]
 
 [files]
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"

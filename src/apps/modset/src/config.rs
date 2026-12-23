@@ -1,8 +1,8 @@
 //! The player's files: `games/<name>.toml` for each game they mod.
 
-use crate::app_id::AppId;
 use crate::game_id::GameId;
 use crate::package_id::PackageId;
+use crate::patch::{self, GamePlace, Patches};
 use crate::settings::Settings;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -13,35 +13,18 @@ use std::path::{Path, PathBuf};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModList {
-    #[serde(default)]
-    pub game: GameOptions,
+    /// Which game it is, if no mod says.
+    pub game: Option<GamePlace>,
+    /// The Steam launch option, instead of what the mods ask for.
+    pub launch: Option<String>,
     #[serde(default)]
     pub mods: BTreeMap<PackageId, bool>,
-    /// Folders to use instead of downloading packages, for developing mods.
+    /// Where to get packages, downloads and the game instead.
     #[serde(default)]
-    pub patch: BTreeMap<PackageId, Folder>,
+    pub patch: Patches,
     /// Values to keep set in ini-style files.
     #[serde(default)]
     pub settings: Settings,
-}
-
-/// `[game]`, for when the usual isn't right.
-#[derive(Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct GameOptions {
-    /// Its Steam app ID, if no mod says.
-    pub steam: Option<AppId>,
-    /// Where the game is, if it's not from Steam. Like `Folder::path`.
-    pub path: Option<PathBuf>,
-    /// The Steam launch option, instead of what the mods ask for.
-    pub launch: Option<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Folder {
-    /// Relative ones are relative to the file they're in; absolute once loaded.
-    pub path: PathBuf,
 }
 
 pub fn list_file(dir: &Path, game: &GameId) -> PathBuf {
@@ -84,10 +67,7 @@ pub fn list(dir: &Path, game: &GameId) -> Result<ModList> {
     let mut list: ModList =
         toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
     let base = file.parent().unwrap_or(Path::new("/"));
-    let patches = list.patch.values_mut().map(|patch| &mut patch.path);
-    for path in patches.chain(&mut list.game.path) {
-        *path = base.join(&path);
-    }
+    patch::anchor(&mut list.patch, list.game.as_mut(), base);
     Ok(list)
 }
 
@@ -104,20 +84,21 @@ mod tests {
     fn reads_a_mod_list() -> Result<()> {
         let list: ModList = toml::from_str(
             r#"
-            [game]
-            path = "/games/st"
+            game = "steam:1"
+            launch = "mangohud %command%"
             [mods]
-            "a/on" = true
-            "a/repo/off" = false
+            "github:a/on" = true
+            "github:a/repo#off" = false
             "https://example.com/on.zip" = true
             [settings."a.cfg".Section]
             on = true
             [patch]
-            "a/on" = { path = "dev" }
+            "github:a/on" = "./dev"
+            "steam:1" = "/games/one"
             "#,
         )?;
         let on: Vec<String> = enabled(&list).map(ToString::to_string).collect();
-        assert_eq!(on, ["a/on", "https://example.com/on.zip"]);
+        assert_eq!(on, ["github:a/on", "https://example.com/on.zip"]);
         Ok(())
     }
 }

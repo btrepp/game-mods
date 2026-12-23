@@ -1,0 +1,14 @@
+description = "REFramework (nightly 01470), the script and plugin loader for RE Engine games."
+dll-overrides = ["dinput8"]
+
+[source]
+url = "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01470-dc8a6f97ff939b69c6605fb3d76cbfeb9b72d0fd/REFramework.zip"
+sha256 = "cf93daa78a48a03f2a2e88d33be1b665104983e692559b90b28dee65b31953bc"
+
+[files]
+"dinput8.dll" = "dinput8.dll"
+
+# Its menu captures the mouse (and so gyro aim) while open, so start with it closed.
+[settings."re2_fw_config.txt"]
+REFrameworkConfig_MenuOpen = false
+REFrameworkConfig_RememberMenuState = true

@@ -4,7 +4,7 @@
 #   ./install.sh             install (finds the MechWarriorVR download in ~/Downloads)
 #   ./install.sh --mwvr ZIP  use this MechWarriorVR zip instead
 #   ./install.sh --uninstall remove it all again
-#   ./install.sh --force     install even if the game build is outside mod.json's tested range
+#   ./install.sh --force     install even if the game build isn't the tested one
 # Run with the game closed. Then set the game's Steam launch options to
 #   ~/.local/share/mw5-mercs-vr/launch.sh %command% -nohmd
 APPID=784080
@@ -28,19 +28,14 @@ SHARE="${XDG_DATA_HOME:-$HOME/.local/share}"
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Compare the installed game build with the range in mod.json. Exit 0 = tested, 2 = untested.
+# Is this the game build in modset.toml? 0 = yes, 2 = no.
 build_check() {
-    python3 - "$1" <<'PY'
-import json, re, sys
-mod = json.load(open("mod.json"))
-acf = open(f"{sys.argv[1]}/steamapps/appmanifest_{mod['steam_appid']}.acf").read()
-build = int(re.search(r'"buildid"\s*"(\d+)"', acf).group(1))
-lo, hi = mod["builds"]["min"], mod["builds"]["max"]
-if lo <= build <= hi:
-    sys.exit(0)
-print(f"{mod['game']} is build {build}; this mod was tested on {lo}-{hi}.", file=sys.stderr)
-sys.exit(2)
-PY
+    local tested build
+    tested=$(sed -n 's/^tested-steam-build = \([0-9]*\).*/\1/p' modset.toml)
+    build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
+    [[ -n $build && $build == "$tested" ]] && return 0
+    echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2
+    return 2
 }
 
 # fetch FILE URL SHA: download into vendor/ unless present, then verify.

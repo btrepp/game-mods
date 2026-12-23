@@ -2,7 +2,7 @@
 # Install the PRAGMATA gamepad+gyro fix on Linux / SteamOS (Proton).
 #   ./install.sh             install REFramework + the script, set the dinput8 override
 #   ./install.sh --uninstall remove them again
-#   ./install.sh --force     install even if the game build is outside mod.json's tested range
+#   ./install.sh --force     install even if the game build isn't the tested one
 # Run with the game closed. On Windows: copy dinput8.dll and reframework/ into the
 # game folder by hand; no override is needed there.
 set -euo pipefail
@@ -13,20 +13,14 @@ REF_TAG=nightly-01470-dc8a6f97ff939b69c6605fb3d76cbfeb9b72d0fd
 REF_SHA=cf93daa78a48a03f2a2e88d33be1b665104983e692559b90b28dee65b31953bc
 REF_ZIP=vendor/REFramework-${REF_TAG:8:5}.zip
 
-# Compare the installed game build with the range in mod.json (Steam records it in the
-# app manifest). Exit 0 = tested, 2 = untested build.
+# Is this the game build in modset.toml? 0 = yes, 2 = no.
 build_check() {
-    python3 - "$1" <<'PY'
-import json, re, sys
-mod = json.load(open("mod.json"))
-acf = open(f"{sys.argv[1]}/steamapps/appmanifest_{mod['steam_appid']}.acf").read()
-build = int(re.search(r'"buildid"\s*"(\d+)"', acf).group(1))
-lo, hi = mod["builds"]["min"], mod["builds"]["max"]
-if lo <= build <= hi:
-    sys.exit(0)
-print(f"{mod['game']} is build {build}; this mod was tested on {lo}-{hi}.", file=sys.stderr)
-sys.exit(2)
-PY
+    local tested build
+    tested=$(sed -n 's/^tested-steam-build = \([0-9]*\).*/\1/p' modset.toml)
+    build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
+    [[ -n $build && $build == "$tested" ]] && return 0
+    echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2
+    return 2
 }
 
 pgrep -x PRAGMATA.exe >/dev/null && { echo "Quit PRAGMATA first." >&2; exit 1; }

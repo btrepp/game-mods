@@ -1,8 +1,11 @@
 //! A game's folder, and whether packages can go in it.
 
 use crate::app_id::AppId;
+use crate::config::ModList;
 use crate::game_id::GameId;
+use crate::lock::Lock;
 use crate::manifest::Package;
+use crate::patch::GamePlace;
 use crate::rel_path::RelPath;
 use crate::resolve::Packages;
 use anyhow::{Context, Result, bail};
@@ -23,30 +26,37 @@ pub struct InSteam {
     pub build: u32,
 }
 
-/// The folder in the player's list if it has one, else where Steam put it.
-pub fn locate(
-    id: &GameId,
-    path: Option<&Path>,
-    app: Option<AppId>,
-    steam: &BTreeMap<AppId, Game>,
-) -> Result<Game> {
-    if let Some(path) = path {
-        let dir = path
-            .canonicalize()
-            .with_context(|| path.display().to_string())?;
-        return Ok(Game {
-            name: id.to_string(),
-            dir,
-            steam: None,
-        });
+/// Which game the mods are for. An emptied list falls back on the lock.
+pub fn which(
+    mods: Option<AppId>,
+    list: &ModList,
+    lock: &Lock,
+    packages: &Packages,
+) -> Result<Option<GamePlace>> {
+    let mods = mods.map(GamePlace::Steam);
+    match (mods, &list.game) {
+        (Some(mods), Some(listed)) if mods != *listed => bail!(
+            "its mods are for {}, not {}; to use another copy of the game, patch it",
+            String::from(mods),
+            String::from(listed.clone())
+        ),
+        (Some(place), _) => Ok(Some(place)),
+        (None, Some(place)) => Ok(Some(place.clone())),
+        (None, None) if packages.is_empty() => Ok(lock.game.clone()),
+        (None, None) => Ok(None),
     }
-    let app =
-        app.context("which game is this? None of its mods say, so add [game] steam = <app ID>")?;
-    steam.get(&app).cloned().with_context(|| {
-        format!(
-            "{app} isn't installed; if the game is from elsewhere, give its folder as [game] path"
-        )
-    })
+}
+
+pub fn locate(id: &GameId, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {
+    match place {
+        GamePlace::Folder(path) => {
+            let dir = path.canonicalize().with_context(|| path.display().to_string())?;
+            Ok(Game { name: id.to_string(), dir, steam: None })
+        }
+        GamePlace::Steam(app) => steam.get(&app).cloned().with_context(|| {
+            format!("Steam doesn't have {app} installed; if it's elsewhere, add its folder under [patch]")
+        }),
+    }
 }
 
 /// Stops if a package can't work here; only warns about an untested build.
