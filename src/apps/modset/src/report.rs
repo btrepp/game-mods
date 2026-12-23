@@ -41,12 +41,6 @@ pub fn plan(plan: &Plan) {
     }
 }
 
-pub fn unused_patches(patches: &[String]) {
-    for what in patches {
-        say!("  warning: nothing here uses {what}, which you patched");
-    }
-}
-
 pub fn updated(game: &GameId, old: &Lock, new: &Lock) {
     if old == new {
         say!("{game}: up to date");

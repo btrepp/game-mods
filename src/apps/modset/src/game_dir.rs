@@ -1,4 +1,4 @@
-//! Reading and changing files in a game folder.
+//! Reading and changing files in a game folder, or another that targets can be in.
 
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};

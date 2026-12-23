@@ -1,7 +1,7 @@
 //! What modset did to a game, kept in the game folder.
 
 use crate::digest::Digest;
-use crate::rel_path::RelPath;
+use crate::target::Target;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -16,11 +16,25 @@ pub struct Owned {
     pub sha256: Digest,
 }
 
-pub type OwnedFiles = BTreeMap<RelPath, Owned>;
+pub type OwnedFiles = BTreeMap<Target, Owned>;
+
+/// A setting that modset changed, to put back once nothing asks for it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct Setting {
+    pub file: Target,
+    /// `""` for none.
+    pub section: String,
+    pub key: String,
+    pub value: String,
+    /// Its value before: `None` if it wasn't there.
+    pub was: Option<String>,
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct State {
     pub files: OwnedFiles,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub settings: Vec<Setting>,
     /// The Steam launch option modset set.
     pub launch: Option<String>,
 }

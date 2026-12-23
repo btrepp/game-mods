@@ -2,31 +2,33 @@
 
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::digest;
-use crate::rel_path::RelPath;
-use crate::settings::{self, Fixed};
-use crate::state::{Owned, OwnedFiles};
+use crate::settings::{self, Change, Fixed, Value};
+use crate::state::{Owned, OwnedFiles, Setting, State};
+use crate::target::Target;
 use anyhow::{Context, Result};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Default)]
 pub struct Plan {
-    pub write: Vec<(RelPath, Wanted)>,
+    pub write: Vec<(Target, Wanted)>,
     pub edit: Vec<Edit>,
-    pub remove: Vec<RelPath>,
+    pub remove: Vec<Target>,
     /// No longer wanted, but changed since modset wrote them.
-    pub left_behind: Vec<RelPath>,
+    pub left_behind: Vec<Target>,
     /// In the way: not modset's, or changed since.
-    pub blocked: Vec<RelPath>,
+    pub blocked: Vec<Target>,
     /// What modset owns afterwards.
     pub owned: OwnedFiles,
+    /// The settings to put back later.
+    pub settings: Vec<Setting>,
 }
 
 /// Settings to change in a file that's there.
 #[derive(Debug)]
 pub struct Edit {
-    pub path: RelPath,
+    pub path: Target,
     pub bytes: Vec<u8>,
-    /// A line about each setting.
-    pub changes: Vec<String>,
+    pub changes: Vec<Change>,
 }
 
 enum Verdict {
@@ -41,32 +43,47 @@ enum Verdict {
 pub fn make(
     wanted: WantedFiles,
     settings: &Fixed,
-    owned: &OwnedFiles,
-    on_disk: impl Fn(&RelPath) -> Result<Option<Vec<u8>>>,
+    state: &State,
+    on_disk: impl Fn(&Target) -> Result<Option<Vec<u8>>>,
 ) -> Result<Plan> {
     let mut plan = Plan::default();
-    for (path, was) in owned.iter().filter(|(path, _)| !wanted.contains_key(path)) {
+    let mut dropped = dropped(&state.settings, settings);
+    for (path, was) in state
+        .files
+        .iter()
+        .filter(|(path, _)| !wanted.contains_key(path))
+    {
         match on_disk(path)? {
-            Some(now) if digest::of(&now) == was.sha256 => plan.remove.push(path.clone()),
+            Some(now) if digest::of(&now) == was.sha256 => {
+                dropped.remove(path);
+                plan.remove.push(path.clone());
+            }
             Some(_) => plan.left_behind.push(path.clone()),
             None => {}
         }
     }
     for (path, file) in wanted {
-        let (was, now) = (owned.get(&path), on_disk(&path)?);
+        let (was, now) = (state.files.get(&path), on_disk(&path)?);
+        let undo = dropped.remove(&path).unwrap_or_default();
         let still_owned = match judge(&file, was, now.as_deref()) {
             Verdict::Write => {
                 let entry = ownership(&file);
+                if file.kind == Kind::Default {
+                    plan.settings
+                        .extend(remember(&path, settings, None, &state.settings));
+                }
                 plan.write.push((path.clone(), file));
                 Some(entry)
             }
             Verdict::Keep(entry) => entry,
             Verdict::Settings => {
                 let now = now.unwrap_or_default();
-                let edit =
-                    edit(&path, settings, &now).with_context(|| format!("settings for {path}"))?;
-                let entry = after_edit(was, &now, edit.as_ref());
-                plan.edit.extend(edit);
+                let edit = edit(&path, &undo, settings.get(&path), &now)?;
+                plan.settings
+                    .extend(remember(&path, settings, Some(&edit), &state.settings));
+                let entry = after_edit(was, &now, &edit);
+                plan.edit
+                    .extend(Some(edit).filter(|edit| !edit.changes.is_empty()));
                 entry
             }
             Verdict::Blocked => {
@@ -78,7 +95,73 @@ pub fn make(
             plan.owned.insert(path, entry);
         }
     }
+    for (path, undo) in dropped {
+        if let Some(now) = on_disk(&path)? {
+            let edit = edit(&path, &undo, None, &now)?;
+            plan.edit
+                .extend(Some(edit).filter(|edit| !edit.changes.is_empty()));
+        }
+    }
     Ok(plan)
+}
+
+/// Settings modset made that nothing asks for now.
+fn dropped<'a>(made: &'a [Setting], settings: &Fixed) -> BTreeMap<Target, Vec<&'a Setting>> {
+    let mut all: BTreeMap<Target, Vec<&Setting>> = BTreeMap::new();
+    for setting in made {
+        let at = (setting.section.clone(), setting.key.clone());
+        if !settings
+            .get(&setting.file)
+            .is_some_and(|file| file.contains_key(&at))
+        {
+            all.entry(setting.file.clone()).or_default().push(setting);
+        }
+    }
+    all
+}
+
+/// What to put back later in a file that's being edited, or is new (`edit` is `None`).
+fn remember(
+    path: &Target,
+    settings: &Fixed,
+    edit: Option<&Edit>,
+    made: &[Setting],
+) -> Vec<Setting> {
+    let one = |((section, key), value): (&(String, String), &Value)| {
+        let value = value.to_string();
+        let before = made
+            .iter()
+            .find(|s| s.file == *path && s.section == *section && s.key == *key);
+        let change = |edit: &Edit| {
+            let found = edit
+                .changes
+                .iter()
+                .find(|c| c.section == *section && c.key == *key);
+            found.map(|change| change.from.clone())
+        };
+        let was = match edit.map(change) {
+            None => None,
+            // Modset's own older value: what was there before that still counts.
+            Some(Some(from)) => match before {
+                Some(before) if from.as_ref() == Some(&before.value) => before.was.clone(),
+                Some(_) | None => from,
+            },
+            Some(None) => return before.filter(|before| before.value == value).cloned(),
+        };
+        Some(Setting {
+            file: path.clone(),
+            section: section.clone(),
+            key: key.clone(),
+            value,
+            was,
+        })
+    };
+    settings
+        .get(path)
+        .into_iter()
+        .flatten()
+        .filter_map(one)
+        .collect()
 }
 
 fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdict {
@@ -93,26 +176,36 @@ fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdic
     }
 }
 
-fn edit(path: &RelPath, settings: &Fixed, now: &[u8]) -> Result<Option<Edit>> {
-    let Some(file) = settings.get(path) else {
-        return Ok(None);
-    };
-    let (bytes, changes) = settings::apply(file, now)?;
-    Ok((!changes.is_empty()).then(|| Edit {
+/// Puts back `undo`, then makes the settings there are now.
+fn edit(
+    path: &Target,
+    undo: &[&Setting],
+    file: Option<&BTreeMap<(String, String), Value>>,
+    now: &[u8],
+) -> Result<Edit> {
+    let context = || format!("settings for {path}");
+    let (mut bytes, mut changes) = settings::restore(undo, now).with_context(context)?;
+    if let Some(file) = file {
+        let (after, more) = settings::apply(file, &bytes).with_context(context)?;
+        bytes = after;
+        changes.extend(more);
+    }
+    Ok(Edit {
         path: path.clone(),
         bytes,
         changes,
-    }))
+    })
 }
 
 /// An untouched file stays untouched if only modset edits it, so it can still be removed.
-fn after_edit(was: Option<&Owned>, now: &[u8], edit: Option<&Edit>) -> Option<Owned> {
-    match (was, edit) {
-        (Some(was), Some(edit)) if was.sha256 == digest::of(now) => Some(Owned {
+fn after_edit(was: Option<&Owned>, now: &[u8], edit: &Edit) -> Option<Owned> {
+    let was = was?;
+    if was.sha256 == digest::of(now) {
+        return Some(Owned {
             sha256: digest::of(&edit.bytes),
-        }),
-        (was, _) => was.cloned(),
+        });
     }
+    Some(was.clone())
 }
 
 fn ownership(file: &Wanted) -> Owned {
@@ -126,8 +219,8 @@ mod tests {
     use super::*;
     use crate::resolve::Packages;
 
-    fn path() -> Result<RelPath> {
-        RelPath::try_from("a.dll".to_owned())
+    fn path() -> Result<Target> {
+        Target::try_from("a.dll".to_owned())
     }
 
     fn plan(want: Option<(&str, Kind)>, owned: Option<&str>, disk: Option<&str>) -> Result<Plan> {
@@ -154,7 +247,11 @@ mod tests {
                 },
             );
         }
-        make(wanted, &Fixed::new(), &had, |_| {
+        let state = State {
+            files: had,
+            ..State::default()
+        };
+        make(wanted, &Fixed::new(), &state, |_| {
             Ok(disk.map(|text| text.as_bytes().to_vec()))
         })
     }
@@ -229,7 +326,7 @@ mod tests {
     #[test]
     fn edits_settings_in_place() -> Result<()> {
         let settings = settings::merge(&toml::from_str("['a.cfg'.S]\nk = 2")?, &Packages::new())?;
-        let path = RelPath::try_from("a.cfg".to_owned())?;
+        let path = Target::try_from("a.cfg".to_owned())?;
         let run = |disk: Option<&str>, owned: Option<&str>| -> Result<Plan> {
             let mut wanted = WantedFiles::new();
             settings::overlay(&settings, &mut wanted)?;
@@ -241,7 +338,11 @@ mod tests {
                     },
                 )
             });
-            make(wanted, &settings, &had.into_iter().collect(), |_| {
+            let state = State {
+                files: had.into_iter().collect(),
+                ..State::default()
+            };
+            make(wanted, &settings, &state, |_| {
                 Ok(disk.map(|t| t.as_bytes().to_vec()))
             })
         };
@@ -261,6 +362,56 @@ mod tests {
         let ours = run(Some("[S]\nk = 1\n"), Some("[S]\nk = 1\n"))?;
         let entry = ours.owned.get(&path).map(|o| o.sha256.clone());
         assert_eq!(entry, Some(digest::of(b"[S]\nk = 2\n")), "still removable");
+        Ok(())
+    }
+
+    #[test]
+    fn puts_settings_back() -> Result<()> {
+        let path = Target::try_from("%LOCALAPPDATA%/a.ini".to_owned())?;
+        let fixed = |text: &str| settings::merge(&toml::from_str(text)?, &Packages::new());
+        // Runs once over `disk`, and gives the file and the state afterwards.
+        let run = |list: &str, disk: &str, state: &State| -> Result<(String, State)> {
+            let (settings, mut wanted) = (fixed(list)?, WantedFiles::new());
+            settings::overlay(&settings, &mut wanted)?;
+            let plan = make(wanted, &settings, state, |_| {
+                Ok(Some(disk.as_bytes().to_vec()))
+            })?;
+            let text = plan
+                .edit
+                .first()
+                .map(|e| String::from_utf8_lossy(&e.bytes).into_owned());
+            let files = plan.owned;
+            let after = State {
+                files,
+                settings: plan.settings,
+                launch: None,
+            };
+            Ok((text.unwrap_or_else(|| disk.to_owned()), after))
+        };
+        let original = "[S]\r\nk=1\r\nmine=1\r\n";
+        let two = "['%LOCALAPPDATA%/a.ini'.S]\nk = 2\nnew = 5";
+        let (text, state) = run(two, original, &State::default())?;
+        assert_eq!(text, "[S]\r\nk=2\r\nmine=1\r\nnew=5\r\n");
+        assert!(state.settings.iter().all(|s| s.file == path));
+        assert_eq!(
+            run("", &text, &state)?,
+            (original.to_owned(), State::default())
+        );
+        let (again, same) = run(two, &text, &state)?;
+        assert_eq!((again, &same), (text.clone(), &state), "nothing to do");
+        let (text, state) = run("['%LOCALAPPDATA%/a.ini'.S]\nk = 3", &text, &state)?;
+        assert_eq!(text, "[S]\r\nk=3\r\nmine=1\r\n", "one changed, one dropped");
+        assert_eq!(
+            run("", &text, &state)?.0,
+            original,
+            "the first value, not modset's 2"
+        );
+        let theirs = text.replace("k=3", "k=9");
+        assert_eq!(
+            run("", &theirs, &state)?.0,
+            theirs,
+            "the player changed it since"
+        );
         Ok(())
     }
 }

@@ -48,22 +48,29 @@ that require it.
 
 ## Getting something from elsewhere
 
-`[patch]` swaps where something comes from, for your list and for anything the mods require:
+Instead of `true`, say where to get it:
 
 ```toml
-[patch]
+[mods]
 # a folder with a modset.toml, for developing a mod
-"github:btrepp/game-mods#stage-tour-random-song" = "/home/me/game-mods/result"
-# a fork or mirror of a package
-"github:btrepp/game-mods#bepinex-il2cpp-linux" = "https://my.host/bepinex.zip"
-# a mirror of a download that a package points at; its checksum still has to match
-"https://builds.bepinex.dev/projects/x.zip" = "https://my.host/x.zip"
-# the game itself, when Steam's copy isn't the one you mean
-"steam:4452700" = "/home/me/Games/STAGE TOUR"
+"github:btrepp/game-mods#stage-tour-random-song" = { path = "/home/me/game-mods/result" }
+# a fork or mirror
+"github:someone/their-mod" = { from = "https://my.host/their-mod.zip" }
+# a mirror of the download a package points at; its checksum still has to match
+"github:btrepp/game-mods#bepinex-il2cpp-linux" = { source = "https://my.host/bepinex.zip" }
 ```
 
-Folders are full paths, or start with `./` or `../` from the list's own folder. Before moving to
-another copy of the game, apply with an empty list, or the old one keeps its files.
+This also goes for a package that only other mods require, like the last one. Add
+`enabled = false` to install it only while one does.
+
+If Steam's copy of the game isn't the one you mean, say so at the top, above `[mods]`:
+
+```toml
+game = { path = "/home/me/Games/STAGE TOUR" }
+```
+
+Before moving to another copy, apply with an empty list, or the old one keeps its files. Paths
+can be relative to the list's folder.
 
 ## Settings
 
@@ -76,7 +83,11 @@ UnityLogListening = false
 ```
 
 `plan` shows any that have drifted, and `apply` sets them again. Everything else in the file is
-left alone. Dropping one leaves its value as it is.
+left alone. When nothing asks for a setting any more, its old value comes back, unless it was
+changed since.
+
+A path that starts with `%LOCALAPPDATA%/` is in the player's local app data instead of the game
+folder. For a Windows game on Linux, that's in its Proton prefix.
 
 ## Launch options
 
@@ -122,6 +133,6 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 
 ## Not there yet
 
-Files outside the game folder (such as in a Proton prefix), settings in files that aren't
+Files anywhere else, settings in files that aren't
 ini-style, finding games from stores other than Steam, and going back after an update (keep a
 copy of the `.lock`).

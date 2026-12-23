@@ -3,18 +3,19 @@
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::digest;
 use crate::ini;
-use crate::rel_path::RelPath;
 use crate::resolve::Packages;
+use crate::state::Setting;
+use crate::target::Target;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::fmt;
 
 /// As written: by file, then `key = value`, or `[section]` tables of them.
-pub type Settings = BTreeMap<RelPath, BTreeMap<String, Entry>>;
+pub type Settings = BTreeMap<Target, BTreeMap<String, Entry>>;
 
 /// By file, then section (`""` for none) and key.
-pub type Fixed = BTreeMap<RelPath, BTreeMap<(String, String), Value>>;
+pub type Fixed = BTreeMap<Target, BTreeMap<(String, String), Value>>;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(untagged)]
@@ -43,28 +44,82 @@ impl fmt::Display for Value {
     }
 }
 
-/// The file with its settings made, and a line about each one that changed.
+/// One setting's old and new value: `None` if it isn't there.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Change {
+    pub section: String,
+    pub key: String,
+    pub from: Option<String>,
+    pub to: Option<String>,
+}
+
+impl fmt::Display for Change {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let shown = |value: &Option<String>| value.clone().unwrap_or_else(|| "not set".to_owned());
+        write!(
+            f,
+            "[{}] {}: {} -> {}",
+            self.section,
+            self.key,
+            shown(&self.from),
+            shown(&self.to)
+        )
+    }
+}
+
+/// The file with its settings made, and what changed.
 pub fn apply(
     file: &BTreeMap<(String, String), Value>,
     before: &[u8],
-) -> Result<(Vec<u8>, Vec<String>)> {
-    let mut text = std::str::from_utf8(before)
-        .context("it isn't UTF-8 text")?
-        .to_owned();
+) -> Result<(Vec<u8>, Vec<Change>)> {
+    let mut text = text(before)?;
     let mut changes = Vec::new();
     for ((section, key), value) in file {
         let value = value.to_string();
-        let (after, old) = ini::set(&text, section, key, &value)?;
-        let old = old.as_deref();
-        if old != Some(value.as_str()) {
+        let (after, from) = ini::set(&text, section, key, &value)?;
+        if from.as_ref() != Some(&value) {
             text = after;
-            changes.push(format!(
-                "[{section}] {key}: {} -> {value}",
-                old.unwrap_or("not set")
-            ));
+            changes.push(Change {
+                section: section.clone(),
+                key: key.clone(),
+                from,
+                to: Some(value),
+            });
         }
     }
     Ok((text.into_bytes(), changes))
+}
+
+/// The file with settings back as they were, except ones that were changed since.
+pub fn restore(settings: &[&Setting], before: &[u8]) -> Result<(Vec<u8>, Vec<Change>)> {
+    let mut text = text(before)?;
+    let mut changes = Vec::new();
+    for Setting {
+        section,
+        key,
+        value,
+        was,
+        ..
+    } in settings
+    {
+        if let Some(after) = ini::restore(&text, section, key, value, was.as_deref())? {
+            text = after;
+            let (from, to) = (Some(value.clone()), was.clone());
+            changes.push(Change {
+                section: section.clone(),
+                key: key.clone(),
+                from,
+                to,
+            });
+        }
+    }
+    Ok((text.into_bytes(), changes))
+}
+
+fn text(bytes: &[u8]) -> Result<String> {
+    Ok(std::str::from_utf8(bytes)
+        .context("it isn't UTF-8 text")?
+        .to_owned())
 }
 
 /// Everything to set. The player's list wins; otherwise mods have to agree.
@@ -141,6 +196,7 @@ mod tests {
             String::from_utf8(text)?,
             "top = 1.0\n[Logging]\nOn = false\nLevel = All\n"
         );
+        let changes: Vec<String> = changes.iter().map(ToString::to_string).collect();
         assert_eq!(
             changes,
             ["[] top: not set -> 1.0", "[Logging] On: true -> false"]

@@ -43,6 +43,27 @@ pub fn set(text: &str, section: &str, key: &str, value: &str) -> Result<(String,
     Ok((lines.concat(), old))
 }
 
+/// The text without `key`, if it's set to `value`; or with its value from before.
+pub fn restore(
+    text: &str,
+    section: &str,
+    key: &str,
+    value: &str,
+    was: Option<&str>,
+) -> Result<Option<String>> {
+    let mut lines: Vec<String> = text.split_inclusive('\n').map(str::to_owned).collect();
+    match (find(&lines, section, key), was) {
+        (Found::Key { value: now, .. }, Some(was)) if now == value => {
+            Ok(Some(set(text, section, key, was)?.0))
+        }
+        (Found::Key { at, value: now, .. }, None) if now == value => {
+            lines.remove(at);
+            Ok(Some(lines.concat()))
+        }
+        (Found::Key { .. } | Found::Section { .. } | Found::Nothing, _) => Ok(None),
+    }
+}
+
 enum Found {
     /// `prefix` is the line up to its value.
     Key {
@@ -179,5 +200,25 @@ mod tests {
         ] {
             assert!(set("", section, key, value).is_err());
         }
+    }
+
+    #[test]
+    fn restores_only_its_own_value() -> Result<()> {
+        let set = change(FILE, "Logging", "LogIt", "false")?;
+        assert_eq!(
+            restore(&set, "Logging", "LogIt", "false", Some("true"))?.as_deref(),
+            Some(FILE)
+        );
+        assert_eq!(
+            restore(&set, "Logging", "LogIt", "maybe", Some("true"))?,
+            None
+        );
+        let added = change(FILE, "Logging", "New", "x")?;
+        assert_eq!(
+            restore(&added, "Logging", "New", "x", None)?.as_deref(),
+            Some(FILE)
+        );
+        assert_eq!(restore(FILE, "Logging", "New", "x", None)?, None);
+        Ok(())
     }
 }

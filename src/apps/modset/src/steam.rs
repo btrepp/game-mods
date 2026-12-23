@@ -52,9 +52,22 @@ fn game(steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
         Game {
             name,
             dir,
+            local_app_data: local_app_data(steamapps, app),
             steam: Some(InSteam { app, build }),
         },
     ))
+}
+
+/// Windows' own, or the one in the game's Proton prefix, which is in the game's library.
+fn local_app_data(steamapps: &Path, app: AppId) -> Option<PathBuf> {
+    if cfg!(windows) {
+        return std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    }
+    let prefix = steamapps
+        .join("compatdata")
+        .join(app.0.to_string())
+        .join("pfx");
+    Some(prefix.join("drive_c/users/steamuser/AppData/Local"))
 }
 
 fn usual_places() -> Result<Vec<PathBuf>> {

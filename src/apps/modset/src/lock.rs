@@ -1,10 +1,10 @@
 //! `<name>.lock`, next to the game's list: exactly what was last picked.
 
+use crate::choice::GamePlace;
 use crate::digest::Digest;
 use crate::link::Link;
 use crate::manifest::Origin;
 use crate::package_id::PackageId;
-use crate::patch::GamePlace;
 use crate::resolve::Packages;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ pub struct Lock {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Locked {
     pub name: PackageId,
-    /// What it was patched with, if it came from there instead.
+    /// Where the list says to get it instead.
     pub from: Option<PackageId>,
     /// Its GitHub release, for people to read.
     pub release: Option<String>,

@@ -1,7 +1,8 @@
-//! Gets a package: the locked download if there is one, else the newest; or what it's
-//! patched with.
+//! Gets a package: the locked download if there is one, else the newest; or what the
+//! list says to use instead.
 
 use crate::archive;
+use crate::choice::PackagePlace;
 use crate::digest;
 use crate::download;
 use crate::folder;
@@ -9,7 +10,6 @@ use crate::github::{self, Found};
 use crate::lock::{self, Lock, Locked};
 use crate::manifest::{Origin, Package};
 use crate::package_id::PackageId;
-use crate::patch::PackagePlace;
 use anyhow::{Context, Result};
 
 pub fn package(id: &PackageId, place: Option<&PackagePlace>, lock: &Lock) -> Result<Package> {
@@ -20,7 +20,7 @@ pub fn package(id: &PackageId, place: Option<&PackagePlace>, lock: &Lock) -> Res
     }
 }
 
-/// `from` is what it's patched with.
+/// `from` is what the list says to use instead.
 fn download(id: &PackageId, from: Option<&PackageId>, lock: &Lock) -> Result<Package> {
     let (locked, zip) = match lock::get(lock, id).filter(|l| l.from.as_ref() == from) {
         Some(locked) => (

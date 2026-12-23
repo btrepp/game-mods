@@ -1,27 +1,23 @@
 //! The player's files: `games/<name>.toml` for each game they mod.
 
+use crate::choice::{self, Choices, GamePlace};
 use crate::game_id::GameId;
 use crate::package_id::PackageId;
-use crate::patch::{self, GamePlace, Patches};
 use crate::settings::Settings;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// One game's list of mods: the desired state of its folder.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModList {
-    /// Which game it is, if no mod says.
+    /// Which game it is, if no mod says, or where, if it's not Steam's.
     pub game: Option<GamePlace>,
     /// The Steam launch option, instead of what the mods ask for.
     pub launch: Option<String>,
     #[serde(default)]
-    pub mods: BTreeMap<PackageId, bool>,
-    /// Where to get packages, downloads and the game instead.
-    #[serde(default)]
-    pub patch: Patches,
+    pub mods: Choices,
     /// Values to keep set in ini-style files.
     #[serde(default)]
     pub settings: Settings,
@@ -67,13 +63,16 @@ pub fn list(dir: &Path, game: &GameId) -> Result<ModList> {
     let mut list: ModList =
         toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
     let base = file.parent().unwrap_or(Path::new("/"));
-    patch::anchor(&mut list.patch, list.game.as_mut(), base);
+    choice::anchor(&mut list.mods, list.game.as_mut(), base);
     Ok(list)
 }
 
 /// The mods that are on.
 pub fn enabled(list: &ModList) -> impl Iterator<Item = &PackageId> {
-    list.mods.iter().filter(|(_, on)| **on).map(|(id, _)| id)
+    list.mods
+        .iter()
+        .filter(|(_, choice)| choice.enabled)
+        .map(|(id, _)| id)
 }
 
 #[cfg(test)]
@@ -84,17 +83,14 @@ mod tests {
     fn reads_a_mod_list() -> Result<()> {
         let list: ModList = toml::from_str(
             r#"
-            game = "steam:1"
+            game = { path = "/games/one" }
             launch = "mangohud %command%"
             [mods]
-            "github:a/on" = true
+            "github:a/on" = { path = "dev" }
             "github:a/repo#off" = false
             "https://example.com/on.zip" = true
             [settings."a.cfg".Section]
             on = true
-            [patch]
-            "github:a/on" = "./dev"
-            "steam:1" = "/games/one"
             "#,
         )?;
         let on: Vec<String> = enabled(&list).map(ToString::to_string).collect();
