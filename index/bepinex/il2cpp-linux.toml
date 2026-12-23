@@ -1,0 +1,21 @@
+version = "6.0.0-be.793"
+description = "BepInEx 6 mod loader, for Unity IL2CPP games with a native Linux build."
+needs = ["GameAssembly.so"] # only in the native Linux build
+executable = ["run_bepinex.sh"]
+launch = "./run_bepinex.sh %command%"
+
+[archive]
+url = "https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-linux-x64-6.0.0-be.793%2Bdbc82f0.zip"
+sha256 = "0fce7375836e5383b7927807679fdbefc7bf88ed2073ef83a0f8d086cadbafed"
+
+[files]
+"." = "."
+
+# Written only if missing. Unity log forwarding crashes this build on Linux
+# (src/mods/stage-tour-random-song/FINDINGS.md).
+[defaults]
+"BepInEx/config/BepInEx.cfg" = """
+[Logging]
+
+UnityLogListening = false
+"""

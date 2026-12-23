@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["src/apps/steam-input"]
+members = ["src/apps/modset", "src/apps/steam-input"]
 
 [workspace.package]
 version = "0.1.0"

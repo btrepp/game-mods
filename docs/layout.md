@@ -14,6 +14,8 @@ flat inside each folder (no grouping by engine or platform):
 - `src/apps/*`: things you build or run to *make* a mod (type-dump plugin, disassembler,
   mod-loader probe). As in world, an app produces something runnable. Apps are shared
   across mods, so they never name a game.
+- `index/<owner>/<name>.toml`: modset packages (`src/apps/modset`): where each mod or
+  framework is downloaded from, its checksum, what it requires and where its files go.
 - `dist/`: how mods are distributed. It builds the release zips from the mod packages,
   leaving out `vendor/`, because install.sh downloads its pinned dependencies itself and
   the zips should only redistribute our own files.

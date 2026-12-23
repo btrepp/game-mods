@@ -1,0 +1,93 @@
+//! A path inside a game folder or archive.
+
+use anyhow::{Result, bail};
+use serde::{Deserialize, Serialize};
+use std::fmt;
+
+/// Invariant: `/`-separated plain names (no `..`, absolute paths, drives or backslashes), so
+/// joining it to a folder stays in that folder. Empty is the folder itself, written `.`.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct RelPath(String);
+
+impl RelPath {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for RelPath {
+    type Error = anyhow::Error;
+    fn try_from(text: String) -> Result<Self> {
+        if text == "." {
+            return Ok(Self(String::new()));
+        }
+        let plain =
+            |part: &str| !matches!(part, "" | "." | "..") && !part.contains(['\\', ':', '\0']);
+        if text.split('/').all(plain) {
+            Ok(Self(text))
+        } else {
+            bail!("unsafe path {text:?}")
+        }
+    }
+}
+
+impl From<RelPath> for String {
+    fn from(path: RelPath) -> Self {
+        if path.0.is_empty() {
+            ".".to_owned()
+        } else {
+            path.0
+        }
+    }
+}
+
+impl fmt::Display for RelPath {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(if self.0.is_empty() { "." } else { &self.0 })
+    }
+}
+
+/// Where `path` lands when `from` is copied to `to`, or `None` if it isn't under `from`.
+pub fn relocate(path: &RelPath, from: &RelPath, to: &RelPath) -> Option<RelPath> {
+    let rest = if from.0.is_empty() {
+        path.as_str()
+    } else {
+        let rest = path.0.strip_prefix(&from.0)?;
+        if rest.is_empty() {
+            ""
+        } else {
+            rest.strip_prefix('/')?
+        }
+    };
+    Some(RelPath(match (to.as_str(), rest) {
+        (to, "") => to.to_owned(),
+        ("", rest) => rest.to_owned(),
+        (to, rest) => format!("{to}/{rest}"),
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn p(s: &str) -> Result<RelPath> {
+        RelPath::try_from(s.to_owned())
+    }
+
+    #[test]
+    fn refuses_paths_that_leave_the_folder() {
+        for bad in ["", "/etc", "../x", "a/../b", "a//b", "a/", "C:/x", "a\\b"] {
+            assert!(p(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn relocates_files_and_folders() -> Result<()> {
+        assert_eq!(relocate(&p("a/b")?, &p(".")?, &p(".")?), Some(p("a/b")?));
+        assert_eq!(relocate(&p("a/b")?, &p("a")?, &p("c")?), Some(p("c/b")?));
+        assert_eq!(relocate(&p("a/b")?, &p("a/b")?, &p("c")?), Some(p("c")?));
+        assert_eq!(relocate(&p("ab/c")?, &p("a")?, &p("c")?), None);
+        Ok(())
+    }
+}

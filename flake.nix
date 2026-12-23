@@ -22,6 +22,7 @@
       # nix build .#pragmata-suppress-mouse-switch && ./result/install.sh
       packages.${system} = mods // {
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
+        modset = pkgs.callPackage ./src/apps/modset { };
         inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         inherit uevr-loader;

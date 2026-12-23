@@ -5,7 +5,7 @@ rustPlatform.buildRustPackage {
   version = "0.1.0";
   src = lib.fileset.toSource {
     root = ../../..;
-    fileset = lib.fileset.unions [ ../../../Cargo.toml ../../../Cargo.lock ./. ];
+    fileset = lib.fileset.unions [ ../../../Cargo.toml ../../../Cargo.lock ../modset ../steam-input ];
   };
   cargoLock.lockFile = ../../../Cargo.lock;
   cargoBuildFlags = [ "-p" "steam-input" ];
