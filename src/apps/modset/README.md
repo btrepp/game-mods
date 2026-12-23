@@ -3,6 +3,9 @@
 Makes a game's folder match a list of mods, with files that work like Cargo's. Working name,
 first version, tested only on Linux.
 
+For a computer without nix, `nix build .#modset-static` makes one file that runs on any x86-64
+Linux, SteamOS included. `.#modset-windows` makes a `modset.exe`, which hasn't been run yet.
+
 Each game you mod has its own list, named after the game:
 
 ```toml

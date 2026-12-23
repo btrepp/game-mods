@@ -23,6 +23,9 @@
       packages.${system} = mods // {
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
         modset = pkgs.callPackage ./src/apps/modset { };
+        # One file each, for computers without nix.
+        modset-static = pkgs.pkgsStatic.callPackage ./src/apps/modset { };
+        modset-windows = pkgs.pkgsCross.mingwW64.callPackage ./src/apps/modset { };
         inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         inherit uevr-loader;
