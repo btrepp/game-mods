@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 #[serde(deny_unknown_fields)]
 pub struct ModList {
     /// Which game it is, if no mod says, or where, if it's not Steam's.
-    pub game: Option<GamePlace>,
+    pub target: Option<GamePlace>,
     /// The Steam launch option, instead of what the mods ask for.
     pub launch: Option<String>,
     #[serde(default)]
@@ -63,7 +63,7 @@ pub fn list(dir: &Path, game: &GameId) -> Result<ModList> {
     let mut list: ModList =
         toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
     let base = file.parent().unwrap_or(Path::new("/"));
-    choice::anchor(&mut list.mods, list.game.as_mut(), base);
+    choice::anchor(&mut list.mods, list.target.as_mut(), base);
     Ok(list)
 }
 
@@ -83,7 +83,7 @@ mod tests {
     fn reads_a_mod_list() -> Result<()> {
         let list: ModList = toml::from_str(
             r#"
-            game = { path = "/games/one" }
+            target = { path = "/games/one" }
             launch = "mangohud %command%"
             [mods]
             "github:a/on" = { path = "dev" }

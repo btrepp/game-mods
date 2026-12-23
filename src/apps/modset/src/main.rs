@@ -23,6 +23,7 @@ mod args;
 mod choice;
 mod collect;
 mod config;
+mod dest;
 mod digest;
 mod dirs;
 mod dll_name;
@@ -46,7 +47,6 @@ mod resolve;
 mod settings;
 mod state;
 mod steam;
-mod target;
 mod write;
 
 use anyhow::{Context, Result};
@@ -111,7 +111,7 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         return Ok(None);
     }
     let place = place.context(
-        "which game is this? None of its mods say, so put game = \"steam:<app ID>\" at the top",
+        "which game is this? None of its mods say, so put target = \"steam:<app ID>\" at the top",
     )?;
     let game = game::locate(id, place, steam)?;
     update(&setup.args, &game, &list, &packages)?;
@@ -140,8 +140,8 @@ fn update(
     let mut wanted = collect::files(packages, &list.mods)?;
     settings::overlay(&settings, &mut wanted)?;
     game::check_roots(game, wanted.keys())?;
-    let plan = plan::make(wanted, &settings, &state, |target| {
-        game_dir::read(game::root(game, target.root)?, &target.path)
+    let plan = plan::make(wanted, &settings, &state, |dest| {
+        game_dir::read(game::root(game, dest.root)?, &dest.path)
     })?;
     report::plan(&plan);
     let launch = launch::wanted(launch, packages);

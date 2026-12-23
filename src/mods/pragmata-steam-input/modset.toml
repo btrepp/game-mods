@@ -1,5 +1,5 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
-game = "steam:3357650"
+target = "steam:3357650"
 tested-steam-build = 24543093
 dll-overrides = ["xinput1_4"]
 

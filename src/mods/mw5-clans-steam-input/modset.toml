@@ -1,5 +1,5 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
-game = "steam:2000890"
+target = "steam:2000890"
 tested-steam-build = 21801410
 requires = ["github:btrepp/game-mods#mw5-clans-ue4ss"]
 dll-overrides = ["xinput1_4"]

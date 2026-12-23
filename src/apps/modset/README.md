@@ -66,7 +66,7 @@ This also goes for a package that only other mods require, like the last one. Ad
 If Steam's copy of the game isn't the one you mean, say so at the top, above `[mods]`:
 
 ```toml
-game = { path = "/home/me/Games/STAGE TOUR" }
+target = { path = "/home/me/Games/STAGE TOUR" }
 ```
 
 Before moving to another copy, apply with an empty list, or the old one keeps its files. Paths
@@ -108,7 +108,7 @@ A zip with a `modset.toml`, at the top or in the zip's one folder:
 
 ```toml
 description = "One button in the song list jumps to a random song."
-game = "steam:4452700"
+target = "steam:4452700"
 requires = ["github:btrepp/game-mods#bepinex-il2cpp-linux"]
 
 [files] # path in the package = path in the game folder
@@ -119,7 +119,7 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 
 | Key | Is |
 |---|---|
-| `game` | left out for a mod loader that works with several |
+| `target` | the game; left out for a mod loader that works with several |
 | `tested-steam-build` | other builds get a warning |
 | `[source]` `url`, `sha256` | someone else's download that has the files, so you needn't rehost it |
 | `needs` | files the game must have, e.g. ones only its Linux build has |

@@ -1,22 +1,22 @@
 //! What has to change for the game folder to match. Pure: it only compares contents.
 
 use crate::collect::{Kind, Wanted, WantedFiles};
+use crate::dest::Dest;
 use crate::digest;
 use crate::settings::{self, Change, Fixed, Value};
 use crate::state::{Owned, OwnedFiles, Setting, State};
-use crate::target::Target;
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Default)]
 pub struct Plan {
-    pub write: Vec<(Target, Wanted)>,
+    pub write: Vec<(Dest, Wanted)>,
     pub edit: Vec<Edit>,
-    pub remove: Vec<Target>,
+    pub remove: Vec<Dest>,
     /// No longer wanted, but changed since modset wrote them.
-    pub left_behind: Vec<Target>,
+    pub left_behind: Vec<Dest>,
     /// In the way: not modset's, or changed since.
-    pub blocked: Vec<Target>,
+    pub blocked: Vec<Dest>,
     /// What modset owns afterwards.
     pub owned: OwnedFiles,
     /// The settings to put back later.
@@ -26,7 +26,7 @@ pub struct Plan {
 /// Settings to change in a file that's there.
 #[derive(Debug)]
 pub struct Edit {
-    pub path: Target,
+    pub path: Dest,
     pub bytes: Vec<u8>,
     pub changes: Vec<Change>,
 }
@@ -44,7 +44,7 @@ pub fn make(
     wanted: WantedFiles,
     settings: &Fixed,
     state: &State,
-    on_disk: impl Fn(&Target) -> Result<Option<Vec<u8>>>,
+    on_disk: impl Fn(&Dest) -> Result<Option<Vec<u8>>>,
 ) -> Result<Plan> {
     let mut plan = Plan::default();
     let mut dropped = dropped(&state.settings, settings);
@@ -106,8 +106,8 @@ pub fn make(
 }
 
 /// Settings modset made that nothing asks for now.
-fn dropped<'a>(made: &'a [Setting], settings: &Fixed) -> BTreeMap<Target, Vec<&'a Setting>> {
-    let mut all: BTreeMap<Target, Vec<&Setting>> = BTreeMap::new();
+fn dropped<'a>(made: &'a [Setting], settings: &Fixed) -> BTreeMap<Dest, Vec<&'a Setting>> {
+    let mut all: BTreeMap<Dest, Vec<&Setting>> = BTreeMap::new();
     for setting in made {
         let at = (setting.section.clone(), setting.key.clone());
         if !settings
@@ -121,12 +121,7 @@ fn dropped<'a>(made: &'a [Setting], settings: &Fixed) -> BTreeMap<Target, Vec<&'
 }
 
 /// What to put back later in a file that's being edited, or is new (`edit` is `None`).
-fn remember(
-    path: &Target,
-    settings: &Fixed,
-    edit: Option<&Edit>,
-    made: &[Setting],
-) -> Vec<Setting> {
+fn remember(path: &Dest, settings: &Fixed, edit: Option<&Edit>, made: &[Setting]) -> Vec<Setting> {
     let one = |((section, key), value): (&(String, String), &Value)| {
         let value = value.to_string();
         let before = made
@@ -178,7 +173,7 @@ fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdic
 
 /// Puts back `undo`, then makes the settings there are now.
 fn edit(
-    path: &Target,
+    path: &Dest,
     undo: &[&Setting],
     file: Option<&BTreeMap<(String, String), Value>>,
     now: &[u8],
@@ -219,8 +214,8 @@ mod tests {
     use super::*;
     use crate::resolve::Packages;
 
-    fn path() -> Result<Target> {
-        Target::try_from("a.dll".to_owned())
+    fn path() -> Result<Dest> {
+        Dest::try_from("a.dll".to_owned())
     }
 
     fn plan(want: Option<(&str, Kind)>, owned: Option<&str>, disk: Option<&str>) -> Result<Plan> {
@@ -326,7 +321,7 @@ mod tests {
     #[test]
     fn edits_settings_in_place() -> Result<()> {
         let settings = settings::merge(&toml::from_str("['a.cfg'.S]\nk = 2")?, &Packages::new())?;
-        let path = Target::try_from("a.cfg".to_owned())?;
+        let path = Dest::try_from("a.cfg".to_owned())?;
         let run = |disk: Option<&str>, owned: Option<&str>| -> Result<Plan> {
             let mut wanted = WantedFiles::new();
             settings::overlay(&settings, &mut wanted)?;
@@ -367,7 +362,7 @@ mod tests {
 
     #[test]
     fn puts_settings_back() -> Result<()> {
-        let path = Target::try_from("%LOCALAPPDATA%/a.ini".to_owned())?;
+        let path = Dest::try_from("%LOCALAPPDATA%/a.ini".to_owned())?;
         let fixed = |text: &str| settings::merge(&toml::from_str(text)?, &Packages::new());
         // Runs once over `disk`, and gives the file and the state afterwards.
         let run = |list: &str, disk: &str, state: &State| -> Result<(String, State)> {

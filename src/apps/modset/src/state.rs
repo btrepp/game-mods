@@ -1,7 +1,7 @@
 //! What modset did to a game, kept in the game folder.
 
+use crate::dest::Dest;
 use crate::digest::Digest;
-use crate::target::Target;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -16,12 +16,12 @@ pub struct Owned {
     pub sha256: Digest,
 }
 
-pub type OwnedFiles = BTreeMap<Target, Owned>;
+pub type OwnedFiles = BTreeMap<Dest, Owned>;
 
 /// A setting that modset changed, to put back once nothing asks for it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Setting {
-    pub file: Target,
+    pub file: Dest,
     /// `""` for none.
     pub section: String,
     pub key: String,

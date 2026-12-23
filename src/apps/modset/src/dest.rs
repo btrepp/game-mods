@@ -18,12 +18,12 @@ pub enum Root {
 /// Written `BepInEx/x.cfg`, or `%LOCALAPPDATA%/Game/x.ini`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct Target {
+pub struct Dest {
     pub root: Root,
     pub path: RelPath,
 }
 
-impl TryFrom<String> for Target {
+impl TryFrom<String> for Dest {
     type Error = anyhow::Error;
     fn try_from(text: String) -> Result<Self> {
         match text.split_once('/') {
@@ -42,13 +42,13 @@ impl TryFrom<String> for Target {
     }
 }
 
-impl From<Target> for String {
-    fn from(target: Target) -> Self {
-        target.to_string()
+impl From<Dest> for String {
+    fn from(dest: Dest) -> Self {
+        dest.to_string()
     }
 }
 
-impl fmt::Display for Target {
+impl fmt::Display for Dest {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.root {
             Root::Game => self.path.fmt(f),
@@ -64,7 +64,7 @@ mod tests {
     #[test]
     fn reads_back_as_written() -> Result<()> {
         for text in ["a/b.cfg", "%LOCALAPPDATA%/Game/x.ini"] {
-            assert_eq!(Target::try_from(text.to_owned())?.to_string(), text);
+            assert_eq!(Dest::try_from(text.to_owned())?.to_string(), text);
         }
         for bad in [
             "%APPDATA%/x",
@@ -72,7 +72,7 @@ mod tests {
             "%LOCALAPPDATA%/../x",
             "../x",
         ] {
-            assert!(Target::try_from(bad.to_owned()).is_err(), "{bad}");
+            assert!(Dest::try_from(bad.to_owned()).is_err(), "{bad}");
         }
         Ok(())
     }

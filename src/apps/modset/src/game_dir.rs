@@ -1,4 +1,4 @@
-//! Reading and changing files in a game folder, or another that targets can be in.
+//! Reading and changing files in a game folder, or another place that mods install to.
 
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};

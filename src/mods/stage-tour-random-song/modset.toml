@@ -1,5 +1,5 @@
 description = "One button in the song list jumps to a random song."
-game = "steam:4452700"
+target = "steam:4452700"
 tested-steam-build = 27382270
 requires = ["github:btrepp/game-mods#bepinex-il2cpp-linux"]
 

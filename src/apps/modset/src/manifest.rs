@@ -19,7 +19,7 @@ pub const FILE: &str = "modset.toml";
 pub struct Manifest {
     pub description: String,
     /// The game it's for. A mod loader for many games has none.
-    pub game: Option<AppId>,
+    pub target: Option<AppId>,
     /// Other builds only get a warning.
     pub tested_steam_build: Option<u32>,
     #[serde(default)]

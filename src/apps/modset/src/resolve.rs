@@ -41,7 +41,7 @@ pub fn packages<'a>(
 pub fn steam_app(packages: &Packages) -> Result<Option<AppId>> {
     let mut games = packages
         .iter()
-        .filter_map(|(id, p)| Some((id, p.manifest.game?)));
+        .filter_map(|(id, p)| Some((id, p.manifest.target?)));
     let Some((first, app)) = games.next() else {
         return Ok(None);
     };
@@ -59,11 +59,11 @@ mod tests {
     fn fake(id: &PackageId) -> Result<Package> {
         let (game, requires) = match id.to_string().as_str() {
             "github:t/song" => (
-                "game = 'steam:1'",
+                "target = 'steam:1'",
                 r#"["github:t/menu", "github:t/loader"]"#,
             ),
-            "github:t/menu" => ("game = 'steam:1'", r#"["github:t/loader"]"#),
-            "github:t/mixed" => ("game = 'steam:2'", r#"["github:t/menu"]"#),
+            "github:t/menu" => ("target = 'steam:1'", r#"["github:t/loader"]"#),
+            "github:t/mixed" => ("target = 'steam:2'", r#"["github:t/menu"]"#),
             "github:t/loader" => ("", "[]"),
             "github:t/ping" => ("", r#"["github:t/pong"]"#),
             "github:t/pong" => ("", r#"["github:t/ping"]"#),

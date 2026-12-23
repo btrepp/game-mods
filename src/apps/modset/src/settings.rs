@@ -1,21 +1,21 @@
 //! Settings that the player's list and the mods fix in ini-style files.
 
 use crate::collect::{Kind, Wanted, WantedFiles};
+use crate::dest::Dest;
 use crate::digest;
 use crate::ini;
 use crate::resolve::Packages;
 use crate::state::Setting;
-use crate::target::Target;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::fmt;
 
 /// As written: by file, then `key = value`, or `[section]` tables of them.
-pub type Settings = BTreeMap<Target, BTreeMap<String, Entry>>;
+pub type Settings = BTreeMap<Dest, BTreeMap<String, Entry>>;
 
 /// By file, then section (`""` for none) and key.
-pub type Fixed = BTreeMap<Target, BTreeMap<(String, String), Value>>;
+pub type Fixed = BTreeMap<Dest, BTreeMap<(String, String), Value>>;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(untagged)]

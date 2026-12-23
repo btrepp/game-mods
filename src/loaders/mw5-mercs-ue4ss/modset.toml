@@ -1,5 +1,5 @@
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, set up for MechWarrior 5: Mercenaries."
-game = "steam:784080"
+target = "steam:784080"
 dll-overrides = ["dwmapi"]
 
 [source]

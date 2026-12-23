@@ -3,12 +3,12 @@
 use crate::app_id::AppId;
 use crate::choice::{GameFolder, GamePlace};
 use crate::config::ModList;
+use crate::dest::{Dest, Root};
 use crate::game_id::GameId;
 use crate::lock::Lock;
 use crate::manifest::Package;
 use crate::rel_path::RelPath;
 use crate::resolve::Packages;
-use crate::target::{Root, Target};
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -36,14 +36,14 @@ pub fn which(
     lock: &Lock,
     packages: &Packages,
 ) -> Result<Option<GamePlace>> {
-    let listed = list.game.clone();
+    let listed = list.target.clone();
     Ok(match (mods, listed) {
         (Some(app), Some(GamePlace::Steam(listed))) if app != listed => {
             bail!("its mods are for {app}, not {listed}")
         }
         (Some(app), None) => Some(GamePlace::Steam(app)),
         (_, Some(listed)) => Some(listed),
-        (None, None) if packages.is_empty() => lock.game.clone(),
+        (None, None) if packages.is_empty() => lock.target.clone(),
         (None, None) => None,
     })
 }
@@ -56,12 +56,12 @@ pub fn locate(id: &GameId, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> R
             Ok(Game { name: id.to_string(), dir, local_app_data, steam: None })
         }
         GamePlace::Steam(app) => steam.get(&app).cloned().with_context(|| {
-            format!("Steam doesn't have {app} installed; if it's elsewhere, put game = {{ path = \"…\" }} at the top")
+            format!("Steam doesn't have {app} installed; if it's elsewhere, put target = {{ path = \"…\" }} at the top")
         }),
     }
 }
 
-/// The folder that a kind of target is in.
+/// The folder that a kind of destination is in.
 pub fn root(game: &Game, root: Root) -> Result<&Path> {
     match root {
         Root::Game => Ok(&game.dir),
@@ -73,8 +73,8 @@ pub fn root(game: &Game, root: Root) -> Result<&Path> {
 }
 
 /// Stops if a folder isn't there yet. Proton makes its own, and has to be first.
-pub fn check_roots<'a>(game: &Game, targets: impl Iterator<Item = &'a Target>) -> Result<()> {
-    let roots: BTreeSet<Root> = targets.map(|target| target.root).collect();
+pub fn check_roots<'a>(game: &Game, dests: impl Iterator<Item = &'a Dest>) -> Result<()> {
+    let roots: BTreeSet<Root> = dests.map(|dest| dest.root).collect();
     for kind in roots {
         if !root(game, kind)?.is_dir() {
             bail!("start the game once first, so that it has its settings folders");

@@ -1,5 +1,5 @@
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, set up for MechWarrior 5: Clans."
-game = "steam:2000890"
+target = "steam:2000890"
 dll-overrides = ["dwmapi"]
 
 [source]

@@ -2,6 +2,7 @@
 
 use crate::archive;
 use crate::choice::Choices;
+use crate::dest::Dest;
 use crate::digest::{self, Digest};
 use crate::download;
 use crate::folder;
@@ -10,7 +11,6 @@ use crate::manifest::{Manifest, Origin, Package};
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
 use crate::resolve::Packages;
-use crate::target::Target;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
@@ -30,11 +30,11 @@ pub struct Wanted {
     pub bytes: Vec<u8>,
 }
 
-pub type WantedFiles = BTreeMap<Target, Wanted>;
+pub type WantedFiles = BTreeMap<Dest, Wanted>;
 
 pub fn files(packages: &Packages, choices: &Choices) -> Result<WantedFiles> {
     let mut all = WantedFiles::new();
-    let mut from: BTreeMap<Target, &PackageId> = BTreeMap::new();
+    let mut from: BTreeMap<Dest, &PackageId> = BTreeMap::new();
     for (id, package) in packages {
         let mirror = choices.get(id).and_then(|choice| choice.source.as_ref());
         for (path, wanted) in
@@ -63,14 +63,14 @@ fn shipped(package: &Package, mirror: Option<&Link>) -> Result<Vec<(RelPath, Vec
     }
 }
 
-fn package_files(package: &Package, mirror: Option<&Link>) -> Result<Vec<(Target, Wanted)>> {
+fn package_files(package: &Package, mirror: Option<&Link>) -> Result<Vec<(Dest, Wanted)>> {
     let manifest = &package.manifest;
     let wanted = |(path, bytes): (RelPath, Vec<u8>)| {
         let executable = manifest.executable.contains(&path);
         let sha256 = digest::of(&bytes);
-        let target = Target::try_from(path.to_string())?;
+        let dest = Dest::try_from(path.to_string())?;
         Ok((
-            target,
+            dest,
             Wanted {
                 kind: Kind::Shipped,
                 executable,
