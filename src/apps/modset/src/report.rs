@@ -3,11 +3,12 @@
 use crate::game::Game;
 use crate::plan::Plan;
 use crate::recipe::Package;
+use crate::resolve::Packages;
 use std::collections::BTreeSet;
 
-pub fn game(game: &Game, packages: &[Package]) {
+pub fn game(game: &Game, packages: &Packages) {
     say!("{} ({})", game.name, game.dir.display());
-    for Package { id, local, recipe } in packages {
+    for Package { id, local, recipe } in packages.values() {
         match local {
             Some(folder) => say!("  {id} {}: local, {}", recipe.version, folder.display()),
             None => say!("  {id} {}: {}", recipe.version, recipe.description),
@@ -28,9 +29,9 @@ pub fn plan(plan: &Plan) {
     }
 }
 
-pub fn done(packages: &[Package]) {
+pub fn done(packages: &Packages) {
     let launch: BTreeSet<&str> = packages
-        .iter()
+        .values()
         .filter_map(|p| p.recipe.launch.as_deref())
         .collect();
     if launch.is_empty() {

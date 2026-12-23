@@ -5,7 +5,7 @@ on Linux.
 
 ```toml
 # ~/.config/modset/mods.toml
-[games.4452700] # STAGE TOUR's Steam app ID
+[mods]
 "btrepp/stage-tour-random-song" = true
 ```
 
@@ -15,7 +15,7 @@ nix run .#modset -- apply   # change it
 ```
 
 `apply` also installs whatever the mod requires. Set a mod to `false` and apply again to
-remove it, and anything only it needed. Keep the game's section, or modset won't look at it.
+remove it, and anything only it needed. Deleting the line does the same.
 If the mods need a Steam launch option, it's printed for you to set.
 
 - It only touches files it wrote (listed in `.modset.json` in the game folder). If a file is in
@@ -27,8 +27,11 @@ If the mods need a Steam launch option, it's printed for you to set.
 ## Packages
 
 A package is `owner/name`, described by `index/<owner>/<name>.toml` in this repo (see the ones
-there). It can require any other package. modset knows no games or mod loaders: a recipe says
-which app it's for and where each file goes. `index = "…"` at the top of `mods.toml` uses
+there). It can require other packages, and its game as `steam/<app id>`: Steam's own files say
+where that is, and the recipe's paths are inside it. A mod loader names no game; it goes where
+the mods that require it go. modset itself knows no games or loaders.
+
+`index = "…"` at the top of `mods.toml` uses
 another index: an https URL or an absolute path.
 
 ## Developing a mod

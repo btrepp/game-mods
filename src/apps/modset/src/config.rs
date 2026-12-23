@@ -1,6 +1,5 @@
 //! The player's list of mods: the desired state.
 
-use crate::app_id::AppId;
 use crate::index::Index;
 use crate::package_id::PackageId;
 use anyhow::{Context, Result};
@@ -22,8 +21,7 @@ pub struct Config {
     /// Local folders to use instead of the index, for developing a mod.
     #[serde(default)]
     pub overrides: Overrides,
-    /// By Steam app ID.
-    pub games: BTreeMap<AppId, Mods>,
+    pub mods: Mods,
 }
 
 pub fn load(path: &Path) -> Result<Config> {
@@ -39,7 +37,7 @@ pub fn load(path: &Path) -> Result<Config> {
     Ok(config)
 }
 
-pub fn enabled(mods: &Mods) -> impl Iterator<Item = &PackageId> {
+pub fn enabled(mods: &Mods) -> impl Iterator<Item = &PackageId> + Clone {
     mods.iter().filter(|(_, on)| **on).map(|(id, _)| id)
 }
 
@@ -49,15 +47,11 @@ mod tests {
 
     #[test]
     fn reads_a_mod_list() -> Result<()> {
-        let text =
-            "[overrides]\n\"a/b\" = \"dev\"\n[games.4452700]\n\"a/b\" = true\n\"a/c\" = false";
+        let text = "[overrides]\n\"a/b\" = \"dev\"\n[mods]\n\"a/b\" = true\n\"a/c\" = false";
         let config: Config = toml::from_str(text)?;
-        let mods = config.games.get(&AppId(4452700)).context("no game")?;
-        assert_eq!(
-            enabled(mods).map(ToString::to_string).collect::<Vec<_>>(),
-            ["a/b"]
-        );
-        assert!(toml::from_str::<Config>("[games.stagetour]").is_err());
+        let on: Vec<String> = enabled(&config.mods).map(ToString::to_string).collect();
+        assert_eq!(on, ["a/b"]);
+        assert!(toml::from_str::<Config>("[mods]\n\"steam/1\" = true").is_err());
         Ok(())
     }
 }

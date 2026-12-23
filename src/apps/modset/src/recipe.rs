@@ -1,5 +1,6 @@
 //! What a package is: data only, nothing in it runs at install time.
 
+use crate::dependency::Dependency;
 use crate::digest::Digest;
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
@@ -12,11 +13,12 @@ use std::path::PathBuf;
 pub struct Recipe {
     pub version: String,
     pub description: String,
-    /// The one game it's for; absent if it works in several.
-    pub app_id: Option<u32>,
+    /// The game build it was tested on; others only get a warning.
     pub tested_build: Option<u32>,
+    /// Other packages, and the game (`steam/<app id>`). A mod loader for many games
+    /// doesn't name one: it goes where the mods that require it go.
     #[serde(default)]
-    pub requires: Vec<PackageId>,
+    pub requires: Vec<Dependency>,
     /// Files the game itself must have.
     #[serde(default)]
     pub needs: Vec<RelPath>,

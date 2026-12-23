@@ -1,9 +1,12 @@
-//! Finds an installed Steam game from its app ID, using Steam's own files.
+//! Finds installed Steam games, using Steam's own files.
 
+use crate::app_id::AppId;
 use crate::dirs;
 use crate::recipe::Package;
 use crate::rel_path::RelPath;
+use crate::resolve::Packages;
 use anyhow::{Context, Result, bail};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub struct Game {
@@ -12,24 +15,32 @@ pub struct Game {
     pub build: u32,
 }
 
-pub fn find(steam: Option<&Path>, app_id: u32) -> Result<Game> {
+/// Every game Steam has installed.
+pub fn installed(steam: Option<&Path>) -> Result<BTreeMap<AppId, Game>> {
     let roots = match steam {
         Some(dir) => vec![dir.to_owned()],
         None => usual_places()?,
     };
-    let libraries = roots.iter().flat_map(|root| libraries(root));
-    for library in libraries {
-        let steamapps = library.join("steamapps");
-        if let Ok(acf) =
-            std::fs::read_to_string(steamapps.join(format!("appmanifest_{app_id}.acf")))
-        {
-            return installed(&steamapps, &acf);
-        }
-    }
-    bail!("not installed in any Steam library")
+    // Last one wins in the map, so go backwards to prefer the first place.
+    let libraries = roots.iter().rev().flat_map(|root| libraries(root));
+    Ok(libraries
+        .flat_map(|library| games_in(&library.join("steamapps")))
+        .collect())
 }
 
-fn installed(steamapps: &Path, acf: &str) -> Result<Game> {
+/// Skips manifests that don't parse or whose folder is gone, like half-removed games.
+fn games_in(steamapps: &Path) -> Vec<(AppId, Game)> {
+    let Ok(entries) = std::fs::read_dir(steamapps) else {
+        return Vec::new();
+    };
+    let paths = entries.flatten().map(|entry| entry.path());
+    let manifests = paths.filter(|path| path.extension().is_some_and(|e| e == "acf"));
+    manifests
+        .filter_map(|path| game(steamapps, &std::fs::read_to_string(path).ok()?).ok())
+        .collect()
+}
+
+fn game(steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
     let get = |key| {
         values(acf, key)
             .next()
@@ -40,11 +51,9 @@ fn installed(steamapps: &Path, acf: &str) -> Result<Game> {
     if !dir.is_dir() {
         bail!("{} is missing", dir.display());
     }
-    Ok(Game {
-        name: get("name")?,
-        dir,
-        build: get("buildid")?.parse().context("buildid")?,
-    })
+    let build = get("buildid")?.parse().context("buildid")?;
+    let name = get("name")?;
+    Ok((get("appid")?.try_into()?, Game { name, dir, build }))
 }
 
 fn usual_places() -> Result<Vec<PathBuf>> {
@@ -80,11 +89,8 @@ fn values(text: &str, key: &str) -> impl Iterator<Item = String> {
 }
 
 /// Stops if a package can't work here; only warns about an untested build.
-pub fn check(game: &Game, app_id: u32, packages: &[Package]) -> Result<()> {
-    for Package { id, recipe, .. } in packages {
-        if let Some(other) = recipe.app_id.filter(|other| *other != app_id) {
-            bail!("{id} is for Steam app {other}");
-        }
+pub fn check(game: &Game, packages: &Packages) -> Result<()> {
+    for Package { id, recipe, .. } in packages.values() {
         if let Some(missing) = recipe
             .needs
             .iter()

@@ -7,6 +7,7 @@ use crate::folder;
 use crate::package_id::PackageId;
 use crate::recipe::Package;
 use crate::rel_path::RelPath;
+use crate::resolve::Packages;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
@@ -29,9 +30,9 @@ pub struct Wanted {
 
 pub type WantedFiles = BTreeMap<RelPath, Wanted>;
 
-pub fn files(packages: &[Package]) -> Result<WantedFiles> {
+pub fn files(packages: &Packages) -> Result<WantedFiles> {
     let mut all = WantedFiles::new();
-    for package in packages {
+    for package in packages.values() {
         let files = package_files(package).with_context(|| format!("package {}", package.id))?;
         for (path, wanted) in files {
             if let Some(other) = all.get(&path) {
