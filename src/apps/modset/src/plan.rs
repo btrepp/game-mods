@@ -3,7 +3,7 @@
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::dest::Dest;
 use crate::digest;
-use crate::settings::{self, Change, Fixed, Value};
+use crate::settings::{self, Change, Fixed, Value, Values};
 use crate::state::{Owned, OwnedFiles, Setting, State};
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
@@ -172,12 +172,7 @@ fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdic
 }
 
 /// Puts back `undo`, then makes the settings there are now.
-fn edit(
-    path: &Dest,
-    undo: &[&Setting],
-    file: Option<&BTreeMap<(String, String), Value>>,
-    now: &[u8],
-) -> Result<Edit> {
+fn edit(path: &Dest, undo: &[&Setting], file: Option<&Values>, now: &[u8]) -> Result<Edit> {
     let context = || format!("settings for {path}");
     let (mut bytes, mut changes) = settings::restore(undo, now).with_context(context)?;
     if let Some(file) = file {
@@ -212,7 +207,23 @@ fn ownership(file: &Wanted) -> Owned {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::choice::Choices;
+    use crate::manifest::{Origin, Package};
     use crate::resolve::Packages;
+
+    /// The settings of one mod that has this config file.
+    fn fixed(config: &str, settings: &str) -> Result<Fixed> {
+        let settings = settings.replace("[S]", "[settings.S]");
+        let manifest = toml::from_str(&format!(
+            "description = ''\nconfig = '{config}'\n{settings}"
+        ))?;
+        let package = Package {
+            origin: Origin::Local("".into()),
+            manifest,
+        };
+        let id = "github:t/mod".to_owned().try_into()?;
+        settings::merge(&Choices::new(), &Packages::from([(id, package)]))
+    }
 
     fn path() -> Result<Dest> {
         Dest::try_from("a.dll".to_owned())
@@ -320,7 +331,7 @@ mod tests {
 
     #[test]
     fn edits_settings_in_place() -> Result<()> {
-        let settings = settings::merge(&toml::from_str("['a.cfg'.S]\nk = 2")?, &Packages::new())?;
+        let settings = fixed("a.cfg", "[S]\nk = 2")?;
         let path = Dest::try_from("a.cfg".to_owned())?;
         let run = |disk: Option<&str>, owned: Option<&str>| -> Result<Plan> {
             let mut wanted = WantedFiles::new();
@@ -363,10 +374,9 @@ mod tests {
     #[test]
     fn puts_settings_back() -> Result<()> {
         let path = Dest::try_from("%LOCALAPPDATA%/a.ini".to_owned())?;
-        let fixed = |text: &str| settings::merge(&toml::from_str(text)?, &Packages::new());
         // Runs once over `disk`, and gives the file and the state afterwards.
         let run = |list: &str, disk: &str, state: &State| -> Result<(String, State)> {
-            let (settings, mut wanted) = (fixed(list)?, WantedFiles::new());
+            let (settings, mut wanted) = (fixed("%LOCALAPPDATA%/a.ini", list)?, WantedFiles::new());
             settings::overlay(&settings, &mut wanted)?;
             let plan = make(wanted, &settings, state, |_| {
                 Ok(Some(disk.as_bytes().to_vec()))
@@ -384,7 +394,7 @@ mod tests {
             Ok((text.unwrap_or_else(|| disk.to_owned()), after))
         };
         let original = "[S]\r\nk=1\r\nmine=1\r\n";
-        let two = "['%LOCALAPPDATA%/a.ini'.S]\nk = 2\nnew = 5";
+        let two = "[S]\nk = 2\nnew = 5";
         let (text, state) = run(two, original, &State::default())?;
         assert_eq!(text, "[S]\r\nk=2\r\nmine=1\r\nnew=5\r\n");
         assert!(state.settings.iter().all(|s| s.file == path));
@@ -394,7 +404,7 @@ mod tests {
         );
         let (again, same) = run(two, &text, &state)?;
         assert_eq!((again, &same), (text.clone(), &state), "nothing to do");
-        let (text, state) = run("['%LOCALAPPDATA%/a.ini'.S]\nk = 3", &text, &state)?;
+        let (text, state) = run("[S]\nk = 3", &text, &state)?;
         assert_eq!(text, "[S]\r\nk=3\r\nmine=1\r\n", "one changed, one dropped");
         assert_eq!(
             run("", &text, &state)?.0,

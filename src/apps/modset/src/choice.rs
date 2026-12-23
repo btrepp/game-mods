@@ -3,6 +3,7 @@
 use crate::app_id::AppId;
 use crate::link::Link;
 use crate::package_id::PackageId;
+use crate::settings::Settings;
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -11,7 +12,7 @@ use std::path::{Path, PathBuf};
 /// By package. What's chosen holds for that package whoever asks for it.
 pub type Choices = BTreeMap<PackageId, Choice>;
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(try_from = "Written")]
 pub struct Choice {
     /// Off, it's still installed if a mod requires it.
@@ -20,6 +21,8 @@ pub struct Choice {
     pub place: Option<PackagePlace>,
     /// A mirror of the download it points at.
     pub source: Option<Link>,
+    /// Overrides for its settings file.
+    pub settings: Settings,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,7 +43,7 @@ pub enum GamePlace {
 #[derive(Deserialize)]
 #[serde(
     untagged,
-    expecting = "expected true, false, or a table with any of path, from, source and enabled"
+    expecting = "expected true, false, or a table with any of path, from, source, settings and enabled"
 )]
 enum Written {
     Enabled(bool),
@@ -54,6 +57,8 @@ struct Table {
     from: Option<PackageId>,
     source: Option<Link>,
     enabled: Option<bool>,
+    #[serde(default)]
+    settings: Settings,
 }
 
 impl TryFrom<Written> for Choice {
@@ -65,6 +70,7 @@ impl TryFrom<Written> for Choice {
                     enabled,
                     place: None,
                     source: None,
+                    settings: Settings::new(),
                 });
             }
             Written::Table(table) => table,
@@ -79,6 +85,7 @@ impl TryFrom<Written> for Choice {
             enabled: table.enabled.unwrap_or(true),
             place,
             source: table.source,
+            settings: table.settings,
         })
     }
 }
@@ -115,6 +122,7 @@ mod tests {
             enabled: true,
             place: Some(PackagePlace::Folder("/lists/dev".into())),
             source: None,
+            settings: Settings::new(),
         };
         assert_eq!(get("github:a/song")?, Some(song));
         assert_eq!(get("github:a/loader")?.map(|c| c.enabled), Some(false));

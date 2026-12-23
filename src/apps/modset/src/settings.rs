@@ -1,10 +1,12 @@
-//! Settings that the player's list and the mods fix in ini-style files.
+//! Settings that packages and the player's list fix in ini-style files.
 
+use crate::choice::Choices;
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::dest::{self, Dest};
 use crate::digest;
 use crate::ini;
-use crate::rel_path::RelPath;
+use crate::manifest::Package;
+use crate::package_id::PackageId;
 use crate::resolve::{self, Packages};
 use crate::state::Setting;
 use anyhow::{Context, Result, bail};
@@ -12,11 +14,14 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// As written: by file, then `key = value`, or `[section]` tables of them.
-pub type Settings = BTreeMap<RelPath, BTreeMap<String, Entry>>;
+/// As written: `key = value`, or `[section]` tables of them.
+pub type Settings = BTreeMap<String, Entry>;
 
-/// By file, then section (`""` for none) and key.
-pub type Fixed = BTreeMap<Dest, BTreeMap<(String, String), Value>>;
+/// By section (`""` for none) and key.
+pub type Values = BTreeMap<(String, String), Value>;
+
+/// Everything to set, by file.
+pub type Fixed = BTreeMap<Dest, Values>;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(untagged)]
@@ -69,10 +74,7 @@ impl fmt::Display for Change {
 }
 
 /// The file with its settings made, and what changed.
-pub fn apply(
-    file: &BTreeMap<(String, String), Value>,
-    before: &[u8],
-) -> Result<(Vec<u8>, Vec<Change>)> {
+pub fn apply(file: &Values, before: &[u8]) -> Result<(Vec<u8>, Vec<Change>)> {
     let mut text = text(before)?;
     let mut changes = Vec::new();
     for ((section, key), value) in file {
@@ -123,37 +125,67 @@ fn text(bytes: &[u8]) -> Result<String> {
         .to_owned())
 }
 
-/// Everything to set. The player's list wins; otherwise mods have to agree.
-pub fn merge(list: &Settings, packages: &Packages) -> Result<Fixed> {
+/// Every package's settings, in the file it keeps them in.
+pub fn merge(choices: &Choices, packages: &Packages) -> Result<Fixed> {
     let exe_dir = resolve::exe_dir(packages)?;
-    let listed = flat(list, exe_dir)?;
     let mut all = Fixed::new();
     for (id, package) in packages {
-        for (path, file) in
-            flat(&package.manifest.settings, exe_dir).with_context(|| format!("package {id}"))?
-        {
-            for (at, value) in file {
-                let chosen = listed.get(&path).is_some_and(|file| file.contains_key(&at));
-                let before = all
-                    .entry(path.clone())
-                    .or_default()
-                    .insert(at.clone(), value.clone());
-                if !chosen && before.is_some_and(|before| before != value) {
-                    let (section, key) = at;
-                    bail!(
-                        "{id} and another mod disagree on [{section}] {key} in {path}; pick one under [settings]"
-                    );
-                }
+        let values = values(id, package, choices, packages)?;
+        if values.is_empty() {
+            continue;
+        }
+        let config = package.manifest.config.as_ref();
+        let config = config.with_context(|| format!("{id} has no config file for settings"))?;
+        let dest = dest::resolve(config, exe_dir).with_context(|| format!("package {id}"))?;
+        let file = all.entry(dest.clone()).or_default();
+        for (at, value) in values {
+            let before = file.insert(at.clone(), value.clone());
+            if before.is_some_and(|before| before != value) {
+                let (section, key) = at;
+                bail!(
+                    "{id} and another mod disagree on [{section}] {key} in {dest}; pick one in your list, for both"
+                );
             }
         }
-    }
-    for (path, file) in listed {
-        all.entry(path).or_default().extend(file);
     }
     Ok(all)
 }
 
-fn flat(settings: &Settings, exe_dir: Option<&RelPath>) -> Result<Fixed> {
+/// A package's own settings, overridden by mods that require it, overridden by the player.
+fn values(
+    id: &PackageId,
+    package: &Package,
+    choices: &Choices,
+    packages: &Packages,
+) -> Result<Values> {
+    let listed = choices
+        .get(id)
+        .map(|choice| flat(&choice.settings))
+        .unwrap_or_default();
+    let mut asked: BTreeMap<(String, String), (Value, &PackageId)> = BTreeMap::new();
+    for (by, other) in packages {
+        let Some(requirement) = other.manifest.requires.get(id) else {
+            continue;
+        };
+        for (at, value) in flat(&requirement.settings) {
+            match asked.get(&at) {
+                Some((before, first)) if *before != value && !listed.contains_key(&at) => {
+                    let (section, key) = at;
+                    bail!(
+                        "{first} and {by} disagree on {id}'s [{section}] {key}; pick one in your list, in its settings"
+                    );
+                }
+                Some(_) | None => asked.insert(at, (value, by)),
+            };
+        }
+    }
+    let mut values = flat(&package.manifest.settings);
+    values.extend(asked.into_iter().map(|(at, (value, _))| (at, value)));
+    values.extend(listed);
+    Ok(values)
+}
+
+fn flat(settings: &Settings) -> Values {
     let entries = |(name, entry): (&String, &Entry)| match entry {
         Entry::Value(value) => vec![((String::new(), name.clone()), value.clone())],
         Entry::Section(keys) => keys
@@ -161,14 +193,7 @@ fn flat(settings: &Settings, exe_dir: Option<&RelPath>) -> Result<Fixed> {
             .map(|(key, value)| ((name.clone(), key.clone()), value.clone()))
             .collect(),
     };
-    let mut all = Fixed::new();
-    for (path, file) in settings {
-        let dest = dest::resolve(path, exe_dir)?;
-        all.entry(dest)
-            .or_default()
-            .extend(file.iter().flat_map(entries));
-    }
-    Ok(all)
+    settings.iter().flat_map(entries).collect()
 }
 
 /// Makes the settings in the files about to be installed, adding files that no package has.
@@ -191,16 +216,14 @@ pub fn overlay(settings: &Fixed, wanted: &mut WantedFiles) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest::{Origin, Package};
+    use crate::manifest::Origin;
 
     #[test]
     fn reads_sections_and_plain_values() -> Result<()> {
-        let settings = flat(
-            &toml::from_str("['a.cfg']\ntop = 1.0\n['a.cfg'.Logging]\nOn = false\nLevel = 'All'")?,
-            None,
-        )?;
-        let file = settings.values().next().context("no file")?;
-        let (text, changes) = apply(file, b"[Logging]\nOn = true\nLevel = All\n")?;
+        let file = flat(&toml::from_str(
+            "top = 1.0\n[Logging]\nOn = false\nLevel = 'All'",
+        )?);
+        let (text, changes) = apply(&file, b"[Logging]\nOn = true\nLevel = All\n")?;
         assert_eq!(
             String::from_utf8(text)?,
             "top = 1.0\n[Logging]\nOn = false\nLevel = All\n"
@@ -213,20 +236,51 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn mods_agree_or_the_player_picks() -> Result<()> {
+    /// The loader's `k`, with these packages and list.
+    fn merged(others: &[&str], list: &str) -> Result<Option<Value>> {
+        let loader = "config = 'a.cfg'\nsettings.S.k = 0";
         let mut packages = Packages::new();
-        for (name, value) in [("github:t/a", 1), ("github:t/b", 2)] {
-            let manifest = toml::from_str(&format!(
-                "description = ''\n[settings.'a.cfg'.S]\nk = {value}"
-            ))?;
+        for (i, text) in std::iter::once(&loader).chain(others).enumerate() {
+            let manifest = toml::from_str(&format!("description = ''\n{text}"))?;
             let origin = Origin::Local("".into());
-            packages.insert(name.to_owned().try_into()?, Package { origin, manifest });
+            packages.insert(
+                format!("github:t/p{i}").try_into()?,
+                Package { origin, manifest },
+            );
         }
-        assert!(merge(&Settings::new(), &packages).is_err());
-        let picked = merge(&toml::from_str("['a.cfg'.S]\nk = 3")?, &packages)?;
-        let values: Vec<&Value> = picked.values().flat_map(BTreeMap::values).collect();
-        assert_eq!(values, [&Value::Whole(3)]);
+        let all = merge(&toml::from_str(list)?, &packages)?;
+        Ok(all.values().flat_map(BTreeMap::values).next().cloned())
+    }
+
+    #[test]
+    fn overrides_in_order() -> Result<()> {
+        let one = "requires.'github:t/p0'.settings.S.k = 1";
+        let two = "requires.'github:t/p0'.settings.S.k = 2";
+        assert_eq!(merged(&[], "")?, Some(Value::Whole(0)), "its own");
+        assert_eq!(
+            merged(&["requires.'github:t/p0' = true"], "")?,
+            Some(Value::Whole(0))
+        );
+        assert_eq!(
+            merged(&[one, one], "")?,
+            Some(Value::Whole(1)),
+            "a mod that requires it"
+        );
+        assert!(merged(&[one, two], "").is_err(), "mods disagree");
+        let listed = "'github:t/p0'.settings.S.k = 3";
+        assert_eq!(
+            merged(&[one, two], listed)?,
+            Some(Value::Whole(3)),
+            "the player's"
+        );
+        assert!(
+            merged(&["settings.k = 1"], "").is_err(),
+            "nowhere to put it"
+        );
+        assert!(
+            merged(&["config = 'a.cfg'\nsettings.S.k = 5"], "").is_err(),
+            "same file, other value"
+        );
         Ok(())
     }
 }

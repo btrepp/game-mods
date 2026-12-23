@@ -3,7 +3,6 @@
 use crate::choice::{self, Choices, GamePlace};
 use crate::game_id::GameId;
 use crate::package_id::PackageId;
-use crate::settings::Settings;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -18,9 +17,6 @@ pub struct ModList {
     pub launch: Option<String>,
     #[serde(default)]
     pub mods: Choices,
-    /// Values to keep set in ini-style files.
-    #[serde(default)]
-    pub settings: Settings,
 }
 
 pub fn list_file(dir: &Path, game: &GameId) -> PathBuf {
@@ -89,12 +85,15 @@ mod tests {
             "github:a/on" = { path = "dev" }
             "github:a/repo#off" = false
             "https://example.com/on.zip" = true
-            [settings."a.cfg".Section]
+            [mods."github:a/set".settings.Section]
             on = true
             "#,
         )?;
         let on: Vec<String> = enabled(&list).map(ToString::to_string).collect();
-        assert_eq!(on, ["github:a/on", "https://example.com/on.zip"]);
+        assert_eq!(
+            on,
+            ["github:a/on", "github:a/set", "https://example.com/on.zip"]
+        );
         Ok(())
     }
 }

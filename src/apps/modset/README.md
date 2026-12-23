@@ -77,20 +77,20 @@ can be relative to the list's folder.
 
 ## Settings
 
-Mods set what they need in ini-style files. Your list can change those and set others, by file
-and section:
+Packages say where their settings file is and what they need in it. Your list can override that:
 
 ```toml
-[settings."BepInEx/config/BepInEx.cfg".Logging]
-UnityLogListening = false
+[mods."github:btrepp/game-mods#bepinex-il2cpp-linux"]
+enabled = false # only while a mod requires it
+settings.Logging.UnityLogListening = false
 ```
+
+Your list wins over the mods that require a package, and those win over the package itself. If two
+mods disagree, modset stops until you pick.
 
 `plan` shows any that have drifted, and `apply` sets them again. Everything else in the file is
 left alone. When nothing asks for a setting any more, its old value comes back, unless it was
 changed since.
-
-A path that starts with `%LOCALAPPDATA%/` is in the player's local app data instead of the game
-folder. For a Windows game on Linux, that's in its Proton prefix.
 
 ## Launch options
 
@@ -112,10 +112,19 @@ A zip with a `modset.toml`, at the top or in the zip's one folder:
 ```toml
 description = "One button in the song list jumps to a random song."
 target = { steam = 4452700 }
-requires = ["github:btrepp/game-mods#bepinex-il2cpp-linux"]
 
 [files] # path in the package = path in the game folder
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
+
+[requires]
+"github:btrepp/game-mods#bepinex-il2cpp-linux" = true
+```
+
+To override a setting of something it requires, say so there instead of `true`:
+
+```toml
+[requires."github:btrepp/game-mods#bepinex-il2cpp-linux".settings.Logging]
+UnityLogListening = false
 ```
 
 Put it on a GitHub release, or anywhere else, and it can be installed. The rest is optional:
@@ -130,8 +139,12 @@ Put it on a GitHub release, or anywhere else, and it can be installed. The rest 
 | `executable` | installed files to make runnable |
 | `launch` | a Steam launch option |
 | `dll-overrides` | DLLs in the game folder that Proton should use over its own |
-| `[settings]` | as in a list |
+| `config` | its settings file, if that's ini-style |
+| `[settings]` | values it needs there, by section |
 | `by-hand` | says why modset can't install it yet |
+
+Paths are in the game folder, unless they start with `%EXE_DIR%/` or with `%LOCALAPPDATA%/`, the
+player's local app data. For a Windows game on Linux, that's in its Proton prefix.
 
 `src/loaders/` and `src/mods/` have examples.
 

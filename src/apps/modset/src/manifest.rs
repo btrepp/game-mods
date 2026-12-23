@@ -21,7 +21,7 @@ pub struct Manifest {
     #[serde(default)]
     pub target: Target,
     #[serde(default)]
-    pub requires: Vec<PackageId>,
+    pub requires: BTreeMap<PackageId, Requirement>,
     #[serde(default)]
     pub executable: Vec<RelPath>,
     /// Steam launch option.
@@ -36,9 +36,42 @@ pub struct Manifest {
     /// Path in the package → where it goes; folders bring everything in them.
     #[serde(default)]
     pub files: BTreeMap<RelPath, RelPath>,
-    /// Values the mod needs in ini-style files, unless the player's list says otherwise.
+    /// Its settings file, which is ini-style.
+    pub config: Option<RelPath>,
+    /// Values for that file, unless a mod that requires this or the player's list says otherwise.
     #[serde(default)]
     pub settings: Settings,
+}
+
+/// Written `true`, or `{ settings = … }` to override some of its settings.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(try_from = "Written")]
+pub struct Requirement {
+    pub settings: Settings,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged, expecting = "expected true, or a table with settings")]
+enum Written {
+    Required(bool),
+    With(With),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct With {
+    settings: Settings,
+}
+
+impl TryFrom<Written> for Requirement {
+    type Error = &'static str;
+    fn try_from(written: Written) -> Result<Self, Self::Error> {
+        match written {
+            Written::Required(true) => Ok(Self::default()),
+            Written::Required(false) => Err("leave it out if it isn't required"),
+            Written::With(With { settings }) => Ok(Self { settings }),
+        }
+    }
 }
 
 /// The game it's for. A mod loader for many games leaves out what it doesn't know.

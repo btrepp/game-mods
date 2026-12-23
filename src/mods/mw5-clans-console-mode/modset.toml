@@ -1,5 +1,6 @@
 description = "Turns on the game's console mode, so gyro aim doesn't flip it to keyboard and mouse."
 target = { steam = 2000890, tested-build = 21801410 }
+config = "%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini"
 
-[settings."%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini".SystemSettings]
+[settings.SystemSettings]
 "MW.ShowAsConsole" = 1

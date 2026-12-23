@@ -131,10 +131,7 @@ fn update(
     let (settings, launch) = if packages.is_empty() {
         (settings::Fixed::new(), None)
     } else {
-        (
-            settings::merge(&list.settings, packages)?,
-            list.launch.as_ref(),
-        )
+        (settings::merge(&list.mods, packages)?, list.launch.as_ref())
     };
     let state = state::load(&game.dir)?;
     let mut wanted = collect::files(packages, &list.mods)?;

@@ -31,7 +31,7 @@ pub fn packages<'a>(
         todo.extend(
             p.manifest
                 .requires
-                .iter()
+                .keys()
                 .map(|dep| (dep.clone(), id.to_string())),
         );
         found.insert(id, p);
@@ -75,13 +75,13 @@ mod tests {
         let (game, requires) = match id.to_string().as_str() {
             "github:t/song" => (
                 "target.steam = 1",
-                r#"["github:t/menu", "github:t/loader"]"#,
+                "{ 'github:t/menu' = true, 'github:t/loader' = true }",
             ),
-            "github:t/menu" => ("target.steam = 1", r#"["github:t/loader"]"#),
-            "github:t/mixed" => ("target.steam = 2", r#"["github:t/menu"]"#),
-            "github:t/loader" => ("", "[]"),
-            "github:t/ping" => ("", r#"["github:t/pong"]"#),
-            "github:t/pong" => ("", r#"["github:t/ping"]"#),
+            "github:t/menu" => ("target.steam = 1", "{ 'github:t/loader' = true }"),
+            "github:t/mixed" => ("target.steam = 2", "{ 'github:t/menu' = true }"),
+            "github:t/loader" => ("", "{}"),
+            "github:t/ping" => ("", "{ 'github:t/pong' = true }"),
+            "github:t/pong" => ("", "{ 'github:t/ping' = true }"),
             other => bail!("no {other}"),
         };
         let manifest = toml::from_str(&format!("description = ''\nrequires = {requires}\n{game}"))?;
