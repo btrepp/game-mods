@@ -1,5 +1,6 @@
 //! A package in a local folder: its `modset.toml` next to its files.
 
+use crate::archive::Picked;
 use crate::manifest::{self, Manifest, Origin, Package};
 use crate::rel_path::{RelPath, relocate};
 use anyhow::{Context, Result, bail};
@@ -18,8 +19,7 @@ pub fn package(folder: &Path) -> Result<Package> {
     })
 }
 
-/// Each wanted file's path in the game folder, and its contents.
-pub fn pick(folder: &Path, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<(RelPath, Vec<u8>)>> {
+pub fn pick(folder: &Path, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<Picked>> {
     let mut picked = Vec::new();
     for (from, to) in files {
         for path in files_under(folder, from)? {
@@ -27,7 +27,12 @@ pub fn pick(folder: &Path, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<(Re
             let Some(dest) = dest else {
                 bail!("{from} is a file, so it needs a file name in the game folder");
             };
-            picked.push((dest, std::fs::read(folder.join(path.as_str()))?));
+            let file = folder.join(path.as_str());
+            picked.push(Picked {
+                path: dest,
+                bytes: std::fs::read(&file)?,
+                executable: is_executable(&file)?,
+            });
         }
     }
     Ok(picked)
@@ -62,4 +67,15 @@ fn files_under(folder: &Path, path: &RelPath) -> Result<Vec<RelPath>> {
     }
     files.retain(|file| file.as_str() != manifest::FILE);
     Ok(files)
+}
+
+#[cfg(unix)]
+fn is_executable(file: &Path) -> Result<bool> {
+    use std::os::unix::fs::PermissionsExt as _;
+    Ok(file.metadata()?.permissions().mode() & 0o100 != 0)
+}
+
+#[cfg(not(unix))]
+fn is_executable(_: &Path) -> Result<bool> {
+    Ok(false)
 }

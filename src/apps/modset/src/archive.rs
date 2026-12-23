@@ -37,12 +37,16 @@ fn root(name: &str) -> Option<RelPath> {
     }
 }
 
-/// Each wanted file's path in the game folder, and its contents.
-pub fn pick(
-    zip: &[u8],
-    root: &RelPath,
-    files: &BTreeMap<RelPath, RelPath>,
-) -> Result<Vec<(RelPath, Vec<u8>)>> {
+/// A wanted file.
+pub struct Picked {
+    /// Its path in the game folder.
+    pub path: RelPath,
+    pub bytes: Vec<u8>,
+    pub executable: bool,
+}
+
+/// The wanted files, given where each goes in the game folder.
+pub fn pick(zip: &[u8], root: &RelPath, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<Picked>> {
     let mut zip = zip::ZipArchive::new(Cursor::new(zip)).context("not a zip")?;
     let mut picked = Vec::new();
     let mut used = BTreeSet::new();
@@ -59,6 +63,7 @@ pub fn pick(
         if path.as_str() == manifest::FILE {
             continue;
         }
+        let executable = entry.unix_mode().is_some_and(|mode| mode & 0o100 != 0);
         let mut contents = None;
         for (from, to) in files {
             let Some(dest) = relocate(&path, from, to) else {
@@ -73,7 +78,11 @@ pub fn pick(
                 contents = Some(bytes);
             }
             used.insert(from);
-            picked.push((dest, contents.clone().unwrap_or_default()));
+            picked.push(Picked {
+                path: dest,
+                bytes: contents.clone().unwrap_or_default(),
+                executable,
+            });
         }
     }
     match files.keys().find(|from| !used.contains(from)) {

@@ -258,7 +258,7 @@ mod tests {
         let two = "requires.'github:t/p0'.settings.S.k = 2";
         assert_eq!(merged(&[], "")?, Some(Value::Whole(0)), "its own");
         assert_eq!(
-            merged(&["requires.'github:t/p0' = true"], "")?,
+            merged(&["requires.'github:t/p0' = {}"], "")?,
             Some(Value::Whole(0))
         );
         assert_eq!(

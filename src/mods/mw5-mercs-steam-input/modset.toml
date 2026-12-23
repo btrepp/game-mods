@@ -1,13 +1,11 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
-target = { steam = 784080, tested-build = 27075519, exe-dir = "MW5Mercs/Binaries/Win64" }
-dll-overrides = ["xinput1_3"]
 
-[files]
-"xinput1_3.dll" = "%EXE_DIR%/xinput1_3.dll"
-"controller_config" = "controller_config"
-"ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
+[target]
+steam = 784080
+tested-build = 27075519
+exe-dir = "MW5Mercs/Binaries/Win64"
 
-# These UE4SS hooks crash MW5: Clans; off here too, which is how it was tested.
+# These hooks crash MW5: Clans; off here too, which is how it was tested.
 [requires."github:btrepp/game-mods#ue4ss".settings.Hooks]
 HookInitGameState = 0
 HookLoadMap = 0
@@ -19,3 +17,11 @@ HookAActorTick = 0
 HookGameViewportClientTick = 0
 HookProcessConsoleExec = 0
 HookUStructLink = 0
+
+[files]
+"xinput1_3.dll" = "%EXE_DIR%/xinput1_3.dll"
+"controller_config" = "controller_config"
+"ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
+
+[launch]
+dll-overrides = ["xinput1_3"]

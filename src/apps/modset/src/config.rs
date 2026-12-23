@@ -13,10 +13,17 @@ use std::path::{Path, PathBuf};
 pub struct ModList {
     /// Which game it is, if no mod says, or where, if it's not Steam's.
     pub target: Option<GamePlace>,
-    /// The Steam launch option, instead of what the mods ask for.
-    pub launch: Option<String>,
+    #[serde(default)]
+    pub launch: LaunchChoice,
     #[serde(default)]
     pub mods: Choices,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LaunchChoice {
+    /// The whole Steam launch option, instead of what the mods ask for.
+    pub command: Option<String>,
 }
 
 pub fn list_file(dir: &Path, game: &GameId) -> PathBuf {
@@ -80,7 +87,7 @@ mod tests {
         let list: ModList = toml::from_str(
             r#"
             target = { path = "/games/one" }
-            launch = "mangohud %command%"
+            launch.command = "mangohud %command%"
             [mods]
             "github:a/on" = { path = "dev" }
             "github:a/repo#off" = false

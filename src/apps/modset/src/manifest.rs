@@ -23,12 +23,7 @@ pub struct Manifest {
     #[serde(default)]
     pub requires: BTreeMap<PackageId, Requirement>,
     #[serde(default)]
-    pub executable: Vec<RelPath>,
-    /// Steam launch option.
-    pub launch: Option<String>,
-    /// DLLs in the game folder that Proton should use over its own.
-    #[serde(default)]
-    pub dll_overrides: Vec<DllName>,
+    pub launch: Launch,
     /// Why modset can't install it yet, and what to do instead.
     pub by_hand: Option<String>,
     /// Someone else's zip that the files are in, if they're not in the package itself.
@@ -43,35 +38,23 @@ pub struct Manifest {
     pub settings: Settings,
 }
 
-/// Written `true`, or `{ settings = … }` to override some of its settings.
+/// Overrides some of the package's settings, if it has any.
 #[derive(Clone, Debug, Default, Deserialize)]
-#[serde(try_from = "Written")]
+#[serde(deny_unknown_fields)]
 pub struct Requirement {
+    #[serde(default)]
     pub settings: Settings,
 }
 
-#[derive(Deserialize)]
-#[serde(untagged, expecting = "expected true, or a table with settings")]
-enum Written {
-    Required(bool),
-    With(With),
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct With {
-    settings: Settings,
-}
-
-impl TryFrom<Written> for Requirement {
-    type Error = &'static str;
-    fn try_from(written: Written) -> Result<Self, Self::Error> {
-        match written {
-            Written::Required(true) => Ok(Self::default()),
-            Written::Required(false) => Err("leave it out if it isn't required"),
-            Written::With(With { settings }) => Ok(Self { settings }),
-        }
-    }
+/// What Steam's launch option has to do.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Launch {
+    /// Starts the game, which is `%command%`.
+    pub command: Option<String>,
+    /// DLLs in the game folder that Proton should use over its own.
+    #[serde(default)]
+    pub dll_overrides: Vec<DllName>,
 }
 
 /// The game it's for. A mod loader for many games leaves out what it doesn't know.

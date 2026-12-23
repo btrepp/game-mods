@@ -1,6 +1,6 @@
 //! Every file a set of packages installs.
 
-use crate::archive;
+use crate::archive::{self, Picked};
 use crate::choice::Choices;
 use crate::dest::{self, Dest};
 use crate::digest::{self, Digest};
@@ -50,7 +50,7 @@ pub fn files(packages: &Packages, choices: &Choices) -> Result<WantedFiles> {
     Ok(all)
 }
 
-fn shipped(package: &Package, mirror: Option<&Link>) -> Result<Vec<(RelPath, Vec<u8>)>> {
+fn shipped(package: &Package, mirror: Option<&Link>) -> Result<Vec<Picked>> {
     let Manifest { files, source, .. } = &package.manifest;
     match (source, &package.origin) {
         (Some(source), _) => archive::pick(
@@ -69,9 +69,11 @@ fn package_files(
     mirror: Option<&Link>,
     exe_dir: Option<&RelPath>,
 ) -> Result<Vec<(Dest, Wanted)>> {
-    let manifest = &package.manifest;
-    let wanted = |(path, bytes): (RelPath, Vec<u8>)| {
-        let executable = manifest.executable.contains(&path);
+    let wanted = |Picked {
+                      path,
+                      bytes,
+                      executable,
+                  }: Picked| {
         let sha256 = digest::of(&bytes);
         let dest = dest::resolve(&path, exe_dir)?;
         Ok((

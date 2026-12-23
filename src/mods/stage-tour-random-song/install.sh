@@ -23,7 +23,7 @@ done
 
 build_check() {
     local tested build
-    tested=$(sed -n 's/^target = .*tested-build = \([0-9]*\).*/\1/p' modset.toml)
+    tested=$(sed -n 's/^tested-build = \([0-9]*\).*/\1/p' modset.toml)
     build=$(sed -n 's/.*"buildid"\s*"\([0-9]*\)".*/\1/p' "$1/steamapps/appmanifest_$APPID.acf")
     [[ -n $build && $build == "$tested" ]] && return 0
     echo "The game is build ${build:-unknown}; this mod was tested on $tested." >&2

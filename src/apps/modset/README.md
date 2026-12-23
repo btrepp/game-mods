@@ -98,7 +98,7 @@ If the mods need a Steam launch option, `apply` sets it and clears it again when
 never replaces one you set yourself: to combine them, put the result in the list.
 
 ```toml
-launch = "mangohud ./run_bepinex.sh %command%" # at the top, above [mods]
+launch.command = "mangohud ./run_bepinex.sh %command%" # at the top, above [mods]
 ```
 
 This asks the running Steam through its debug interface, which is off until you create
@@ -111,42 +111,36 @@ A zip with a `modset.toml`, at the top or in the zip's one folder:
 
 ```toml
 description = "One button in the song list jumps to a random song."
-target = { steam = 4452700 }
+
+[target]
+steam = 4452700
+
+[requires."github:btrepp/game-mods#bepinex-il2cpp-linux"]
+settings.Logging.UnityLogListening = false # overrides that package's settings; can be left out
 
 [files] # path in the package = path in the game folder
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
-
-[requires]
-"github:btrepp/game-mods#bepinex-il2cpp-linux" = true
-```
-
-To override a setting of something it requires, say so there instead of `true`:
-
-```toml
-[requires."github:btrepp/game-mods#bepinex-il2cpp-linux".settings.Logging]
-UnityLogListening = false
 ```
 
 Put it on a GitHub release, or anywhere else, and it can be installed. The rest is optional:
 
 | Key | Is |
 |---|---|
-| `target.steam` | the game; left out for a mod loader that works with several |
-| `target.tested-build` | the Steam build it was tested on; others get a warning |
-| `target.exe-dir` | the folder with the game's program: `%EXE_DIR%` in any package's paths |
-| `target.has` | files the game must have, e.g. ones only its Linux build has |
-| `[source]` `url`, `sha256` | someone else's download that has the files, so you needn't rehost it |
-| `executable` | installed files to make runnable |
-| `launch` | a Steam launch option |
-| `dll-overrides` | DLLs in the game folder that Proton should use over its own |
 | `config` | its settings file, if that's ini-style |
-| `[settings]` | values it needs there, by section |
 | `by-hand` | says why modset can't install it yet |
+| `[target]` `steam` | the game; left out for a mod loader that works with several |
+| `tested-build` | the Steam build it was tested on; others get a warning |
+| `exe-dir` | the folder with the game's program: `%EXE_DIR%` in any package's paths |
+| `has` | files the game must have, e.g. ones only its Linux build has |
+| `[source]` `url`, `sha256` | someone else's download that has the files, so you needn't rehost it |
+| `[launch]` `command` | a Steam launch option |
+| `dll-overrides` | DLLs in the game folder that Proton should use over its own |
+| `[settings]` | values it needs in its `config`, by section |
 
 Paths are in the game folder, unless they start with `%EXE_DIR%/` or with `%LOCALAPPDATA%/`, the
 player's local app data. For a Windows game on Linux, that's in its Proton prefix.
 
-`src/loaders/` and `src/mods/` have examples.
+A mod loader is a package like any other. `src/mods/` has examples of both.
 
 ## Not there yet
 

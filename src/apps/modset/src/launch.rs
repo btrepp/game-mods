@@ -36,7 +36,7 @@ pub fn wanted(listed: Option<&String>, packages: &Packages) -> Wanted {
     }
     let mut needed: BTreeSet<String> = packages
         .values()
-        .filter_map(|p| p.manifest.launch.clone())
+        .filter_map(|p| p.manifest.launch.command.clone())
         .collect();
     let env = overrides(packages);
     if needed.is_empty() && env.is_some() {
@@ -61,7 +61,7 @@ pub fn wanted(listed: Option<&String>, packages: &Packages) -> Wanted {
 fn overrides(packages: &Packages) -> Option<String> {
     let dlls: BTreeSet<&DllName> = packages
         .values()
-        .flat_map(|p| &p.manifest.dll_overrides)
+        .flat_map(|p| &p.manifest.launch.dll_overrides)
         .collect();
     let names: Vec<String> = dlls.into_iter().map(ToString::to_string).collect();
     (!cfg!(windows) && !names.is_empty())
@@ -90,7 +90,7 @@ pub fn update(
         Step::Conflict(needs) => {
             say!("  your Steam launch option is in the way: {now}");
             say!("    these mods need: {needs}");
-            say!("    put one that does both at the top of your list, as launch = '…'");
+            say!("    put one that does both at the top of your list, as launch.command = '…'");
             return None;
         }
         Step::Set(_) | Step::Clear if !apply => {
@@ -255,8 +255,8 @@ mod tests {
             Ok(super::wanted(None, &packages))
         };
         let (a, b) = (
-            "dll-overrides = ['dwmapi']",
-            "dll-overrides = ['xinput1_3', 'dwmapi']",
+            "launch.dll-overrides = ['dwmapi']",
+            "launch.dll-overrides = ['xinput1_3', 'dwmapi']",
         );
         let both = r#"WINEDLLOVERRIDES="dwmapi,xinput1_3=n,b""#;
         assert_eq!(
@@ -264,11 +264,11 @@ mod tests {
             Wanted::Needed(format!("{both} %command%"))
         );
         assert_eq!(
-            wanted(&[a, b, "launch = './m %command%'"])?,
+            wanted(&[a, b, "launch.command = './m %command%'"])?,
             Wanted::Needed(format!("{both} ./m %command%"))
         );
         assert_eq!(
-            wanted(&["launch = 'x'", "launch = 'y'"])?,
+            wanted(&["launch.command = 'x'", "launch.command = 'y'"])?,
             Wanted::Several(vec!["x".into(), "y".into()])
         );
         assert_eq!(wanted(&[""])?, Wanted::Nothing);

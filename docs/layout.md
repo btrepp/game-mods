@@ -7,7 +7,9 @@ environment-specific config.
 `src/` is cut by **what the thing produces**, like world's `src/apps` vs `src/libs`, and
 flat inside each folder (no grouping by engine or platform):
 
-- `src/mods/*`: one mod per folder, named `<game>-<what it does>`:
+- `src/mods/*`: one package per folder. Our mods are named `<game>-<what it does>`. Other people's
+  mod loaders, which our mods require, go by their own names and are only a `modset.toml` that
+  points at the official download. A mod has:
   - `modset.toml`: what it is, the game and build it was tested on, what it requires and what
     it installs. [modset](../src/apps/modset/README.md) reads it.
   - `default.nix` builds it, `README.md` is how to use it, and `FINDINGS.md` is how the game
@@ -18,8 +20,6 @@ flat inside each folder (no grouping by engine or platform):
 - `src/apps/*`: things you build or run to *make* a mod (type-dump plugin, disassembler,
   mod-loader probe). As in world, an app produces something runnable. Apps are shared
   across mods, so they never name a game.
-- `src/loaders/*`: other people's mod loaders as modset packages, for our mods to require. Each is
-  only a `modset.toml` pointing at the official download, with its checksum.
 - `dist/`: how mods are distributed. It builds the release zips from the mod packages,
   leaving out `vendor/`, because install.sh downloads its pinned dependencies itself and
   the zips should only redistribute our own files.
