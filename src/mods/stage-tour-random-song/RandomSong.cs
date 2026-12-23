@@ -98,7 +98,7 @@ internal static unsafe class MenuPress
     /// Our button, pressed while the song list itself has focus (not Find or More Info).
     private static bool Ours(MenuAction action, MenuInputState state) =>
         action == Plugin.Button.Value && state == MenuInputState.Press
-        && Library.Open != null && Library.Open._page.IsCurrentPage && Library.Open._songList.NavGroup.Focused;
+        && Library.Open is not null && Library.Open._page.IsCurrentPage && Library.Open._songList.NavGroup.Focused;
 }
 
 /// Picks a random row and selects it the way the game does.

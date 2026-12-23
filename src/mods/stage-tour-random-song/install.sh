@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install the random song button into STAGE TOUR's native Linux build (see README.md).
-#   ./install.sh [--force]           BepInEx, then the plugin once RandomSong.dll is built
+#   ./install.sh [--force]           BepInEx (if missing) and the plugin
 #   ./install.sh --uninstall [--all] remove the plugin (--all: BepInEx too)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -18,6 +18,8 @@ for arg in "$@"; do
     *) echo "unknown option: $arg" >&2; exit 1 ;;
     esac
 done
+
+[[ -n $REMOVE || -f RandomSong.dll ]] || { echo "RandomSong.dll is missing: use a release zip or nix build." >&2; exit 1; }
 
 build_check() {
     python3 - "$1" <<'PY'
@@ -74,10 +76,6 @@ else
     printf '[Logging]\n\nUnityLogListening = false\n' >> "$CFG"
 fi
 
-if [[ -f RandomSong.dll ]]; then
-    install -Dm644 RandomSong.dll "$GAME/BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
-    echo "Installed. Press Select in the song list."
-else
-    echo "BepInEx is in place; now build RandomSong.dll (README.md, steps 2-4) and rerun."
-fi
-echo "Steam launch option: ./run_bepinex.sh %command%"
+install -Dm644 RandomSong.dll "$GAME/BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
+echo "Installed. Set the game's launch option in Steam: ./run_bepinex.sh %command%"
+echo "Then press Select in the song list."

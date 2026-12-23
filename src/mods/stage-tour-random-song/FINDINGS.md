@@ -29,3 +29,10 @@ Start opens customisation. Select does nothing there.
 `SongList` feeds a virtual list. Rows whose `GetPrefabAt(i)` is `_songPrefab` are songs; the
 rest are headers, sections and playlists. `NavGroup.SelectElement(row)` moves the highlight
 like the game does, so the preview and info panel follow.
+
+## Building without the game
+
+The plugin refers to the game's classes by name, so the compiler only needs their outline:
+`stubs/` declares the few members used. After changing `RandomSong.cs` to use more of the
+game, add those there; the real signatures are in the installed `BepInEx/interop/*.dll`.
+The IL is identical to a build against the real interop files (checked on 27382270).
