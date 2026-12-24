@@ -126,7 +126,7 @@ fn update(
     list: &config::ModList,
     packages: &resolve::Packages,
 ) -> Result<()> {
-    report::game(game, packages);
+    report::game(game, packages, &list.mods);
     game::check(game, packages)?;
     // With every mod off, their settings and launch option go too.
     let (settings, launch) = if packages.is_empty() {
@@ -144,6 +144,7 @@ fn update(
             game.name
         );
     }
+    warn_missing(game, &list.mods, packages)?;
     let mut wanted = collect::files(packages, &list.mods)?;
     settings::overlay(&settings, &mut wanted)?;
     game::check_roots(game, wanted.keys())?;
@@ -170,6 +171,26 @@ fn update(
         after.build = game::build(game).filter(|_| !packages.is_empty());
         state::save(&game.dir, &after)?;
         say!("  done");
+    }
+    Ok(())
+}
+
+/// Only a warning: another version of the same mod may have other files.
+fn warn_missing(
+    game: &Game,
+    choices: &choice::Choices,
+    packages: &resolve::Packages,
+) -> Result<()> {
+    let exe_dir = resolve::exe_dir(packages)?;
+    let exists = |dest: &dest::Dest| {
+        game::root(game, dest.root).is_ok_and(|root| root.join(dest.path.as_str()).exists())
+    };
+    for (id, package) in packages {
+        if choices.get(id).is_some_and(|choice| choice.external) {
+            for dest in collect::missing(package, exe_dir, exists)? {
+                say!("  warning: your list says {id} is already installed, but {dest} isn't there");
+            }
+        }
     }
     Ok(())
 }

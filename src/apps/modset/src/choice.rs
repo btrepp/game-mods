@@ -21,6 +21,8 @@ pub struct Choice {
     pub place: Option<PackagePlace>,
     /// A mirror of the download it points at.
     pub source: Option<Link>,
+    /// The player installed its files some other way, so leave those to them.
+    pub external: bool,
     /// Overrides for its settings file.
     pub settings: Settings,
 }
@@ -43,7 +45,7 @@ pub enum GamePlace {
 #[derive(Deserialize)]
 #[serde(
     untagged,
-    expecting = "expected true, false, or a table with any of path, from, source, settings and enabled"
+    expecting = "expected true, false, or a table with any of path, from, source, external, settings and enabled"
 )]
 enum Written {
     Enabled(bool),
@@ -58,6 +60,8 @@ struct Table {
     source: Option<Link>,
     enabled: Option<bool>,
     #[serde(default)]
+    external: bool,
+    #[serde(default)]
     settings: Settings,
 }
 
@@ -70,6 +74,7 @@ impl TryFrom<Written> for Choice {
                     enabled,
                     place: None,
                     source: None,
+                    external: false,
                     settings: Settings::new(),
                 });
             }
@@ -81,10 +86,14 @@ impl TryFrom<Written> for Choice {
             (None, Some(from)) => Some(PackagePlace::Package(from)),
             (None, None) => None,
         };
+        if table.external && table.source.is_some() {
+            bail!("it's external, so its download isn't used");
+        }
         Ok(Self {
             enabled: table.enabled.unwrap_or(true),
             place,
             source: table.source,
+            external: table.external,
             settings: table.settings,
         })
     }
@@ -122,6 +131,7 @@ mod tests {
             enabled: true,
             place: Some(PackagePlace::Folder("/lists/dev".into())),
             source: None,
+            external: false,
             settings: Settings::new(),
         };
         assert_eq!(get("github:a/song")?, Some(song));
@@ -140,6 +150,7 @@ mod tests {
             "{ pth = '/x' }",
             "{ path = '/x', from = 'github:a/b' }",
             "{ from = 'a/b' }",
+            "{ external = true, source = 'https://my.host/x.zip' }",
         ] {
             assert!(
                 toml::from_str::<Choices>(&format!("'github:a/song' = {bad}")).is_err(),

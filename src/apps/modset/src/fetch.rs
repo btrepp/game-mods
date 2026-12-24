@@ -8,7 +8,7 @@ use crate::download;
 use crate::folder;
 use crate::github::{self, Found};
 use crate::lock::{self, Lock, Locked};
-use crate::manifest::{Origin, Package};
+use crate::manifest::{Origin, OwnZip, Package};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result};
 
@@ -22,20 +22,19 @@ pub fn package(id: &PackageId, place: Option<&PackagePlace>, lock: &Lock) -> Res
 
 /// `from` is what the list says to use instead.
 fn download(id: &PackageId, from: Option<&PackageId>, lock: &Lock) -> Result<Package> {
-    let (locked, zip) = match lock::get(lock, id).filter(|l| l.from.as_ref() == from) {
+    let (locked, bytes) = match lock::get(lock, id).filter(|l| l.from.as_ref() == from) {
         Some(locked) => (
             locked.clone(),
             download::archive(&locked.url, &locked.sha256)?,
         ),
         None => newest(id, from)?,
     };
-    let archive = archive::open(&zip).with_context(|| locked.url.to_string())?;
+    let archive = archive::open(&bytes).with_context(|| locked.url.to_string())?;
     Ok(Package {
         manifest: archive.manifest,
         origin: Origin::Download {
             locked: Box::new(locked),
-            root: archive.root,
-            zip,
+            zip: archive.root.map(|root| OwnZip { root, bytes }),
         },
     })
 }

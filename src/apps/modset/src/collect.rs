@@ -37,7 +37,14 @@ pub fn files(packages: &Packages, choices: &Choices) -> Result<WantedFiles> {
     let mut all = WantedFiles::new();
     let mut from: BTreeMap<Dest, &PackageId> = BTreeMap::new();
     for (id, package) in packages {
-        let mirror = choices.get(id).and_then(|choice| choice.source.as_ref());
+        let choice = choices.get(id);
+        if choice.is_some_and(|choice| choice.external) {
+            continue;
+        }
+        if let Some(by_hand) = &package.manifest.by_hand {
+            bail!("modset can't install {id} yet: {by_hand}");
+        }
+        let mirror = choice.and_then(|choice| choice.source.as_ref());
         for (path, wanted) in
             package_files(package, mirror, exe_dir).with_context(|| format!("package {id}"))?
         {
@@ -50,6 +57,19 @@ pub fn files(packages: &Packages, choices: &Choices) -> Result<WantedFiles> {
     Ok(all)
 }
 
+/// Files that a package the player installed themselves would have, but aren't there.
+pub fn missing(
+    package: &Package,
+    exe_dir: Option<&RelPath>,
+    exists: impl Fn(&Dest) -> bool,
+) -> Result<Vec<Dest>> {
+    let named = package.manifest.files.values();
+    let dests = named
+        .map(|path| dest::resolve(path, exe_dir))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(dests.into_iter().filter(|dest| !exists(dest)).collect())
+}
+
 fn shipped(package: &Package, mirror: Option<&Link>) -> Result<Vec<Picked>> {
     let Manifest { files, source, .. } = &package.manifest;
     match (source, &package.origin) {
@@ -60,7 +80,13 @@ fn shipped(package: &Package, mirror: Option<&Link>) -> Result<Vec<Picked>> {
         ),
         (None, _) if mirror.is_some() => bail!("it has no separate download to give a source for"),
         (None, Origin::Local(folder)) => folder::pick(folder, files),
-        (None, Origin::Download { root, zip, .. }) => archive::pick(zip, root, files),
+        (None, Origin::Download { zip: Some(zip), .. }) => {
+            archive::pick(&zip.bytes, &zip.root, files)
+        }
+        (None, Origin::Download { zip: None, .. }) if files.is_empty() => Ok(Vec::new()),
+        (None, Origin::Download { zip: None, .. }) => {
+            bail!("it's only a modset.toml, so it needs a [source] to get its files from")
+        }
     }
 }
 

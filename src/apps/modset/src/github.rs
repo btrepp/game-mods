@@ -46,14 +46,15 @@ pub fn newest(repo: &Repo) -> Result<Found> {
             break;
         }
     }
-    pick(all, &repo.file_name())
+    pick(all, repo.package())
 }
 
 /// By date, since GitHub doesn't list them in order.
-fn pick(releases: Vec<Release>, file: &str) -> Result<Found> {
+fn pick(releases: Vec<Release>, package: &str) -> Result<Found> {
+    let files = [format!("{package}.zip"), format!("{package}.toml")];
     let published = releases.into_iter().filter(|r| !r.draft && !r.prerelease);
     let with_file = published.filter_map(|r| {
-        let asset = r.assets.into_iter().find(|a| a.name == file)?;
+        let asset = r.assets.into_iter().find(|a| files.contains(&a.name))?;
         Some((
             r.published_at?,
             Found {
@@ -64,7 +65,7 @@ fn pick(releases: Vec<Release>, file: &str) -> Result<Found> {
     });
     match with_file.max_by(|(a, _), (b, _)| a.cmp(b)) {
         Some((_, found)) => Ok(found),
-        None => bail!("no release has a {file}"),
+        None => bail!("no release has a {package}.zip or {package}.toml"),
     }
 }
 
@@ -82,14 +83,16 @@ mod tests {
         };
         let list = [
             release("other-1", "2026-12-25T00:00:00Z", false, "other-song.zip"),
+            release("loader-1", "2026-12-20T00:00:00Z", false, "loader.toml"),
             release("song-1", "2026-12-21T00:00:00Z", false, "song.zip"),
             release("song-3", "2026-12-23T00:00:00Z", false, "song.zip"),
             release("song-2", "2026-12-22T00:00:00Z", false, "song.zip"),
             release("song-4", "2026-12-24T00:00:00Z", true, "song.zip"),
         ];
         let parse = || serde_json::from_str::<Vec<Release>>(&format!("[{}]", list.join(",")));
-        assert_eq!(pick(parse()?, "song.zip")?.release, "song-3");
-        assert!(pick(parse()?, "missing.zip").is_err());
+        assert_eq!(pick(parse()?, "song")?.release, "song-3");
+        assert_eq!(pick(parse()?, "loader")?.release, "loader-1");
+        assert!(pick(parse()?, "missing").is_err());
         Ok(())
     }
 }

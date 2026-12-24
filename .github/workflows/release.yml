@@ -1,4 +1,5 @@
-# Build every mod's release zip (nix build .#dist) on each push and PR.
+# Build every mod's release file (nix build .#dist) on each push and PR: a zip,
+# or only its modset.toml if there's nothing else to it.
 # On main, release each mod whose built package changed: its version is a hash
 # of the package's contents (nix narHash), so a mod gets a new release exactly
 # when the files it ships change, and an existing <mod>-<hash> release means
@@ -28,15 +29,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: dist
-          path: result/*.zip
+          path: result/*
 
       - name: release changed mods
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for zip in result/*.zip; do
-            mod=$(basename "$zip" .zip)
+          for file in result/*; do
+            mod=$(basename "${file%.*}")
             nar=$(nix path-info --json ".#$mod" | jq -r '.. | .narHash? // empty' | head -1)
             [ -n "$nar" ] || { echo "no narHash for $mod"; exit 1; }
             tag="$mod-$(printf %s "$nar" | sha256sum | cut -c1-10)"
@@ -44,7 +45,7 @@ jobs:
               echo "$mod: unchanged ($tag)"
             else
               echo "$mod: new release $tag"
-              gh release create "$tag" "$zip" --target "$GITHUB_SHA" \
+              gh release create "$tag" "$file" --target "$GITHUB_SHA" \
                 --title "$tag" --notes "Built from ${GITHUB_SHA::7}. Version = hash of the mod's files."
             fi
           done

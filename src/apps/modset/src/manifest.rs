@@ -67,14 +67,21 @@ pub struct Source {
 
 #[derive(Clone, Debug)]
 pub enum Origin {
-    /// `root` is the folder in the zip that has the manifest.
     Download {
         locked: Box<Locked>,
-        root: RelPath,
-        zip: Vec<u8>,
+        /// Only a `modset.toml` when absent.
+        zip: Option<OwnZip>,
     },
     /// A folder.
     Local(PathBuf),
+}
+
+/// The zip that a package came in.
+#[derive(Clone, Debug)]
+pub struct OwnZip {
+    /// The folder in it that has the manifest.
+    pub root: RelPath,
+    pub bytes: Vec<u8>,
 }
 
 #[derive(Clone, Debug)]

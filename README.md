@@ -7,15 +7,15 @@ mod hooks in.
 
 ## Mods
 
-| Mod | Game | What it does | Tested builds |
-|---|---|---|---|
-| [mw5-clans-console-mode](src/mods/mw5-clans-console-mode/) | MechWarrior 5: Clans | Turns on the game's console mode (`MW.ShowAsConsole`): controller prompts and controls that keep working with Steam Input gyro → mouse | 21801410 |
-| [mw5-clans-steam-input](src/mods/mw5-clans-steam-input/) | MechWarrior 5: Clans | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) | 21801410 |
-| [mw5-mercs-steam-input](src/mods/mw5-mercs-steam-input/) | MechWarrior 5: Mercenaries | Native Steam Input: the game's own actions, a default layout, and a VR layer used blind in a headset | 27075519 |
-| [mw5-mercs-vr](src/mods/mw5-mercs-vr/) | MechWarrior 5: Mercenaries | VR with a WiVRn headset: MechWarriorVR patched for 1.16 (Instant Action works), UEVR, a HUD readable on snow and fog | 27075519 |
-| [pragmata-suppress-mouse-switch](src/mods/pragmata-suppress-mouse-switch/) | PRAGMATA | Stops mouse input from switching the game out of controller mode; the camera still takes mouse movement, including in ADS (e.g. Steam Input gyro → mouse) | 24543093 |
-| [pragmata-steam-input](src/mods/pragmata-steam-input/) | PRAGMATA | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) | 24543093 |
-| [stage-tour-random-song](src/mods/stage-tour-random-song/) | STAGE TOUR | One button in the song list jumps to a random song (native Linux build, BepInEx 6) | 27382270 |
+| Mod | Game | What it does |
+|---|---|---|
+| [mw5-clans-console-mode](src/mods/mw5-clans-console-mode/) | MechWarrior 5: Clans | Turns on the game's console mode (`MW.ShowAsConsole`): controller prompts and controls that keep working with Steam Input gyro → mouse |
+| [mw5-clans-steam-input](src/mods/mw5-clans-steam-input/) | MechWarrior 5: Clans | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) |
+| [mw5-mercs-steam-input](src/mods/mw5-mercs-steam-input/) | MechWarrior 5: Mercenaries | Native Steam Input: the game's own actions, a default layout, and a VR layer used blind in a headset |
+| [mw5-mercs-vr](src/mods/mw5-mercs-vr/) | MechWarrior 5: Mercenaries | VR with a WiVRn headset: MechWarriorVR patched for 1.16 (Instant Action works), UEVR, a HUD readable on snow and fog |
+| [pragmata-suppress-mouse-switch](src/mods/pragmata-suppress-mouse-switch/) | PRAGMATA | Stops mouse input from switching the game out of controller mode; the camera still takes mouse movement, including in ADS (e.g. Steam Input gyro → mouse) |
+| [pragmata-steam-input](src/mods/pragmata-steam-input/) | PRAGMATA | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) |
+| [stage-tour-random-song](src/mods/stage-tour-random-song/) | STAGE TOUR | One button in the song list jumps to a random song (native Linux build, BepInEx 6) |
 
 [modset](src/apps/modset/) installs them all except mw5-mercs-vr. List the ones you want for a
 game:

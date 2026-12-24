@@ -1,5 +1,6 @@
 //! What the player sees.
 
+use crate::choice::Choices;
 use crate::game::Game;
 use crate::game_id::GameId;
 use crate::lock::{self, Lock, Locked};
@@ -7,7 +8,7 @@ use crate::manifest::{Origin, Package};
 use crate::plan::Plan;
 use crate::resolve::Packages;
 
-pub fn game(game: &Game, packages: &Packages) {
+pub fn game(game: &Game, packages: &Packages, choices: &Choices) {
     say!("{} ({})", game.name, game.dir.display());
     for (id, Package { origin, manifest }) in packages {
         let from = match origin {
@@ -18,13 +19,18 @@ pub fn game(game: &Game, packages: &Packages) {
                 .map(|from| format!(" (from {from})"))
                 .unwrap_or_default(),
         };
-        say!("  {id}{from}: {}", manifest.description);
+        let external = choices.get(id).is_some_and(|choice| choice.external);
+        let external = if external { " (installed by you)" } else { "" };
+        say!("  {id}{from}{external}: {}", manifest.description);
     }
 }
 
 pub fn plan(plan: &Plan) {
     for path in &plan.blocked {
         say!("  in the way (not modset's, or changed since): {path}");
+    }
+    if !plan.blocked.is_empty() {
+        say!("  if you installed that mod yourself, give it external = true in your list");
     }
     for path in &plan.left_behind {
         say!("  leaving {path}: changed since modset wrote it");

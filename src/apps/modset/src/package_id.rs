@@ -12,12 +12,12 @@ const GITHUB: &str = "github:";
 #[serde(try_from = "String", into = "String")]
 pub enum PackageId {
     GitHub(Repo),
-    /// A zip.
+    /// A zip or a `modset.toml`.
     Link(Link),
 }
 
 /// `github:owner/repo`, or `github:owner/repo#package` for one of several: the newest
-/// release with a file called `<repo>.zip` or `<package>.zip`.
+/// release with that `.zip`, or that `.toml` if the package is only a `modset.toml`.
 ///
 /// Invariant: every part is a plain name, and the owner and repo are lowercase, since
 /// GitHub ignores their case.
@@ -36,8 +36,9 @@ impl Repo {
         )
     }
 
-    pub fn file_name(&self) -> String {
-        format!("{}.zip", self.package.as_ref().unwrap_or(&self.repo))
+    /// The package's name, which its file in a release goes by.
+    pub fn package(&self) -> &str {
+        self.package.as_ref().unwrap_or(&self.repo)
     }
 }
 
@@ -143,10 +144,7 @@ mod tests {
         let PackageId::GitHub(several) = name("github:a/b#c")? else {
             bail!("not GitHub")
         };
-        assert_eq!(
-            (one.file_name(), several.file_name()),
-            ("b.zip".to_owned(), "c.zip".to_owned())
-        );
+        assert_eq!((one.package(), several.package()), ("b", "c"));
         Ok(())
     }
 }

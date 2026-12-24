@@ -25,9 +25,6 @@ pub fn packages<'a>(
             continue;
         }
         let p = package(&id).with_context(|| format!("{id}, required by {wanted_by}"))?;
-        if let Some(by_hand) = &p.manifest.by_hand {
-            bail!("modset can't install {id} yet: {by_hand}");
-        }
         todo.extend(
             p.manifest
                 .requires

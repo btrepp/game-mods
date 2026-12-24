@@ -33,7 +33,7 @@ deleted list doesn't.
 - If Steam has updated the game since your last `apply`, `plan` and `apply` say so, in case a mod
   no longer works with it.
 - Files that a mod's own `install.sh` or you put there aren't modset's, so it won't remove them.
-  Uninstall those first.
+  Uninstall those first, or leave them to yourself (see below).
 - Packages are data: nothing in one runs at install time. The mods themselves still run in the
   game, so only list ones you trust.
 
@@ -43,10 +43,10 @@ There's no central list: a package's name is where it is.
 
 | Name | Is |
 |---|---|
-| `github:owner/repo` | the newest release that has a `<repo>.zip` |
-| `github:owner/repo#package` | the newest that has a `<package>.zip`, for repos with several |
-| `https://…/any.zip` | that file, wherever it's hosted |
-| `file:///…/any.zip` | a file on this computer |
+| `github:owner/repo` | the newest release that has a `<repo>.zip` or `<repo>.toml` |
+| `github:owner/repo#package` | the same for `<package>`, in repos with several |
+| `https://…` | that zip or `modset.toml`, wherever it's hosted |
+| `file:///…` | a file on this computer |
 
 There are no version numbers to choose. A game has one copy of each package, shared by the mods
 that require it.
@@ -67,6 +67,22 @@ Instead of `true`, say where to get it:
 
 This also goes for a package that only other mods require, like the last one. Add
 `enabled = false` to install it only while one does.
+
+## Something you installed yourself
+
+If you already have a mod, or a loader that mods require, tell modset instead of installing it
+twice. This also works for ones it can't install itself:
+
+```toml
+[mods]
+"github:btrepp/game-mods#ue4ss" = { external = true }
+```
+
+Its files are then yours to install, update and remove. modset only warns if some seem to be
+missing. It still handles the rest: settings, launch options and whatever else the mod requires.
+If modset had installed it before, it removes its own copy first, so apply before installing yours.
+
+## A game that isn't in Steam
 
 If Steam's copy of the game isn't the one you mean, say so at the top, above `[mods]`:
 
@@ -127,7 +143,12 @@ bepinex = "github:btrepp/game-mods#bepinex-il2cpp-linux"
 UnityLogListening = false
 ```
 
-Put it on a GitHub release, or anywhere else, and it can be installed. The rest is optional:
+Put it on a GitHub release, or anywhere else, and it can be installed.
+
+To package someone else's mod, there's nothing to zip or rehost. Put only a `modset.toml` online,
+with a `[source]` that points at their download. In a GitHub release, call it `<package>.toml`.
+
+The rest is optional:
 
 | Key | Is |
 |---|---|
