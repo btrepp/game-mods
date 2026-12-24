@@ -1,8 +1,8 @@
 description = "One button in the song list jumps to a random song."
+game = "github:btrepp/game-mods#stage-tour"
 settings-file = "BepInEx/config/stage-tour-random-song.cfg"
 
 [requires]
-game = "github:btrepp/game-mods#stage-tour"
 bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 
 [platform.any]

@@ -11,7 +11,7 @@ flat inside each folder (no grouping by engine or platform):
   mod loaders, which our mods require, go by their own names and are only a `modset.toml` that
   points at the official download. Games (`mw5-clans`) are also packages, with only a `modset.toml`
   that says their Steam ID and such. A mod has:
-  - `modset.toml`: what it is, what it requires (its game too) and what it
+  - `modset.toml`: what it is, which game it's for, what it requires and what it
     installs. [modset](../src/apps/modset/README.md) reads it.
   - `default.nix` builds it, `README.md` is how to use it, and `FINDINGS.md` is how the game
     works where the mod hooks in.

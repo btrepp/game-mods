@@ -20,18 +20,27 @@ pub const FILE: &str = "modset.toml";
 #[serde(try_from = "Written")]
 pub struct Manifest {
     pub description: String,
-    /// What it says about a game, if it's a game's own package rather than a mod.
-    pub game: Option<GameFacts>,
+    /// Missing from a mod loader that works with several.
+    pub game: Option<Game>,
     /// Each with the settings to override in it.
     pub requires: BTreeMap<PackageId, Settings>,
     /// Why modset can't install it yet, and what to do instead.
     pub by_hand: Option<String>,
-    /// What it has for which builds of the game. Only empty for a game.
+    /// What it has for which builds of the game. Empty for a game, or a
+    /// set of mods that has nothing of its own.
     pub platforms: BTreeMap<Platform, Variant>,
     /// Its settings file, which is ini-style.
     pub settings_file: Option<RelPath>,
     /// Values for that file, unless a mod that requires this or the player's list says otherwise.
     pub settings: Settings,
+}
+
+/// What it says about a game, if it's a game's own package.
+pub fn game_facts(manifest: &Manifest) -> Option<&GameFacts> {
+    match &manifest.game {
+        Some(Game::Is(facts)) => Some(facts),
+        Some(Game::For(_)) | None => None,
+    }
 }
 
 /// What a package has for one build of the game.
@@ -58,7 +67,18 @@ pub struct Launch {
     pub dll_overrides: Vec<DllName>,
 }
 
-/// What mods need to know about a game. They require its package, like any other.
+/// Written `game = "github:…"` in a mod, and as a table in the game's own package.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(
+    untagged,
+    expecting = "expected the game's package, or a table with steam and exe-dir if this is it"
+)]
+pub enum Game {
+    For(PackageId),
+    Is(GameFacts),
+}
+
+/// What mods need to know about a game.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct GameFacts {

@@ -1,6 +1,4 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
-
-[requires]
 game = "github:btrepp/game-mods#pragmata"
 
 [platform.windows-x64]

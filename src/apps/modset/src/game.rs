@@ -30,11 +30,14 @@ pub struct InSteam {
 
 /// Which game the mods are for. The list has the last word; an emptied one falls back on the
 /// lock.
-pub fn which(list: &ModList, lock: &Lock, packages: &Packages) -> Result<Option<GamePlace>> {
+pub fn which(list: &ModList, lock: &Lock, packages: &Packages) -> Option<GamePlace> {
     match &list.game.place {
-        Some(place) => Ok(Some(place.clone())),
-        None if packages.is_empty() => Ok(lock.game.clone()),
-        None => Ok(resolve::steam_app(packages)?.map(GamePlace::Steam)),
+        Some(place) => Some(place.clone()),
+        None => match resolve::game(packages) {
+            Some(facts) => facts.steam.map(GamePlace::Steam),
+            None if packages.is_empty() => lock.game.clone(),
+            None => None,
+        },
     }
 }
 

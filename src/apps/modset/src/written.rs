@@ -1,6 +1,6 @@
 //! `modset.toml` as it's written, where requirements have short names.
 
-use crate::manifest::{GameFacts, Manifest, Variant};
+use crate::manifest::{Game, Manifest, Variant};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
 use crate::rel_path::RelPath;
@@ -18,11 +18,12 @@ pub struct Written {
     description: String,
     settings_file: Option<RelPath>,
     by_hand: Option<String>,
-    game: Option<GameFacts>,
+    game: Option<Game>,
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
-    /// By build of the game. A mod has to say, even if it's `any`.
+    /// By build of the game. A mod has to say, even if it's `any`, unless it
+    /// only requires others.
     #[serde(default)]
     platform: BTreeMap<Platform, Variant>,
     /// By a name from `requires`, or `self`.
@@ -33,9 +34,9 @@ pub struct Written {
 impl TryFrom<Written> for Manifest {
     type Error = anyhow::Error;
     fn try_from(mut written: Written) -> Result<Self> {
-        if written.game.is_some() {
+        if matches!(written.game, Some(Game::Is(_))) {
             check_game(&written)?;
-        } else if written.platform.is_empty() {
+        } else if written.platform.is_empty() && !is_set(&written) {
             bail!(
                 "it doesn't say which builds of the game it's for: it needs a [platform.any], or ones like [platform.windows-x64]"
             );
@@ -53,6 +54,14 @@ impl TryFrom<Written> for Manifest {
     }
 }
 
+/// Whether it's only a set of other mods, with settings for them.
+fn is_set(written: &Written) -> bool {
+    !written.requires.is_empty()
+        && written.settings_file.is_none()
+        && written.by_hand.is_none()
+        && !written.settings.contains_key(SELF)
+}
+
 /// A game's package only says things about it, so that mods needn't.
 fn check_game(written: &Written) -> Result<()> {
     let only_game = written.platform.is_empty()
@@ -61,7 +70,9 @@ fn check_game(written: &Written) -> Result<()> {
         && written.settings_file.is_none()
         && written.by_hand.is_none();
     if !only_game {
-        bail!("a package with [game] only describes the game; a mod requires that package instead");
+        bail!(
+            "a package with [game] only describes the game; in a mod, put game = and that package's name"
+        );
     }
     Ok(())
 }
@@ -132,6 +143,12 @@ mod tests {
             "no platform"
         );
         assert!(read("game.steam = 1").is_err(), "a mod that's a game");
-        assert!(toml::from_str::<Manifest>("description = ''\ngame.steam = 1").is_ok());
+        for good in [
+            "game.steam = 1",
+            "game = 'github:t/g'\nrequires.x = 'github:t/a'\nsettings.x.k = 1",
+        ] {
+            let text = format!("description = ''\n{good}");
+            assert!(toml::from_str::<Manifest>(&text).is_ok(), "{good}");
+        }
     }
 }

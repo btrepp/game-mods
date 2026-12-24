@@ -4,6 +4,7 @@
 use crate::choice::{self, Choices};
 use crate::game_choice::GameChoice;
 use crate::list_name::ListName;
+use crate::manifest::{Origin, Package};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -17,22 +18,12 @@ pub struct ModList {
     /// For a game that no mod says, or that they get wrong here.
     #[serde(default)]
     pub game: GameChoice,
-    /// The set to use. What the game's own list says comes first.
+    /// The set to use, on top of the mods here.
     pub set: Option<ListName>,
     #[serde(default)]
     pub launch: LaunchChoice,
     #[serde(default)]
     pub mods: Choices,
-}
-
-/// Mods to turn on together.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ModSet {
-    #[serde(default)]
-    launch: LaunchChoice,
-    #[serde(default)]
-    mods: Choices,
 }
 
 #[derive(Default, Deserialize)]
@@ -78,26 +69,20 @@ pub fn games(dir: &Path) -> Result<Vec<ListName>> {
 pub fn list(dir: &Path, game: &ListName) -> Result<ModList> {
     let (mut list, base) = read::<ModList>(&list_file(dir, game))?;
     choice::anchor(&mut list.mods, list.game.place.as_mut(), &base);
-    match &list.set {
-        None => Ok(list),
-        Some(name) => {
-            let file = dir.join("sets").join(format!("{name}.toml"));
-            let (mut set, base) = read::<ModSet>(&file)?;
-            choice::anchor(&mut set.mods, None, &base);
-            Ok(with_set(list, set))
-        }
-    }
+    Ok(list)
 }
 
-fn with_set(list: ModList, set: ModSet) -> ModList {
-    let mut mods = set.mods;
-    mods.extend(list.mods);
-    let command = list.launch.command.or(set.launch.command);
-    ModList {
-        mods,
-        launch: LaunchChoice { command },
-        ..list
-    }
+/// The set that a game's list uses: a package like any other, in a file here.
+pub fn set(dir: &Path, list: &ModList) -> Result<Option<(PackageId, Package)>> {
+    let Some(name) = &list.set else {
+        return Ok(None);
+    };
+    let file = std::path::absolute(dir.join("sets").join(format!("{name}.toml")))?;
+    let (manifest, base) = read(&file)?;
+    let path = file.to_string_lossy().replace('\\', "/");
+    let id = PackageId::try_from(format!("file:///{}", path.trim_start_matches('/')))?;
+    let origin = Origin::Local(base);
+    Ok(Some((id, Package { origin, manifest })))
 }
 
 /// A file, and the folder that paths in it start from.
@@ -126,7 +111,8 @@ mod tests {
     fn reads_a_mod_list() -> Result<()> {
         let list: ModList = toml::from_str(
             r#"
-            game = { path = "/games/one" }
+            game.path = "/games/one"
+            set = "couch"
             launch.command = "mangohud %command%"
             [mods]
             "github:a/on" = { path = "dev" }
@@ -141,22 +127,6 @@ mod tests {
             on,
             ["github:a/on", "github:a/set", "https://example.com/on.zip"]
         );
-        Ok(())
-    }
-
-    #[test]
-    fn a_games_own_list_comes_before_its_set() -> Result<()> {
-        let list: ModList = toml::from_str(
-            "set = 'vr'\nlaunch.command = 'mine'\nmods = { 'github:a/x' = false, 'github:a/y' = true }",
-        )?;
-        let set: ModSet = toml::from_str(
-            "launch.command = 'its'\nmods = { 'github:a/x' = true, 'github:a/z' = true }",
-        )?;
-        let list = with_set(list, set);
-        let on: Vec<String> = enabled(&list).map(ToString::to_string).collect();
-        assert_eq!(on, ["github:a/y", "github:a/z"]);
-        assert_eq!(list.launch.command.as_deref(), Some("mine"));
-        assert!(toml::from_str::<ModList>("set = '../x'").is_err());
         Ok(())
     }
 }

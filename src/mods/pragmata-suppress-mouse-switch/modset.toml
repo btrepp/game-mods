@@ -1,7 +1,7 @@
 description = "Mouse input no longer switches the game out of controller mode."
+game = "github:btrepp/game-mods#pragmata"
 
 [requires]
-game = "github:btrepp/game-mods#pragmata"
 reframework = "github:btrepp/game-mods#reframework"
 
 [platform.any]

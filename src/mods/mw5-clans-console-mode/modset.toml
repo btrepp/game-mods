@@ -1,8 +1,6 @@
 description = "Turns on the game's console mode, so gyro aim doesn't flip it to keyboard and mouse."
-settings-file = "%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini"
-
-[requires]
 game = "github:btrepp/game-mods#mw5-clans"
+settings-file = "%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini"
 
 [platform.any]
 

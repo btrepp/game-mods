@@ -105,11 +105,16 @@ fn run_game(setup: &Setup, id: &ListName) -> Result<Option<std::path::PathBuf>> 
         Command::Update => &[],
         Command::Plan | Command::Apply => picks,
     };
-    let packages = resolve::packages(config::enabled(&list), |id| {
+    let used = config::set(&args.config, &list)?;
+    let mods = config::enabled(&list).chain(used.as_ref().map(|(id, _)| id));
+    let packages = resolve::packages(mods, list.game.package.as_ref(), |id| {
+        if let Some((_, package)) = used.as_ref().filter(|(set, _)| set == id) {
+            return Ok(package.clone());
+        }
         let choice = list.mods.get(id);
         fetch::package(id, choice.and_then(|c| c.place.as_ref()), keep)
     })?;
-    let place = game::which(&list, &lock, &packages)?;
+    let place = game::which(&list, &lock, &packages);
     let picked = lock::with(&lock, set, place.clone(), &packages);
     if args.command != Command::Plan && picked != lock {
         lock::save(&lock_file, &picked)?;
@@ -119,7 +124,7 @@ fn run_game(setup: &Setup, id: &ListName) -> Result<Option<std::path::PathBuf>> 
         return Ok(None);
     }
     let place = place.context(
-        "which game is this? None of its mods say, so put game = { steam = <app ID> } at the top",
+        "which game is this? None of its mods say, so put game = and its package, or game.steam = and its app ID, at the top",
     )?;
     let game = game::locate(id, place, steam)?;
     update(&setup.args, &game, &list, &packages)?;
@@ -136,12 +141,12 @@ fn update(
     report::game(game, packages, list);
     let exe_dir = match &list.game.exe_dir {
         Some(dir) => Some(dir),
-        None => resolve::exe_dir(packages)?,
+        None => resolve::game(packages).and_then(|facts| facts.exe_dir.as_ref()),
     };
     let platform = detect::platform(&game.dir, exe_dir);
     let chosen = platform::choose(packages, &list.mods, platform)?;
     // With every mod off, their settings and launch option go too.
-    let (settings, launch) = if packages.is_empty() {
+    let (settings, launch) = if resolve::no_mods(packages) {
         (settings::Fixed::new(), None)
     } else {
         (

@@ -28,8 +28,8 @@ Rules:
 - Don't commit third-party binaries or other people's work (REFramework, UE4SS,
   community layouts): install scripts download pinned, checksum-verified releases.
 - Every mod has a modset.toml (format: src/apps/modset/README.md), in this order: description,
-  settings-file, by-hand, requires, platform, settings. A game is its own package, with only
-  description and `[game]`; mods require it as `game`. Each platform is one
+  game, settings-file, by-hand, requires, platform, settings. A game is its own package, with only
+  description and `[game]`; mods name it as `game`. Each platform is one
   block, without sub-headings: `launch.…`, `source.…`, then `files.…` lines.
   Use `[platform.any]` for what isn't tied to a build of the game.
 - FINDINGS.md says which game build it was worked out on. That's a note, not something to keep

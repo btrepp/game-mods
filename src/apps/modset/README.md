@@ -51,12 +51,19 @@ deleted list doesn't.
 
 ## Sets you can switch between
 
-To have more than one line-up for a game, put each in a file in `sets/`, next to `games/`:
+To have more than one line-up for a game, put each in a file in `sets/`, next to `games/`. A set
+is written like any other [package](#making-a-package), but only has mods and settings for them:
 
 ```toml
 # ~/.config/modset/sets/mercs-vr.toml
-[mods]
-"github:someone/a-vr-mod" = true
+description = "Mercs in VR."
+
+[requires]
+input = "github:btrepp/game-mods#mw5-mercs-steam-input"
+vr = "github:someone/a-vr-mod"
+
+[settings.vr.Display]
+Scale = 1.2
 ```
 
 Then the game's list says which one to use:
@@ -66,12 +73,14 @@ Then the game's list says which one to use:
 set = "mercs-vr"
 
 [mods] # always on, whichever set it is
-"github:btrepp/game-mods#mw5-mercs-steam-input" = true
+"github:someone/another-mod" = true
 ```
 
-To switch, change that name and apply: mods that only the old set had are removed. Where both say
-something about a mod, the game's list wins. Each set remembers exactly what was picked for it, so
-switching back gives you the same files. `update` only updates the set in use.
+To switch, change that name and apply: mods that only the old set had are removed. Each set
+remembers exactly what was picked for it, so switching back gives you the same files. `update`
+only updates the set in use.
+
+Because it's a package, you can also put a set online, and others can list it like a mod.
 
 ## Where packages come from
 
@@ -131,15 +140,16 @@ If modset had installed it before, it removes its own copy first, so apply befor
 
 ## Which game
 
-Mods say which game they're for by requiring its package, which knows its Steam ID and where its
-program is. You can override that at the top, above `[mods]`, such as for a copy that isn't
-Steam's:
+Mods name their game's package, which knows its Steam ID and where its program is. All the mods in
+a list have to name the same one. You can override it at the top, above `[mods]`, such as for a
+copy that isn't Steam's:
 
 ```toml
 game.path = "/home/me/Games/STAGE TOUR"
 ```
 
-`game.steam` and `game.exe-dir` work too. Or replace the whole package, as above.
+`game.steam` and `game.exe-dir` work too. `game = "github:…"` uses that package instead of the one
+the mods name.
 
 Before moving to another copy, apply with an empty list, or the old one keeps its files. Paths
 can be relative to the list's folder.
@@ -180,9 +190,9 @@ A zip, 7z or tar.gz with a `modset.toml`, at the top or in its one folder:
 
 ```toml
 description = "One button in the song list jumps to a random song."
+game = "github:btrepp/game-mods#stage-tour"
 
 [requires] # a name to use in this file = where it is
-game = "github:btrepp/game-mods#stage-tour"
 bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 
 [platform.any]
@@ -198,7 +208,7 @@ Put it on a GitHub release, or anywhere else, and it can be installed.
 To package someone else's mod, there's nothing to zip or rehost. Put only a `modset.toml` online,
 with a `source` that points at their download. In a GitHub release, call it `<package>.toml`.
 
-Every package says which builds of the game it's for, with one section for each:
+Every mod says which builds of the game it's for, with one section for each:
 
 - `[platform.any]` is for everything without a section of its own. Use it for scripts, settings,
   textures, most .NET mods and anything else that isn't tied to a build.
@@ -221,7 +231,8 @@ The rest is optional:
 Paths are in the game folder, unless they start with `%EXE_DIR%/` or with `%LOCALAPPDATA%/`, the
 player's local app data. For a Windows game on Linux, that's in its Proton prefix.
 
-A game is a package too, so that every mod for it needn't repeat this. It has nothing else:
+A game is a package too, so that every mod for it needn't repeat this. It has nothing else, and
+mods name it as `game`:
 
 ```toml
 description = "MechWarrior 5: Clans"
@@ -232,7 +243,7 @@ exe-dir = "MW5Clans/Binaries/Win64" # where its program is: %EXE_DIR% in any pac
 ```
 
 If there isn't one for your game yet, put one online next to your mod. A mod loader that works
-with several games doesn't require one. `src/mods/` has examples of mods, loaders and games.
+with several games leaves `game` out. `src/mods/` has examples of mods, loaders and games.
 
 ## Not there yet
 

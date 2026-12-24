@@ -1,7 +1,7 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
+game = "github:btrepp/game-mods#mw5-clans"
 
 [requires]
-game = "github:btrepp/game-mods#mw5-clans"
 ue4ss = "github:btrepp/game-mods#ue4ss"
 
 [platform.windows-x64]

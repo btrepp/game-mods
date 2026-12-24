@@ -1,7 +1,5 @@
 description = "VR with a WiVRn headset: MechWarriorVR patched for game 1.16, UEVR and a readable HUD."
-by-hand = "it needs a download from Nexus and patches it, so run its install.sh"
-
-[requires]
 game = "github:btrepp/game-mods#mw5-mercs"
+by-hand = "it needs a download from Nexus and patches it, so run its install.sh"
 
 [platform.windows-x64]

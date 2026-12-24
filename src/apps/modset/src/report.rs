@@ -10,9 +10,6 @@ use crate::resolve::Packages;
 
 pub fn game(game: &Game, packages: &Packages, list: &ModList) {
     say!("{} ({})", game.name, game.dir.display());
-    if let Some(set) = &list.set {
-        say!("  set: {set}");
-    }
     for (id, Package { origin, manifest }) in packages {
         let from = match origin {
             Origin::Local(folder) => format!(" (from {})", folder.display()),
