@@ -15,7 +15,14 @@ pub fn run(Manage { task, config }: &Manage) -> Result<()> {
         Task::Add(game, package) => {
             let set = match own_set(config, game)? {
                 Some(set) => set,
-                None => start(config, game)?,
+                None => {
+                    let set = PackageId::Set(game.clone());
+                    if !config::set_file(config, game).exists() {
+                        start(config, &set)?;
+                    }
+                    switch(config, game, &set)?;
+                    game.clone()
+                }
             };
             set_add(config, &set, package)?;
             say!("run `modset apply {game}` to install it");
@@ -27,14 +34,14 @@ pub fn run(Manage { task, config }: &Manage) -> Result<()> {
             set_remove(config, &set, package)?;
             say!("run `modset apply {game}` to uninstall it");
         }
-        Task::GameList => games(config)?,
-        Task::GameUse(game, set) => {
-            game_use(config, game, set)?;
+        Task::List => list(config)?,
+        Task::Use { game, set, new } => {
+            if *new {
+                start(config, set)?;
+            }
+            switch(config, game, set)?;
             say!("run `modset apply {game}` to switch");
         }
-        Task::SetList => sets(config)?,
-        Task::SetAdd(set, package) => set_add(config, set, package)?,
-        Task::SetRemove(set, package) => set_remove(config, set, package)?,
     }
     Ok(())
 }
@@ -49,25 +56,30 @@ fn own_set(config: &Path, game: &ListName) -> Result<Option<ListName>> {
         Some(PackageId::Set(set)) => Ok(Some(set)),
         Some(pack @ (PackageId::GitHub(_) | PackageId::Link(_))) => bail!(
             "{game} uses {pack}, which isn't yours to change; put it in a set of yours first:\n  \
-             modset set add my-{game} {pack}\n  modset game use {game} my-{game}"
+             modset use {game} my-{game} --new\n  modset add {game} {pack}"
         ),
     }
 }
 
-/// A game's first set, with the game's name.
-fn start(config: &Path, game: &ListName) -> Result<ListName> {
-    edit::file::<Manifest>(&config::set_file(config, game), |set| {
-        edit_set::start(set, game);
+/// Makes an empty set.
+fn start(config: &Path, set: &PackageId) -> Result<()> {
+    let PackageId::Set(name) = set else {
+        bail!("{set} can't be a new set of yours; give it a plain name");
+    };
+    let file = config::set_file(config, name);
+    if file.exists() {
+        bail!("you already have a set {name}; leave out --new to use it");
+    }
+    edit::file::<Manifest>(&file, |set| {
+        edit_set::start(set, name);
         Ok(())
-    })?;
-    game_use(config, game, &PackageId::Set(game.clone()))?;
-    Ok(game.clone())
+    })
 }
 
-fn game_use(config: &Path, game: &ListName, set: &PackageId) -> Result<()> {
+fn switch(config: &Path, game: &ListName, set: &PackageId) -> Result<()> {
     if let PackageId::Set(name) = set {
         if !config::set_file(config, name).exists() {
-            bail!("you have no set {name}; `modset set add {name} MOD` makes one");
+            bail!("you have no set {name}; to start one, add --new");
         }
         config::set(config, name)?; // before naming one that can't be used
     }
@@ -81,7 +93,6 @@ fn game_use(config: &Path, game: &ListName, set: &PackageId) -> Result<()> {
 
 fn set_add(config: &Path, set: &ListName, package: &PackageId) -> Result<()> {
     edit::file::<Manifest>(&config::set_file(config, set), |text| {
-        edit_set::start(text, set);
         edit_set::add(text, package)
     })?;
     say!("set {set} has {package}");
@@ -90,14 +101,13 @@ fn set_add(config: &Path, set: &ListName, package: &PackageId) -> Result<()> {
 
 fn set_remove(config: &Path, set: &ListName, package: &PackageId) -> Result<()> {
     edit::file::<Manifest>(&config::set_file(config, set), |text| {
-        edit_set::start(text, set);
         edit_set::remove(text, package)
     })?;
     say!("set {set} doesn't have {package} any more");
     Ok(())
 }
 
-fn games(config: &Path) -> Result<()> {
+fn list(config: &Path) -> Result<()> {
     let games = config::games(config)?;
     if games.is_empty() {
         say!("no games yet; `modset add GAME MOD` starts one");
@@ -105,23 +115,15 @@ fn games(config: &Path) -> Result<()> {
     for game in games {
         let list = config::list(config, &game)?;
         match &list.set {
-            Some(set) => say!("{game}: set {}", edit_game::set_name(set)),
-            None => say!("{game}: no set"),
+            Some(set) => say!("game {game} uses set {}", edit_game::set_name(set)),
+            None => say!("game {game} uses no set"),
         }
         for (id, _) in list.mods.iter().filter(|(_, choice)| choice.enabled) {
-            say!("  always: {id}");
+            say!("  always has {id}");
         }
     }
-    Ok(())
-}
-
-fn sets(config: &Path) -> Result<()> {
-    let sets = config::sets(config)?;
-    if sets.is_empty() {
-        say!("no sets yet; `modset set add SET MOD` makes one");
-    }
-    for name in sets {
-        say!("{name}");
+    for name in config::sets(config)? {
+        say!("set {name}");
         for id in config::set(config, &name)?.manifest.requires.keys() {
             say!("  {id}");
         }

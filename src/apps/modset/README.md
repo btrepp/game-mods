@@ -16,18 +16,15 @@ Call the game whatever you like, but always the same. Each game uses one set of 
 
 | Command | Does |
 |---|---|
+| `modset list` | shows your games, and the sets of mods they can use |
+| `modset use <game> <set>` | switches a game to another [set](#sets-and-modpacks), or with `--new`, to a new one |
 | `modset add <game> <mod>` | puts a mod in the set the game uses |
 | `modset remove <game> <mod>` | takes it out |
 | `modset plan <game>` | shows what `apply` would change |
-| `modset apply <game>` | changes it |
+| `modset apply <game>` | makes the game match its set |
 | `modset update <game>` | picks the newest releases, for the next `apply` |
-| `modset game list` | shows your games, and the set each uses |
-| `modset game use <game> <set>` | switches the game to another [set](#sets-and-modpacks) |
-| `modset set list` | shows your sets, and what's in them |
-| `modset set add <set> <mod>` | puts a mod in a set, and makes the set if need be |
-| `modset set remove <set> <mod>` | takes it out |
 
-The first five are short for doing that to the game's active set. Only `apply` touches a game.
+Only `apply` touches a game.
 
 To get it, download the newest `modset-…` from the
 [releases page](https://github.com/btrepp/game-mods/releases?q=modset&expanded=true). It's one
@@ -81,12 +78,12 @@ A game's own file says which set it uses:
 set = "mercs-vr"
 ```
 
-After `modset game use`, `apply` removes the mods that only the old set had. Each set remembers
+After `modset use`, `apply` removes the mods that only the old set had. Each set remembers
 exactly what was picked for it, so switching back gives you the same files. `update` only updates
 the set in use.
 
 Because it's a package, a set can go online as a modpack, and be used by its address:
-`modset game use mw5-mercs github:someone/their-pack`.
+`modset use mw5-mercs github:someone/their-pack`.
 
 Sets can require other sets, as deep as you like. One of your own is `set:<name>`:
 

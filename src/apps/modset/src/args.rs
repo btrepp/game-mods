@@ -10,24 +10,16 @@ use steam_input::endpoint::{Endpoint, default_endpoint};
 
 pub const USAGE: &str = "usage: modset COMMAND [--config DIR]
 
-The set a game uses
-  add GAME MOD            put a mod in it
+  list                    show your games, and the sets of mods they can use
+  use GAME SET [--new]    switch a game to another set, or to a new one
+  add GAME MOD            put a mod in the set the game uses
   remove GAME MOD         take it out
   plan GAME               show what apply would change
-  apply GAME              make the game match it
+  apply GAME              make the game match its set
   update GAME             pick the newest releases, for the next apply
-                          (the last three also take --steam DIR and --cdp HOST:PORT)
 
-Games
-  game list
-  game use GAME SET       switch to another set of mods
-
-Sets
-  set list
-  set add SET MOD         makes the set if need be
-  set remove SET MOD
-
-A MOD is where it is, like github:owner/repo or https://…";
+A MOD is where it is, like github:owner/repo or https://…
+plan, apply and update also take --steam DIR and --cdp HOST:PORT.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -49,14 +41,14 @@ pub struct Manage {
 }
 
 pub enum Task {
-    /// To or from the set that a game uses.
+    List,
+    Use {
+        game: ListName,
+        set: PackageId,
+        new: bool,
+    },
     Add(ListName, PackageId),
     Remove(ListName, PackageId),
-    GameList,
-    GameUse(ListName, PackageId),
-    SetList,
-    SetAdd(ListName, PackageId),
-    SetRemove(ListName, PackageId),
 }
 
 pub struct Args {
@@ -83,7 +75,7 @@ pub fn parse(argv: impl Iterator<Item = String>) -> Result<Asked> {
         ["apply", game] => (Command::Apply, name(game)?),
         ["update", game] => (Command::Update, name(game)?),
         words => {
-            let task = task(words)?;
+            let task = task(words, options.new)?;
             return Ok(Asked::Manage(Manage { task, config }));
         }
     };
@@ -101,22 +93,19 @@ pub fn parse(argv: impl Iterator<Item = String>) -> Result<Asked> {
     }))
 }
 
-fn task(words: &[&str]) -> Result<Task> {
+fn task(words: &[&str], new: bool) -> Result<Task> {
     let id = |text: &str| PackageId::try_from(text.to_owned());
     Ok(match words {
-        ["game", "list"] => Task::GameList,
+        ["list"] => Task::List,
+        ["use", game, set] => Task::Use {
+            game: name(game)?,
+            set: config::set_id((*set).to_owned())?,
+            new,
+        },
         ["add", game, package] => Task::Add(name(game)?, id(package)?),
         ["remove", game, package] => Task::Remove(name(game)?, id(package)?),
-        ["game", "use", game, set] => {
-            Task::GameUse(name(game)?, config::set_id((*set).to_owned())?)
-        }
-        ["set", "list"] => Task::SetList,
-        ["set", "add", set, package] => Task::SetAdd(name(set)?, id(package)?),
-        ["set", "remove", set, package] => Task::SetRemove(name(set)?, id(package)?),
         [] => bail!(USAGE),
-        [only @ ("plan" | "apply" | "update")] => {
-            bail!("{only} which game? See `modset game list`")
-        }
+        [only @ ("plan" | "apply" | "update")] => bail!("{only} which game? See `modset list`"),
         words => bail!("there's no `modset {}`\n\n{USAGE}", words.join(" ")),
     })
 }
@@ -130,6 +119,7 @@ struct Options {
     config: Option<PathBuf>,
     steam: Option<PathBuf>,
     cdp: Option<Endpoint>,
+    new: bool,
 }
 
 /// Options can go anywhere.
@@ -146,6 +136,7 @@ fn split(mut argv: impl Iterator<Item = String>) -> Result<(Vec<String>, Options
             "--cdp" => {
                 options.cdp = Some(argv.next().context("--cdp needs host:port")?.parse()?);
             }
+            "--new" => options.new = true,
             flag if flag.starts_with('-') => bail!("unknown option {flag:?}\n\n{USAGE}"),
             _ => words.push(arg),
         }
@@ -165,24 +156,24 @@ mod tests {
         };
         for good in [
             "help",
+            "list",
             "plan a",
             "apply a --steam /s",
-            "game list",
             "add a github:a/b#c",
-            "game use a vr",
-            "game use a github:a/b",
-            "set add vr set:base",
-            "set remove vr https://a.b/c.zip",
+            "add a set:base",
+            "remove a https://a.b/c.zip",
+            "use a vr",
+            "use a --new vr",
+            "use a github:a/b",
         ] {
             assert!(parse(good).is_ok(), "{good}");
         }
         for bad in [
             "plan",
             "apply a b",
-            "game",
+            "use a",
             "add a",
             "add a b",
-            "set use a b",
             "plan ../a",
             "plan a --what",
         ] {

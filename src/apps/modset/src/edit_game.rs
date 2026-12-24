@@ -1,4 +1,4 @@
-//! `modset game …`: changes a game's list.
+//! Changes to a game's own file.
 
 use crate::package_id::PackageId;
 use toml_edit::{DocumentMut, Item, Value};

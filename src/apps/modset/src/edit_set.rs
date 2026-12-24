@@ -1,4 +1,4 @@
-//! `modset set …`: changes one of the player's sets.
+//! Changes to one of the player's sets.
 
 use crate::list_name::ListName;
 use crate::package_id::{self, PackageId};
@@ -33,7 +33,7 @@ pub fn remove(set: &mut DocumentMut, package: &PackageId) -> Result<()> {
         let key = key_of(requires, package)?;
         Some((requires, key))
     }) else {
-        bail!("{package} isn't in there itself; `modset set list` shows what is");
+        bail!("{package} isn't in there itself; `modset list` shows what is");
     };
     requires.remove(&key);
     let settings = set.get_mut("settings").and_then(Item::as_table_like_mut);
