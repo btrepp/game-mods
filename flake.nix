@@ -9,6 +9,9 @@
       pkgs = nixpkgs.legacyPackages.${system};
       steam-input-bridge = pkgs.callPackage ./src/apps/steam-input-bridge { };
       uevr-loader = pkgs.callPackage ./src/apps/uevr-loader { };
+      # One file each, for computers without nix.
+      modset-static = pkgs.pkgsStatic.callPackage ./src/apps/modset { };
+      modset-windows = pkgs.pkgsCross.mingw-msvcrt-x86_64.callPackage ./src/apps/modset { };
       # Everything in src/mods. One with only a modset.toml points at someone else's download.
       build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge uevr-loader; });
       package = name: _:
@@ -21,9 +24,8 @@
       packages.${system} = mods // {
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
         modset = pkgs.callPackage ./src/apps/modset { };
-        # One file each, for computers without nix.
-        modset-static = pkgs.pkgsStatic.callPackage ./src/apps/modset { };
-        modset-windows = pkgs.pkgsCross.mingwW64.callPackage ./src/apps/modset { };
+        inherit modset-static modset-windows;
+        modset-dist = pkgs.callPackage ./dist/modset.nix { linux = modset-static; windows = modset-windows; };
         inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         inherit uevr-loader;

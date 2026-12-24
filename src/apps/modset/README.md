@@ -18,10 +18,21 @@ modset apply    # change it
 modset update   # pick the newest releases, for the next apply
 ```
 
-These do every game with a list, or only the ones you name (`apply stage-tour`). With nix, run it
-as `nix run .#modset -- plan`. For a computer without nix, `nix build .#modset-static` makes one
-file that runs on any x86-64 Linux, SteamOS included. `.#modset-windows` makes a `modset.exe`,
-which hasn't been run yet.
+These do every game with a list, or only the ones you name (`apply stage-tour`).
+
+To get it, download the newest `modset-…` from the
+[releases page](https://github.com/btrepp/game-mods/releases?q=modset&expanded=true). It's one
+program, with nothing to install:
+
+| For | File | Lists are in |
+|---|---|---|
+| Linux, SteamOS included | `modset-linux-x64.tar.gz` | `~/.config/modset/games/` |
+| Windows | `modset-windows-x64.zip` | `%APPDATA%\modset\games\` |
+| macOS, both kinds | `modset-macos.tar.gz` | `~/.config/modset/games/` |
+
+With nix, `nix run github:btrepp/game-mods#modset -- plan` runs it instead. On Windows and macOS
+it's had automatic tests, but no real game yet. macOS stops programs it doesn't know from a
+browser: allow it with `xattr -d com.apple.quarantine modset`.
 
 `apply` also installs what the mods require. To remove a mod, and anything only it needed, set it
 to `false` or delete its line, then apply. An empty list removes everything modset added; a

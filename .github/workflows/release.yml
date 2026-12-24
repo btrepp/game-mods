@@ -1,10 +1,13 @@
 # Build every mod's release file (nix build .#dist) on each push and PR: a zip,
-# or only its modset.toml if there's nothing else to it.
-# On main, release each mod whose built package changed: its version is a hash
-# of the package's contents (nix narHash), so a mod gets a new release exactly
-# when the files it ships change, and an existing <mod>-<hash> release means
-# "already published". Zips hold no third-party files: each install.sh
-# downloads its pinned, checksum-verified dependencies itself.
+# or only its modset.toml if there's nothing else to it. On main, release each
+# mod whose built package changed: its version is a hash of the package's
+# contents (nix narHash), so a mod gets a new release exactly when the files it
+# ships change, and an existing <mod>-<hash> release means "already published".
+# Zips hold no third-party files: each install.sh downloads its pinned,
+# checksum-verified dependencies itself.
+#
+# modset itself is released the same way, for Linux, Windows and macOS. Its hash
+# is of what it's built from, since the Mac build isn't nix's.
 name: build and release
 
 on:
@@ -20,32 +23,77 @@ concurrency:
   group: release-${{ github.ref }}
 
 jobs:
+  # The computers nix can't stand in for.
+  modset:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked -p modset
+
+      - name: build for both kinds of Mac
+        if: runner.os == 'macOS'
+        run: |
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            rustup target add "$t"
+            cargo build --locked --release -p modset --target "$t"
+          done
+          lipo -create -output modset target/*-apple-darwin/release/modset
+          ./modset 2>&1 | grep usage
+          tar -czf modset-macos.tar.gz modset
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: modset-macos
+          path: modset-macos.tar.gz
+
   dist:
+    needs: modset
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - run: nix build .#dist -L
+      - run: nix build .#modset-dist -L -o modset-dist
       - uses: actions/upload-artifact@v4
         with:
           name: dist
-          path: result/*
+          path: |
+            result/*
+            modset-dist/*
+      - uses: actions/download-artifact@v4
+        with:
+          name: modset-macos
+          path: macos
 
-      - name: release changed mods
+      - name: release what changed
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # release NAME HASHED NOTES FILE...
+          release() {
+            name=$1 notes=$3
+            tag="$name-$(printf %s "$2" | sha256sum | cut -c1-10)"
+            shift 3
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "$name: unchanged ($tag)"
+            else
+              echo "$name: new release $tag"
+              gh release create "$tag" "$@" --target "$GITHUB_SHA" --title "$tag" \
+                --notes "Built from ${GITHUB_SHA::7}. $notes"
+            fi
+          }
           for file in result/*; do
             mod=$(basename "${file%.*}")
             nar=$(nix path-info --json ".#$mod" | jq -r '.. | .narHash? // empty' | head -1)
             [ -n "$nar" ] || { echo "no narHash for $mod"; exit 1; }
-            tag="$mod-$(printf %s "$nar" | sha256sum | cut -c1-10)"
-            if gh release view "$tag" >/dev/null 2>&1; then
-              echo "$mod: unchanged ($tag)"
-            else
-              echo "$mod: new release $tag"
-              gh release create "$tag" "$file" --target "$GITHUB_SHA" \
-                --title "$tag" --notes "Built from ${GITHUB_SHA::7}. Version = hash of the mod's files."
-            fi
+            release "$mod" "$nar" "Version = hash of the mod's files." "$file"
           done
+          drv=$(nix path-info --derivation .#modset-dist)
+          [ -n "$drv" ] || { echo "no derivation for modset"; exit 1; }
+          release modset "$drv" "Version = hash of what it's built from." modset-dist/* macos/*

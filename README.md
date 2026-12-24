@@ -27,8 +27,10 @@ game:
 ```
 
 ```
-nix run github:btrepp/game-mods#modset -- apply
+modset apply
 ```
+
+It's one program for Linux, Windows or macOS: [get it here](src/apps/modset/README.md).
 
 Each mod's zip on the releases page also has an `install.sh` that works without modset. The ones
 for code mods refuse untested game builds unless you pass `--force`; config mods only warn.

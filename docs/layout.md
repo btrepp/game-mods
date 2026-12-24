@@ -23,7 +23,7 @@ flat inside each folder (no grouping by engine or platform):
 - `dist/`: how mods are distributed. It builds a release zip from each mod package (only the
   `modset.toml` for the loaders),
   leaving out `vendor/`, because install.sh downloads its pinned dependencies itself and
-  the zips should only redistribute our own files.
+  the zips should only redistribute our own files. `dist/modset.nix` does the same for modset.
 
 Each mod and app has a `default.nix` (its package); the root `flake.nix` only wires them
 up, and finds mods by their folder. A Steam Workshop item would also belong under `dist/`.

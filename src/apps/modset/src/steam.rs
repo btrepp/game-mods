@@ -41,9 +41,7 @@ fn game(steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
     };
     let folder = RelPath::try_from(get("installdir")?)?;
     let dir = steamapps.join("common").join(folder.as_str());
-    let dir = dir
-        .canonicalize()
-        .with_context(|| format!("{} is missing", dir.display()))?;
+    let dir = dirs::full(&dir).with_context(|| format!("{} is missing", dir.display()))?;
     let build = get("buildid")?.parse().context("buildid")?;
     let app = AppId(get("appid")?.parse().context("appid")?);
     let name = get("name")?;
@@ -72,13 +70,14 @@ fn local_app_data(steamapps: &Path, app: AppId) -> Option<PathBuf> {
 
 fn usual_places() -> Result<Vec<PathBuf>> {
     let home = dirs::home()?;
-    let linux = [
+    let in_home = [
         ".local/share/Steam",
         ".steam/steam",
         ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+        "Library/Application Support/Steam", // macOS
     ];
     let windows = std::env::var_os("ProgramFiles(x86)").map(|dir| PathBuf::from(dir).join("Steam"));
-    Ok(linux
+    Ok(in_home
         .iter()
         .map(|dir| home.join(dir))
         .chain(windows)

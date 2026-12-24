@@ -64,7 +64,7 @@ fn overrides(packages: &Packages) -> Option<String> {
         .flat_map(|p| &p.manifest.launch.dll_overrides)
         .collect();
     let names: Vec<String> = dlls.into_iter().map(ToString::to_string).collect();
-    (!cfg!(windows) && !names.is_empty())
+    (cfg!(target_os = "linux") && !names.is_empty())
         .then(|| format!("WINEDLLOVERRIDES=\"{}=n,b\"", names.join(",")))
 }
 
@@ -240,6 +240,7 @@ mod tests {
         );
     }
 
+    #[cfg(target_os = "linux")] // they're for Proton
     #[test]
     fn joins_dll_overrides() -> Result<()> {
         let wanted = |manifests: &[&str]| -> Result<Wanted> {

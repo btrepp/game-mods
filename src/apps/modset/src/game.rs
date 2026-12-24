@@ -4,6 +4,7 @@ use crate::app_id::AppId;
 use crate::choice::GamePlace;
 use crate::config::ModList;
 use crate::dest::{Dest, Root};
+use crate::dirs;
 use crate::game_id::GameId;
 use crate::lock::Lock;
 use crate::manifest::Package;
@@ -51,7 +52,7 @@ pub fn which(
 pub fn locate(id: &GameId, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {
     match place {
         GamePlace::Path(path) => {
-            let dir = path.canonicalize().with_context(|| path.display().to_string())?;
+            let dir = dirs::full(&path).with_context(|| path.display().to_string())?;
             let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
             Ok(Game { name: id.to_string(), dir, local_app_data, steam: None })
         }
@@ -104,8 +105,11 @@ pub fn is_updated(game: &Game, applied: Option<u32>) -> bool {
     matches!((applied, build(game)), (Some(then), Some(now)) if then != now)
 }
 
-/// Whether it's running (Linux; Windows locks the files).
+/// Whether it's running. Windows locks the files of one that is, so there it needn't be asked.
 pub fn is_running(game: &Game) -> bool {
+    if cfg!(target_os = "macos") {
+        return runs_on_mac(game);
+    }
     let Ok(processes) = std::fs::read_dir("/proc") else {
         return false;
     };
@@ -126,6 +130,18 @@ pub fn is_running(game: &Game) -> bool {
             })
     };
     processes.flatten().any(|process| ours(&process.path()))
+}
+
+/// macOS has no `/proc`, but `ps` gives each program's path.
+fn runs_on_mac(game: &Game) -> bool {
+    let ps = std::process::Command::new("/bin/ps")
+        .args(["-axo", "comm="])
+        .output();
+    ps.is_ok_and(|ps| {
+        String::from_utf8_lossy(&ps.stdout)
+            .lines()
+            .any(|program| Path::new(program).starts_with(&game.dir))
+    })
 }
 
 #[cfg(test)]

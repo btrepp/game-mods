@@ -1,7 +1,7 @@
 //! Where modset keeps its config and downloads.
 
 use anyhow::{Context, Result};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub fn home() -> Result<PathBuf> {
     std::env::home_dir().context("no home folder")
@@ -13,6 +13,15 @@ pub fn config() -> Result<PathBuf> {
 
 pub fn cache() -> Result<PathBuf> {
     base(&["XDG_CACHE_HOME", "LOCALAPPDATA"], ".cache")
+}
+
+/// The full path, without the prefix that Windows puts in front.
+pub fn full(path: &Path) -> std::io::Result<PathBuf> {
+    let full = path.canonicalize()?;
+    let plain = full.to_str().and_then(|text| text.strip_prefix(r"\\?\"));
+    // Only a path on a drive means the same without it.
+    let drive = plain.filter(|text| text.get(1..3) == Some(r":\"));
+    Ok(drive.map(PathBuf::from).unwrap_or(full))
 }
 
 fn base(vars: &[&str], fallback: &str) -> Result<PathBuf> {
