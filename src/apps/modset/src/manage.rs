@@ -51,7 +51,6 @@ fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
     match picked {
         Ok(picked) => {
             lock::save(&lock_file, &picked.lock)?;
-            by_hand(&picked);
         }
         Err(e) => {
             match before {
@@ -63,17 +62,6 @@ fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
     }
     say!("{set} has {package}; run `modset apply {set}` to install it");
     Ok(())
-}
-
-/// Says which packages the player has to see to, as the set can't be applied until then.
-fn by_hand(picked: &pick::Picked) {
-    for (id, package) in &picked.packages {
-        let external = picked.overrides.get(id).is_some_and(|c| c.external);
-        if let Some(why) = package.manifest.by_hand.as_ref().filter(|_| !external) {
-            say!("modset can't install {id} yet: {why}");
-            say!("  then give it external = true in the set's [override]");
-        }
-    }
 }
 
 /// By game, which their mods say. `only` is part of a game's name.
@@ -122,6 +110,6 @@ fn name(place: Option<GamePlace>, steam: &BTreeMap<AppId, Game>) -> String {
 /// Whether it's the last set applied to its game.
 fn is_applied(set: &SetName, place: &GamePlace, steam: &BTreeMap<AppId, Game>) -> bool {
     let game = game::locate(set, place.clone(), steam);
-    let state = game.and_then(|game| state::load(&game.dir));
+    let state = game.and_then(|game| state::load(&game));
     state.is_ok_and(|state| state.set.as_ref() == Some(set))
 }

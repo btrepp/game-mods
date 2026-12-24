@@ -1,11 +1,13 @@
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
-settings-file = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
 
 [platform.windows-x64]
-launch.dll-overrides = ["dwmapi"]
 source.url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip"
 source.sha256 = "251ad0d1381a241750e036f5918cbf2b5d7ec58ebc608cb2dd09d459d0c81e45"
 files."dwmapi.dll" = "%EXE_DIR%/dwmapi.dll"
 files."ue4ss/UE4SS.dll" = "%EXE_DIR%/ue4ss/UE4SS.dll"
 files."ue4ss/UE4SS-settings.ini" = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
 files."ue4ss/LICENSE" = "%EXE_DIR%/ue4ss/LICENSE"
+
+[settings.config]
+path = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
+format = "ini"

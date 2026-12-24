@@ -211,9 +211,9 @@ mod tests {
 
     /// The settings of one mod that has this settings file.
     fn fixed(config: &str, settings: &str) -> Result<Fixed> {
-        let settings = settings.replace("[S]", "[settings.self.S]");
+        let settings = settings.replace("[S]", "[values.self.f.S]");
         let manifest = toml::from_str(&format!(
-            "description = ''\nplatform.any = {{}}\nsettings-file = '{config}'\n{settings}"
+            "description = ''\nplatform.any = {{}}\nsettings.f = {{ path = '{config}', format = 'ini' }}\n{settings}"
         ))?;
         let package = Package {
             origin: Origin::Local("".into()),

@@ -35,6 +35,8 @@ description = "Mercs with gyro aim."
 
 [requires] # any short name = where the mod is
 input = "github:btrepp/game-mods#mw5-mercs-steam-input"
+
+[platform.any]
 ```
 
 Either way, nothing happens to the game until you apply it:
@@ -47,8 +49,9 @@ modset apply mercs
 You only list the mods you want. modset gets what they require, and removes it once nothing requires
 it any more.
 
-A new set needs a `description` and a `[requires]`, even if that's empty. The
-[format reference](format.md#sets) has everything else that can go in it.
+A set is a mod without files of its own, so it needs what every mod does: a `description` and a
+`[platform.any]`. That says it's for any build of the game; the mods in it say which builds they have
+files for. The [format reference](format.md#sets) has everything else that can go in it.
 
 ## Several sets for a game
 
@@ -68,7 +71,7 @@ under "Not for a game yet" until you `apply` or `update` it.
 
 ## Modpacks and sets in sets
 
-A modpack is just a set that's online. Add it like a mod:
+A modpack is just a set that's online, and to modset it's a mod like any other. Add it like one:
 
 ```
 modset add mercs github:someone/their-pack
@@ -89,6 +92,8 @@ description = "Everything in mercs, and a pack."
 [requires]
 base = "set:mercs"
 pack = "github:someone/their-pack"
+
+[platform.any]
 ```
 
 Sets can go in sets as deep as you like. If they disagree on a [setting](#settings) or a
@@ -109,12 +114,31 @@ description = "Random songs, with a console window."
 random-song = "github:btrepp/game-mods#stage-tour-random-song"
 bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 
-[settings.bepinex."Logging.Console"] # the name from [requires], then the section in its settings file
+[platform.any]
+
+[values.bepinex.config."Logging.Console"] # the name from [requires], its settings file, the section
 Enabled = true
 ```
 
 BepInEx would be installed anyway, as the mod requires it. It's listed here so that it has a name to
-use in `[settings]`.
+use in `[values]`. `config` is what BepInEx's package calls its settings file. The
+[catalogue](catalogue.md) says which files each package has.
+
+A game's own settings work the same way, if its package has the file. Say which game it is, and use
+`game` as the name:
+
+```toml
+description = "Clans, without motion blur."
+game = "github:btrepp/game-mods#mw5-clans"
+
+[requires]
+input = "github:btrepp/game-mods#mw5-clans-steam-input"
+
+[platform.any]
+
+[values.game.engine.SystemSettings]
+"r.MotionBlurQuality" = 0
+```
 
 Who wins, from last to first:
 
@@ -177,8 +201,7 @@ random-song = "github:btrepp/game-mods#stage-tour-random-song"
 launch.command = "mangohud ./run_bepinex.sh %command%"
 ```
 
-If the mods also have DLLs that Proton has to use, modset puts the `WINEDLLOVERRIDES` for those in
-front, so leave it out of yours.
+On Proton, modset puts the `WINEDLLOVERRIDES` that the mods need in front, so leave it out of yours.
 
 ### Without a restart
 
@@ -205,6 +228,8 @@ game = "github:btrepp/game-mods#stage-tour"
 
 [requires]
 random-song = "github:btrepp/game-mods#stage-tour-random-song"
+
+[platform.any]
 ```
 
 ## Overrides
@@ -258,8 +283,7 @@ each package:
 
 ### Something you installed yourself
 
-If you already have a mod or a loader, say so instead of installing it twice. This also works for
-ones that modset can't install:
+If you already have a mod, like a loader, say so instead of installing it twice:
 
 ```toml
 [override]
@@ -325,9 +349,11 @@ modset unapply mercs
 
 To delete the set as well, `unapply` it, then delete its `.toml` and `.lock`.
 
-To remove modset itself, `unapply` your sets, then delete the program, the `modset` folder that has
-your sets, and its downloads: `~/.cache/modset` on Linux and macOS, `%LOCALAPPDATA%\modset` on
-Windows. You can delete the downloads at any time; it gets them again when it needs them.
+To remove modset itself, `unapply` your sets, then delete the program and the `modset` folder that has
+your sets. Also delete `~/.cache/modset` and `~/.local/state/modset` on Linux and macOS, or
+`%LOCALAPPDATA%\modset` on Windows. The `downloads` folder in there can go at any time; modset gets
+them again when it needs them. Leave `games` until your sets are unapplied, as it has
+[what modset did](format.md#what-it-keeps-track-of).
 
 modset never removes files that it didn't write. That goes for ones you added yourself,
  and ones that a mod or the game made while playing. If you changed a file since
@@ -346,6 +372,5 @@ If something's wrong, `apply` changes no files and says why. The usual ones:
 | `these mods are for different games` | Take one out, or [say which game it is](#which-game). |
 | `… has nothing for this build of the game` | The mod isn't for your build. You can [use another one's files](#another-build-of-the-game), if you know they work. |
 | `… both install …` | Two mods have the same file. Take one out. |
-| `modset can't install … yet` | Install it the way it says, and make it [external](#something-you-installed-yourself), or take it out. |
 | `… has changed: its checksum should be …` | The file at that link is not the one that was picked. If you expected a new one, `modset update`. If it still says so, the package needs fixing. |
 | `your Steam launch option is in the way` | Put one that does both in [your set](#launch-options). The mods' files are installed by then, only the option isn't. |

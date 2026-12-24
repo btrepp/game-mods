@@ -46,9 +46,6 @@ pub fn files(
         if choice.is_some_and(|choice| choice.external) {
             continue;
         }
-        if let Some(by_hand) = &chosen.package.manifest.by_hand {
-            bail!("modset can't install {id} yet: {by_hand}");
-        }
         let mirror = choice.and_then(|choice| choice.source.as_ref());
         for (path, wanted) in
             package_files(chosen, mirror, exe_dir).with_context(|| format!("package {id}"))?
@@ -60,6 +57,20 @@ pub fn files(
         }
     }
     Ok(all)
+}
+
+/// Files that the packages the player installed themselves should have, as far as they name them.
+pub fn external(
+    packages: &AllChosen,
+    exe_dir: Option<&RelPath>,
+    choices: &Choices,
+) -> Result<Vec<Dest>> {
+    packages
+        .iter()
+        .filter(|(id, _)| choices.get(id).is_some_and(|choice| choice.external))
+        .flat_map(|(_, chosen)| chosen.variant.files.values())
+        .map(|path| dest::resolve(path, exe_dir))
+        .collect()
 }
 
 /// Files that a package the player installed themselves would have, but aren't there.

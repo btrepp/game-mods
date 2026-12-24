@@ -12,9 +12,10 @@ src/mods/<game>-<what>/  → a mod, named for what it does
                            FINDINGS.md (how the game works where the mod hooks
                            in), mod files. No install scripts: modset
                            installs it, and dist/by-hand.nix writes the steps
-                           to do it by hand
-src/mods/<loader>/       → someone else's mod loader: only a modset.toml that points at
-                           the official download
+                           to do it by hand. mw5-mercs-vr has no modset.toml, as
+                           modset can't do what it needs yet
+src/mods/<loader>/       → someone else's mod loader, which is a mod too: only a modset.toml
+                           that points at the official download
 src/apps/<app>/          → reverse-engineering helpers; never name a game
 dist/                    → how mods are distributed (release files)
 docs/                    → repo-wide docs (steam-input-layouts.md: the layout
@@ -29,9 +30,9 @@ Rules:
   Steam IDs. Which device has what installed is private state and lives elsewhere.
 - Don't commit third-party binaries or other people's work (REFramework, UE4SS,
   community layouts): modset.toml points at pinned, checksum-verified releases.
-- Every mod has a modset.toml (format: docs/modset/format.md), in this order: description,
-  game, settings-file, by-hand, requires, platform, settings. A game is its own package, with only
-  description and `[game]`; mods name it as `game`. Each platform is one
+- Every mod that modset can install has a modset.toml (format: docs/modset/format.md), in this order: description,
+  game, requires, platform, settings, values. A game is its own package, with only description,
+  `[game]` and its settings files; mods name it as `game`. Each platform is one
   block, without sub-headings: `launch.…`, `source.…`, then `files.…` lines.
   Use `[platform.any]` for what isn't tied to a build of the game.
 - FINDINGS.md says which game build it was worked out on. That's a note, not something to keep
@@ -47,7 +48,8 @@ style, free functions, small files, parse-don't-validate, effects at the edges) 
 its lint wall, which is in the workspace Cargo.toml.
 The root flake exposes each mod and app as a package: `nix build .#<mod>` (with its INSTALL.md),
 `.#tdb-dump`, `.#dist` (release files), `.#docs` (the site). A new mod = a folder with a
-`modset.toml`; the flake finds it. It only needs a `default.nix` if something has to be built.
+`modset.toml`; the flake finds it. It names every file that goes next to the game's program, so that
+the INSTALL.md can say which DLLs Proton needs. It only needs a `default.nix` if something has to be built.
 
 ## Git commits
 

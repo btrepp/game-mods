@@ -4,31 +4,32 @@ use crate::choice::Choices;
 use crate::manifest::{Game, Manifest, Variant};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
-use crate::rel_path::RelPath;
-use crate::settings::Settings;
+use crate::settings::{Asked, SettingsFile};
 use anyhow::{Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// What a package calls itself.
+/// What a package calls itself, and its game.
 const SELF: &str = "self";
+const GAME: &str = "game";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Written {
     description: String,
-    settings_file: Option<RelPath>,
-    by_hand: Option<String>,
     game: Option<Game>,
     /// Any name → the package. The names mean nothing outside this file.
-    requires: Option<BTreeMap<String, PackageId>>,
-    /// By build of the game. A mod has to say, even if it's `any`, unless it
-    /// only requires others.
+    #[serde(default)]
+    requires: BTreeMap<String, PackageId>,
+    /// By build of the game. Every mod has to say, even if it's `any`.
     #[serde(default)]
     platform: BTreeMap<Platform, Variant>,
-    /// By a name from `requires`, or `self`.
+    /// Any name → a settings file. Other packages use the name too.
     #[serde(default)]
-    settings: BTreeMap<String, Settings>,
+    settings: BTreeMap<String, SettingsFile>,
+    /// By a name from `requires`, `game` or `self`, then the name of one of its settings files.
+    #[serde(default)]
+    values: BTreeMap<String, Asked>,
     #[serde(default, rename = "override")]
     overrides: Choices,
 }
@@ -36,46 +37,37 @@ pub struct Written {
 impl TryFrom<Written> for Manifest {
     type Error = anyhow::Error;
     fn try_from(mut written: Written) -> Result<Self> {
-        if !written.overrides.is_empty() && !is_set(&written) {
-            bail!("only a set of mods can have an [override]");
-        }
         if matches!(written.game, Some(Game::Is(_))) {
             check_game(&written)?;
-        } else if written.platform.is_empty() && !is_set(&written) {
+        } else if written.platform.is_empty() {
             bail!(
                 "it doesn't say which builds of the game it's for: it needs a [platform.any], or ones like [platform.windows-x64]"
             );
         }
-        let settings = written.settings.remove(SELF).unwrap_or_default();
+        let values = written.values.remove(SELF).unwrap_or_default();
+        let game_values = written.values.remove(GAME).unwrap_or_default();
+        if written.game.is_none() && !game_values.is_empty() {
+            bail!("values.{GAME} needs game = and the address of the game's package");
+        }
         Ok(Self {
             description: written.description,
             game: written.game,
-            requires: by_package(written.requires.unwrap_or_default(), written.settings)?,
-            by_hand: written.by_hand,
+            requires: by_package(written.requires, written.values)?,
             platforms: written.platform,
             overrides: written.overrides,
-            settings_file: written.settings_file,
-            settings,
+            settings: written.settings,
+            values,
+            game_values,
         })
     }
-}
-
-/// Whether it's only a set of other mods, with settings for them. It can be empty, but has to
-/// have a `[requires]`.
-fn is_set(written: &Written) -> bool {
-    written.requires.is_some()
-        && written.settings_file.is_none()
-        && written.by_hand.is_none()
-        && !written.settings.contains_key(SELF)
 }
 
 /// A game's package only says things about it, so that mods needn't.
 fn check_game(written: &Written) -> Result<()> {
     let only_game = written.platform.is_empty()
-        && written.requires.is_none()
-        && written.settings.is_empty()
-        && written.settings_file.is_none()
-        && written.by_hand.is_none();
+        && written.requires.is_empty()
+        && written.values.is_empty()
+        && written.overrides.is_empty();
     if !only_game {
         bail!(
             "a package with [game] only describes the game; in a mod, put game = and that package's name"
@@ -84,23 +76,23 @@ fn check_game(written: &Written) -> Result<()> {
     Ok(())
 }
 
-/// Each required package, with the settings to override in it.
+/// Each required package, with the values to set in its files.
 fn by_package(
     requires: BTreeMap<String, PackageId>,
-    mut settings: BTreeMap<String, Settings>,
-) -> Result<BTreeMap<PackageId, Settings>> {
+    mut values: BTreeMap<String, Asked>,
+) -> Result<BTreeMap<PackageId, Asked>> {
     let mut packages = BTreeMap::new();
     for (name, id) in requires {
-        if name == SELF {
-            bail!("requires can't call a package {SELF:?}, which means this one");
+        if name == SELF || name == GAME {
+            bail!("requires can't call a package {name:?}, which already means something");
         }
-        let overrides = settings.remove(&name).unwrap_or_default();
+        let overrides = values.remove(&name).unwrap_or_default();
         if packages.insert(id.clone(), overrides).is_some() {
             bail!("requires has {id} twice");
         }
     }
-    match settings.keys().next() {
-        Some(name) => bail!("settings.{name}: {name:?} isn't in requires, or {SELF:?}"),
+    match values.keys().next() {
+        Some(name) => bail!("values.{name}: {name:?} isn't in requires, {GAME:?} or {SELF:?}"),
         None => Ok(packages),
     }
 }
@@ -116,49 +108,51 @@ mod tests {
     }
 
     #[test]
-    fn settings_go_to_the_package_with_that_name() -> Result<()> {
+    fn values_go_to_the_package_with_that_name() -> Result<()> {
         let manifest = read(
-            "requires = { x = 'github:t/loader', y = 'github:t/plain' }
-             settings = { self.own = 1, x.S.k = 2 }",
+            "game = 'github:t/game'
+             requires = { x = 'github:t/loader', y = 'github:t/plain' }
+             values = { self.own.k = 1, x.config.S.k = 2, game.engine.k = 3 }",
         )?;
         let keys = |id: &str| -> Result<Vec<String>> {
-            let settings = manifest.requires.get(&id.to_owned().try_into()?);
-            Ok(settings
-                .into_iter()
-                .flat_map(|s| s.keys().cloned())
-                .collect())
+            let values = manifest.requires.get(&id.to_owned().try_into()?);
+            Ok(values.into_iter().flat_map(|s| s.keys().cloned()).collect())
         };
-        assert_eq!(keys("github:t/loader")?, ["S"]);
+        assert_eq!(keys("github:t/loader")?, ["config"]);
         assert!(keys("github:t/plain")?.is_empty());
         assert_eq!(manifest.requires.len(), 2);
-        assert!(manifest.settings.keys().eq(["own"]));
+        assert!(manifest.values.keys().eq(["own"]));
+        assert!(manifest.game_values.keys().eq(["engine"]));
         Ok(())
     }
 
     #[test]
     fn refuses_unclear_names() {
         for bad in [
-            "settings.x.k = 1",
+            "values.x.config.k = 1",
+            "values.game.config.k = 1",
+            "settings.x = { path = 'a.json', format = 'json' }",
+            "settings.x.path = 'a.ini'",
+            "requires.game = 'github:t/a'",
             "requires.self = 'github:t/a'",
             "requires = { x = 'github:t/a', y = 'github:T/A' }",
             "requires.x = 'a'",
-            "settings-file = 'a'\noverride.'github:t/a'.external = true",
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }
-        assert!(
-            toml::from_str::<Manifest>("description = ''").is_err(),
-            "no platform"
-        );
+        for bad in ["", "requires.x = 'github:t/a'"] {
+            let text = format!("description = ''\n{bad}");
+            assert!(toml::from_str::<Manifest>(&text).is_err(), "no platform");
+        }
+        assert!(toml::from_str::<Manifest>("description = ''\ngame.steam = 1").is_ok());
         assert!(read("game.steam = 1").is_err(), "a mod that's a game");
         for good in [
-            "game.steam = 1",
             "[requires]",
             "[requires]\n[override]\n'github:t/a'.external = true",
-            "game = 'github:t/g'\nrequires.x = 'github:t/a'\nsettings.x.k = 1",
+            "game = 'github:t/g'\nrequires.x = 'github:t/a'\nvalues.x.config.k = 1",
+            "settings.x = { path = 'a.ini', format = 'ini' }",
         ] {
-            let text = format!("description = ''\n{good}");
-            assert!(toml::from_str::<Manifest>(&text).is_ok(), "{good}");
+            assert!(read(good).is_ok(), "{good}");
         }
     }
 }

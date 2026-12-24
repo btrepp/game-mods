@@ -1,6 +1,5 @@
 description = "One button in the song list jumps to a random song."
 game = "github:btrepp/game-mods#stage-tour"
-settings-file = "BepInEx/config/stage-tour-random-song.cfg"
 
 [requires]
 bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
@@ -8,6 +7,10 @@ bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 [platform.any]
 files."RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 
+[settings.config]
+path = "BepInEx/config/stage-tour-random-song.cfg"
+format = "ini"
+
 # Unity log forwarding crashes the game's Linux build (FINDINGS.md).
-[settings.bepinex.Logging]
+[values.bepinex.config.Logging]
 UnityLogListening = false

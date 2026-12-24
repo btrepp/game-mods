@@ -1,5 +1,4 @@
 description = "BepInEx 6 (build 793), the mod loader for Unity IL2CPP games."
-settings-file = "BepInEx/config/BepInEx.cfg"
 
 [platform.linux-x64]
 launch.command = "./run_bepinex.sh %command%"
@@ -8,7 +7,14 @@ source.sha256 = "0fce7375836e5383b7927807679fdbefc7bf88ed2073ef83a0f8d086cadbafe
 files."." = "."
 
 [platform.windows-x64]
-launch.dll-overrides = ["winhttp"]
 source.url = "https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip"
 source.sha256 = "5b63d7d0e92a2448ccd13b738ff95ff1cc1026c6d718555d4df8e6c824953ac4"
-files."." = "."
+files.".doorstop_version" = ".doorstop_version"
+files."BepInEx" = "BepInEx"
+files."doorstop_config.ini" = "doorstop_config.ini"
+files."dotnet" = "dotnet"
+files."winhttp.dll" = "winhttp.dll"
+
+[settings.config]
+path = "BepInEx/config/BepInEx.cfg"
+format = "ini"

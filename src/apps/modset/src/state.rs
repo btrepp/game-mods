@@ -1,15 +1,15 @@
-//! What modset did to a game, kept in the game folder.
+//! What modset did to a game, kept in the player's own folder for such things.
 
 use crate::dest::Dest;
-use crate::digest::Digest;
+use crate::digest::{self, Digest};
+use crate::dirs;
+use crate::game::Game;
 use crate::set_name::SetName;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
-use std::path::Path;
-
-pub const FILE: &str = ".modset.json";
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Owned {
@@ -45,21 +45,39 @@ pub struct State {
     pub build: Option<u32>,
 }
 
-pub fn load(game: &Path) -> Result<State> {
-    match std::fs::read(game.join(FILE)) {
-        Ok(bytes) => serde_json::from_slice(&bytes).with_context(|| format!("{FILE} is damaged")),
+pub fn load(game: &Game) -> Result<State> {
+    let file = file(game)?;
+    let shown = file.display();
+    match std::fs::read(&file) {
+        Ok(bytes) => serde_json::from_slice(&bytes).with_context(|| format!("{shown} is damaged")),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(State::default()),
-        Err(e) => Err(e).with_context(|| format!("reading {FILE}")),
+        Err(e) => Err(e).with_context(|| format!("reading {shown}")),
     }
 }
 
-pub fn save(game: &Path, state: &State) -> Result<()> {
-    let path = game.join(FILE);
+pub fn save(game: &Game, state: &State) -> Result<()> {
+    let file = file(game)?;
     if *state == State::default() {
-        return match std::fs::remove_file(&path) {
+        return match std::fs::remove_file(&file) {
             Err(e) if e.kind() != ErrorKind::NotFound => Err(e.into()),
             Ok(()) | Err(_) => Ok(()),
         };
     }
-    crate::game_dir::replace(&path, &serde_json::to_vec_pretty(state)?, false)
+    std::fs::create_dir_all(dirs::state()?)?;
+    crate::game_dir::replace(&file, &serde_json::to_vec_pretty(state)?, false)
+}
+
+/// Steam can move a game to another library, so that goes by its ID in that Steam. For other games,
+/// the folder is all there is to go by.
+fn file(game: &Game) -> Result<PathBuf> {
+    let name = match &game.steam {
+        Some(steam) => format!("{}-{}", steam.app.0, short(&dirs::full(&steam.root)?)),
+        None => short(&game.dir),
+    };
+    Ok(dirs::state()?.join(format!("{name}.json")))
+}
+
+fn short(path: &Path) -> String {
+    let digest = digest::of(path.as_os_str().as_encoded_bytes()).to_string();
+    digest.chars().take(10).collect()
 }

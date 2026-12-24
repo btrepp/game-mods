@@ -3,7 +3,6 @@
 
 use crate::ask;
 use crate::control::Control;
-use crate::dll_name::DllName;
 use crate::game::{Game, InSteam};
 use crate::launch_debug;
 use crate::launch_file;
@@ -34,8 +33,13 @@ enum Step {
     Conflict(String),
 }
 
-/// `all` has the packages with nothing of their own too.
-pub fn wanted(set: &PackageId, packages: &AllChosen, all: &Packages) -> Wanted {
+/// `all` has the packages with nothing of their own too, and `env` is what goes in front.
+pub fn wanted(
+    set: &PackageId,
+    packages: &AllChosen,
+    all: &Packages,
+    env: Option<String>,
+) -> Wanted {
     let listed = packages.get(set);
     let listed = listed.is_some_and(|set| set.variant.launch.command.is_some());
     let said = packages
@@ -46,7 +50,6 @@ pub fn wanted(set: &PackageId, packages: &AllChosen, all: &Packages) -> Wanted {
         .into_iter()
         .map(|(_, command)| command)
         .collect();
-    let env = overrides(packages);
     if needed.is_empty() && env.is_some() {
         needed.insert("%command%".to_owned());
     }
@@ -64,17 +67,6 @@ pub fn wanted(set: &PackageId, packages: &AllChosen, all: &Packages) -> Wanted {
             Wanted::Several(needed)
         }
     }
-}
-
-/// Tells Proton to use the mods' DLLs. Windows always looks in the game folder first.
-fn overrides(packages: &AllChosen) -> Option<String> {
-    let dlls: BTreeSet<&DllName> = packages
-        .values()
-        .flat_map(|p| &p.variant.launch.dll_overrides)
-        .collect();
-    let names: Vec<String> = dlls.into_iter().map(ToString::to_string).collect();
-    (cfg!(target_os = "linux") && !names.is_empty())
-        .then(|| format!("WINEDLLOVERRIDES=\"{}=n,b\"", names.join(",")))
 }
 
 /// Sees to the launch option (or only says so, with `apply` off). `ours` is what modset last
@@ -263,10 +255,9 @@ mod tests {
         );
     }
 
-    #[cfg(target_os = "linux")] // they're for Proton
     #[test]
-    fn joins_dll_overrides() -> Result<()> {
-        let wanted = |manifests: &[&str]| -> Result<Wanted> {
+    fn joins_what_packages_need() -> Result<()> {
+        let wanted = |manifests: &[&str], env: Option<&str>| -> Result<Wanted> {
             let mut packages = crate::resolve::Packages::new();
             for (i, text) in manifests.iter().enumerate() {
                 let manifest = toml::from_str(&format!("description = ''\nplatform.any.{text}"))?;
@@ -281,32 +272,31 @@ mod tests {
                 &"github:t/p9".to_owned().try_into()?,
                 &chosen,
                 &packages,
+                env.map(str::to_owned),
             ))
         };
-        let (a, b) = (
-            "launch.dll-overrides = ['dwmapi']",
-            "launch.dll-overrides = ['xinput1_3', 'dwmapi']",
-        );
-        let both = r#"WINEDLLOVERRIDES="dwmapi,xinput1_3=n,b""#;
         assert_eq!(
-            wanted(&[a, b])?,
-            Wanted::Needed(format!("{both} %command%"))
+            wanted(&["files = {}"], Some("A=1"))?,
+            Wanted::Needed("A=1 %command%".into())
         );
         assert_eq!(
-            wanted(&[a, b, "launch.command = './m %command%'"])?,
-            Wanted::Needed(format!("{both} ./m %command%"))
+            wanted(&["launch.command = './m %command%'"], Some("A=1"))?,
+            Wanted::Needed("A=1 ./m %command%".into())
         );
         assert_eq!(
-            wanted(&["launch.command = 'x'", "launch.command = 'y'"])?,
+            wanted(&["launch.command = 'x'", "launch.command = 'y'"], None)?,
             Wanted::Several(vec!["x".into(), "y".into()])
         );
         let pack = "launch.command = 'z'\nrequires = { a = 'github:t/p0', b = 'github:t/p1' }";
         assert_eq!(
-            wanted(&["launch.command = 'x'", "launch.command = 'y'", pack])?,
+            wanted(
+                &["launch.command = 'x'", "launch.command = 'y'", pack],
+                None
+            )?,
             Wanted::Needed("z".into()),
             "a set of them settles it"
         );
-        assert_eq!(wanted(&["files = {}"])?, Wanted::Nothing);
+        assert_eq!(wanted(&["files = {}"], None)?, Wanted::Nothing);
         Ok(())
     }
 }

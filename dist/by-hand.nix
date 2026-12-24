@@ -1,5 +1,5 @@
 # INSTALL.md for each mod: what modset would do, as steps to do by hand. Made from the same
-# modset.toml, so it can't fall behind. A mod that modset can't install has its own.
+# modset.toml, so it can't fall behind.
 { lib, writeText, definitions }:
 let
   nameOf = lib.removePrefix "github:btrepp/game-mods#";
@@ -48,13 +48,15 @@ let
         (from: to: "| ${file from} | ${place game to} |") v.files)}
     '');
 
-  # What's set in each package's settings file. Whatever requires a package goes over it.
-  settings = names: name:
+  # What's set in each of a package's settings files. Whatever requires a package goes over it.
+  values = names: name:
     let
+      calls = other: (definitions.${other}.requires or { })
+        // lib.optionalAttrs (definitions.${other} ? game) { inherit (definitions.${other}) game; };
       said = other: lib.concatLists (lib.mapAttrsToList
-        (as: address: lib.optional (nameOf address == name) (definitions.${other}.settings.${as} or { }))
-        (definitions.${other}.requires or { }));
-      own = definitions.${name}.settings.self or { };
+        (as: address: lib.optional (nameOf address == name) (definitions.${other}.values.${as} or { }))
+        (calls other));
+      own = definitions.${name}.values.self or { };
     in lib.foldl' lib.recursiveUpdate own (lib.concatMap said names);
   value = v: if lib.isBool v then lib.boolToString v else toString v;
   lines = lib.mapAttrsToList (k: v: "${k} = ${value v}");
@@ -63,22 +65,35 @@ let
     lib.concatStringsSep "\n" (lines (removeAttrs all (lib.attrNames sections))
       ++ lib.concatLists (lib.mapAttrsToList (s: keys: [ "[${s}]" ] ++ lines keys) sections));
   setting = game: names: name:
-    let all = settings names name; in
-    lib.optional (all != { }) ''
-      In ${place game definitions.${name}.settings-file}, set:
+    lib.mapAttrsToList (file: all: ''
+      In ${place game definitions.${name}.settings.${file}.path}, set:
 
       ```ini
       ${ini all}
       ```
-    '';
+    '') (values names name);
 
-  launch = build: names:
+  # The DLLs that go next to the game's program, which Proton has to be told about. If a whole folder
+  # goes there, there's no telling what's in it, so our packages have to name the files.
+  dlls = game: build: name:
     let
-      get = what: none: lib.concatMap (n: lib.toList ((variant build n).launch.${what} or none)) names;
-      command = lib.concatStringsSep " " (lib.unique (get "command" [ ] ++ lib.optional (get "command" [ ] == [ ]) "%command%"));
-      dlls = lib.unique (get "dll-overrides" [ ]);
+      exeDir = game.exe-dir or ".";
+      to = map (lib.replaceStrings [ "%EXE_DIR%" ] [ exeDir ])
+        (lib.attrValues ((variant build name).files or { }));
+      beside = path: (if dirOf path == "." then "." else dirOf path) == exeDir;
+    in
+    if build != "windows-x64" then [ ]
+    else if lib.elem exeDir to then throw "${name} has to name the files that go in ${exeDir}"
+    else map (path: lib.removeSuffix ".dll" (lib.toLower (baseNameOf path)))
+      (lib.filter (path: beside path && lib.hasSuffix ".dll" (lib.toLower path)) to);
+
+  launch = game: build: names:
+    let
+      commands = lib.unique (lib.concatMap (n: lib.toList ((variant build n).launch.command or [ ])) names);
+      command = if commands == [ ] then "%command%" else lib.concatStringsSep " " commands;
+      proxies = lib.unique (lib.concatMap (dlls game build) names);
       script = lib.head (lib.splitString " " command);
-      env = lib.optionalString (dlls != [ ]) "WINEDLLOVERRIDES=\"${lib.concatStringsSep "," (lib.sort lib.lessThan dlls)}=n,b\" ";
+      env = lib.optionalString (proxies != [ ]) "WINEDLLOVERRIDES=\"${lib.concatStringsSep "," (lib.sort lib.lessThan proxies)}=n,b\" ";
     in lib.optional (env + command != "%command%") (''
       ${if env == "" then "In Steam, open the game's Properties and set its launch options to:"
         else "On Linux, open the game's Properties in Steam and set its launch options to this. On Windows, there's\nnothing to set."}
@@ -94,7 +109,7 @@ let
   steps = game: names: build:
     let
       copies = lib.concatLists (lib.imap1 (copy game build) names);
-      sets = lib.concatMap (setting game names) names;
+      sets = lib.concatMap (setting game names) ([ (nameOf definitions.${lib.last names}.game) ] ++ names);
     in lib.concatStringsSep "\n" (
       lib.optional (build != "any") "## ${buildNames.${build}}\n"
       ++ copies
@@ -105,7 +120,7 @@ let
         make it.
       ''
       ++ sets
-      ++ map (l: "### Launch options\n\n" + l) (launch build names));
+      ++ map (l: "### Launch options\n\n" + l) (launch game build names));
 
   guide = name: p:
     let
@@ -135,4 +150,4 @@ let
     '';
 in
 lib.mapAttrs guide
-  (lib.filterAttrs (_: p: builtins.isString (p.game or null) && !(p ? by-hand)) definitions)
+  (lib.filterAttrs (_: p: builtins.isString (p.game or null)) definitions)

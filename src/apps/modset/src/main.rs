@@ -30,7 +30,6 @@ mod dest;
 mod detect;
 mod digest;
 mod dirs;
-mod dll_name;
 mod download;
 mod edit;
 mod edit_set;
@@ -52,6 +51,7 @@ mod pick;
 mod plan;
 mod platform;
 mod program;
+mod proton;
 mod rel_path;
 mod report;
 mod resolve;
@@ -120,7 +120,7 @@ fn unapply(
 ) -> Result<()> {
     let place = place.context("it hasn't been applied")?;
     let game = game::locate(&args.set, place, steam)?;
-    match state::load(&game.dir)?.set {
+    match state::load(&game)?.set {
         Some(set) if set == args.set => {}
         Some(other) => bail!("{} has {other} applied instead", game.name),
         None => bail!("{} has no set applied", game.name),
@@ -135,7 +135,7 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     let platform = detect::platform(&game.dir, exe_dir);
     let chosen = platform::choose(packages, overrides, platform)?;
     let settings = settings::merge(packages, exe_dir)?;
-    let state = state::load(&game.dir)?;
+    let state = state::load(game)?;
     if let Some(other) = state.set.as_ref().filter(|other| **other != args.set) {
         say!("  instead of {other}");
     }
@@ -150,11 +150,14 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     settings::overlay(&settings, &mut wanted)?;
     settings::mark(packages, exe_dir, &mut wanted)?;
     game::check_roots(game, wanted.keys())?;
+    let installs: Vec<dest::Dest> = wanted.keys().cloned().collect();
     let plan = plan::make(wanted, &settings, &state, |dest| {
         game_dir::read(game::root(game, dest.root)?, &dest.path)
     })?;
     report::plan(&plan);
-    let launch = launch::wanted(&PackageId::Set(args.set.clone()), &chosen, packages);
+    let theirs = collect::external(&chosen, exe_dir, overrides)?;
+    let env = proton::overrides(installs.iter().chain(&theirs), exe_dir, platform);
+    let launch = launch::wanted(&PackageId::Set(args.set.clone()), &chosen, packages, env);
     let apply = args.command != Command::Plan;
     let mut after = if apply {
         write::apply(game, &plan, &state)?
@@ -172,7 +175,7 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
         after.launch = ours;
         after.set = (!resolve::no_mods(packages)).then(|| args.set.clone());
         after.build = game::build(game).filter(|_| !resolve::no_mods(packages));
-        state::save(&game.dir, &after)?;
+        state::save(game, &after)?;
         say!("  done");
     }
     Ok(())

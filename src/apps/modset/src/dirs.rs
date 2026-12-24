@@ -1,4 +1,4 @@
-//! Where modset keeps its config and downloads.
+//! Where modset keeps its config, its downloads and what it did.
 
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
@@ -12,7 +12,12 @@ pub fn config() -> Result<PathBuf> {
 }
 
 pub fn cache() -> Result<PathBuf> {
-    base(&["XDG_CACHE_HOME", "LOCALAPPDATA"], ".cache")
+    Ok(base(&["XDG_CACHE_HOME", "LOCALAPPDATA"], ".cache")?.join("downloads"))
+}
+
+/// Not with the config, which players may copy to another computer.
+pub fn state() -> Result<PathBuf> {
+    Ok(base(&["XDG_STATE_HOME", "LOCALAPPDATA"], ".local/state")?.join("games"))
 }
 
 /// The full path, without the prefix that Windows puts in front.

@@ -8,6 +8,6 @@ reframework = "github:btrepp/game-mods#reframework"
 files."reframework" = "reframework"
 
 # Its menu captures the mouse (and so gyro aim) while open, so start with it closed.
-[settings.reframework]
+[values.reframework.config]
 REFrameworkConfig_MenuOpen = false
 REFrameworkConfig_RememberMenuState = true

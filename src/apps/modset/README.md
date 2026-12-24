@@ -15,7 +15,7 @@ The documentation is in [docs/modset](../../../docs/modset/README.md):
 - [Sets](../../../docs/modset/sets.md): switching, modpacks, settings, overrides, uninstalling
 - [Making a package](../../../docs/modset/packages.md)
 - [Format reference](../../../docs/modset/format.md) for `modset.toml` and sets
-- [Catalogue](../../../docs/modset/catalogue.md) of the mods, loaders and games here
+- [Catalogue](../../../docs/modset/catalogue.md) of the mods and games here
 - [Is it safe?](../../../docs/modset/README.md#is-it-safe) and
   [what it can't do yet](../../../docs/modset/README.md#not-there-yet)
 

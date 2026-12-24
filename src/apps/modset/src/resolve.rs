@@ -1,6 +1,6 @@
 //! A list of mods plus everything they require.
 
-use crate::manifest::{Game, GameFacts, Package, game_facts};
+use crate::manifest::{Game, GameFacts, Package, Variant, game_facts};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
@@ -109,9 +109,17 @@ fn needs(packages: &Packages, id: &PackageId, other: &PackageId) -> bool {
     false
 }
 
-/// Whether there are none, only the game or sets with nothing in them.
+fn changes_anything(variant: &Variant) -> bool {
+    !variant.files.is_empty() || variant.launch.command.is_some()
+}
+
+/// Whether there are none, only the game or the player's sets with nothing in them.
 pub fn no_mods(packages: &Packages) -> bool {
-    packages.values().all(|p| p.manifest.platforms.is_empty())
+    packages.iter().all(|(id, package)| {
+        let mut variants = package.manifest.platforms.values();
+        let own = matches!(id, PackageId::Set(_));
+        variants.all(|variant| own && !changes_anything(variant))
+    })
 }
 
 #[cfg(test)]

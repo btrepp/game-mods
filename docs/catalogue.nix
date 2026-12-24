@@ -7,8 +7,7 @@ let
   packages = definitions;
 
   isGame = _: p: builtins.isAttrs (p.game or null);
-  isMod = _: p: builtins.isString (p.game or null);
-  isLoader = name: p: !isGame name p && !isMod name p;
+  isMod = name: p: !isGame name p;
 
   # Ours has an entry to link to; anyone else's is only an address.
   link = to: if packages ? ${nameOf to} then "[${nameOf to}](#${nameOf to})" else "`${to}`";
@@ -26,9 +25,12 @@ let
     ++ lib.optional (by-hand ? ${name}) "[installing it by hand](by-hand/${name}.md)"
     ++ lib.optional (hasReadme name) "[README](${repo}/blob/main/src/mods/${name}/README.md)");
 
+  settingsFiles = p: lib.concatStringsSep ", "
+    (lib.mapAttrsToList (file: f: "`${file}` is `${f.path}`") (p.settings or { }));
+
   # A set named after the game, as an example.
   install = name: p:
-    if p ? by-hand then [ "modset can't install this one: ${p.by-hand}." ]
+    if !(p ? game) then [ "You don't have to add this one. It comes with the mods that need it." ]
     else [
       "```sh"
       "modset add ${nameOf p.game} ${address name}"
@@ -40,18 +42,16 @@ let
 
   mod = name: p:
     install name p ++ [ "" ]
-    ++ row "Game" (link p.game)
+    ++ row "Address" (lib.optionalString (!(p ? game)) "`${address name}`")
+    ++ row "Game" (if p ? game then link p.game else "any that it works with")
     ++ row "Builds of the game" (builds p)
-    ++ lib.optionals (!p ? by-hand)
-      (row "Needs" (if needs p == [ ] then "nothing else" else links (needs p)));
-  loader = name: p:
-    row "Address" "`${address name}`"
-    ++ row "Builds of the game" (builds p)
-    ++ row "Needs" (links (needs p))
+    ++ row "Needs" (if needs p == [ ] then "nothing else" else links (needs p))
+    ++ row "Settings files" (settingsFiles p)
     ++ row "Used by" (usedBy (other: lib.elem (address name) (needs other)));
   game = name: p:
     row "Address" "`${address name}`"
     ++ row "Steam ID" (toString (p.game.steam or ""))
+    ++ row "Settings files" (settingsFiles p)
     ++ row "Mods" (usedBy (other: (other.game or null) == address name));
 
   section = title: test: body:
@@ -60,6 +60,5 @@ let
 in
 writeText "catalogue.md" (lib.concatStringsSep "\n" [
   (section "Mods" isMod mod)
-  (section "Loaders" isLoader loader)
   (section "Games" isGame game)
 ])

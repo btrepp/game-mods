@@ -3,13 +3,12 @@
 use crate::app_id::AppId;
 use crate::choice::Choices;
 use crate::digest::Digest;
-use crate::dll_name::DllName;
 use crate::link::Link;
 use crate::lock::Locked;
 use crate::package_id::PackageId;
 use crate::platform::Platform;
 use crate::rel_path::RelPath;
-use crate::settings::Settings;
+use crate::settings::{Asked, SettingsFile};
 use crate::written::Written;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -23,20 +22,20 @@ pub struct Manifest {
     pub description: String,
     /// Missing from a mod loader that works with several.
     pub game: Option<Game>,
-    /// Each with the settings to override in it.
-    pub requires: BTreeMap<PackageId, Settings>,
-    /// Why modset can't install it yet, and what to do instead.
-    pub by_hand: Option<String>,
+    /// Each with the values to set in its files.
+    pub requires: BTreeMap<PackageId, Asked>,
     /// What it has for which builds of the game. Empty for a game, or a
     /// set of mods that has nothing of its own.
     pub platforms: BTreeMap<Platform, Variant>,
     /// Changes to the packages it brings in. Only for a set, and only the one that's applied has
     /// a say.
     pub overrides: Choices,
-    /// Its settings file, which is ini-style.
-    pub settings_file: Option<RelPath>,
-    /// Values for that file, unless something that requires this says otherwise.
-    pub settings: Settings,
+    /// Its settings files, by a name that other packages can use.
+    pub settings: BTreeMap<String, SettingsFile>,
+    /// Values for those, unless something that requires this says otherwise.
+    pub values: Asked,
+    /// Values for the game's files.
+    pub game_values: Asked,
 }
 
 /// What it says about a game, if it's a game's own package.
@@ -66,9 +65,6 @@ pub struct Variant {
 pub struct Launch {
     /// Starts the game, which is `%command%`.
     pub command: Option<String>,
-    /// DLLs in the game folder that Proton should use over its own.
-    #[serde(default)]
-    pub dll_overrides: Vec<DllName>,
 }
 
 /// Written `game = "github:…"` in a mod, and as a table in the game's own package.

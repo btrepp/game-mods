@@ -16,7 +16,8 @@ flat inside each folder (no grouping by engine or platform):
   - `README.md` is how to use it, and `FINDINGS.md` is how the game works where the mod hooks in.
     `default.nix` builds it, if there's anything to build.
   - `INSTALL.md`, the same steps by hand for people without modset. `dist/by-hand.nix` makes it from
-    `modset.toml`, so only a mod that modset can't install has one here. There are no install scripts.
+    `modset.toml`. There are no install scripts. mw5-mercs-vr, which modset can't install yet, has no
+    `modset.toml` and its own `INSTALL.md`.
 - `src/apps/*`: things you build or run to *make* a mod (type-dump plugin, disassembler,
   mod-loader probe). As in world, an app produces something runnable. Apps are shared
   across mods, so they never name a game.

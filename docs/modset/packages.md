@@ -29,7 +29,6 @@ song-timer/
 ```toml
 description = "Shows how long is left in a song."
 game = "github:btrepp/game-mods#stage-tour"
-settings-file = "BepInEx/config/song-timer.cfg"
 
 [requires] # a name to use in this file = where it is
 bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
@@ -38,24 +37,29 @@ bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 # path in the package = path in the game folder
 files."SongTimer.dll" = "BepInEx/plugins/song-timer/SongTimer.dll"
 
-[settings.self.Display] # in your own settings-file
+[settings.config] # a settings file, by any name
+path = "BepInEx/config/song-timer.cfg"
+format = "ini"
+
+[values.self.config.Display] # values in that
 Corner = "top-left"
 
-[settings.bepinex.Logging] # in the loader's
+[values.bepinex.config.Logging] # and in the loader's
 UnityLogListening = false
 ```
 
 - `game` is the address of a package that describes the game. The [catalogue](catalogue.md#games) has
   some, and you can [make one](#a-game).
-- `[requires]` is what your mod needs to work, like its loader. The catalogue has
-  [loaders](catalogue.md#loaders) too.
+- `[requires]` is what your mod needs to work, like its loader. The
+  [catalogue](catalogue.md#mods) has some loaders.
 - `[platform.any]` says that it works with every build of the game. Every mod has to say which builds
   it's for. Use `any` for scripts, settings, textures, most .NET mods and anything else that isn't
   tied to a build.
 - `files` is only what's listed. A folder brings everything in it. Give a file its full new name, not
   only the folder.
-- `[settings]` is only for what the mod can't work without. Leave the rest to the player, and leave
-  the whole section out if there's nothing.
+- `[settings.<file>]` is for a file that players or other mods may want to set something in.
+- `[values]` is only for what the mod can't work without. Leave the rest to the player.
+- Leave out either if there's nothing.
 
 A mod that only changes settings has no `files`, but still needs the empty `[platform.any]`. See
 [mw5-clans-console-mode](https://github.com/btrepp/game-mods/blob/main/src/mods/mw5-clans-console-mode/modset.toml).
@@ -70,6 +74,8 @@ description = "Trying out song-timer."
 
 [requires]
 song-timer = "github:someone/song-timer"
+
+[platform.any]
 
 [override]
 "github:someone/song-timer" = { path = "/home/me/song-timer" }
@@ -93,6 +99,8 @@ description = "Trying out song-timer's zip."
 
 [requires]
 song-timer = "github:someone/song-timer"
+
+[platform.any]
 
 [override]
 "github:someone/song-timer" = { from = "file:///home/me/song-timer.zip" }
@@ -142,7 +150,7 @@ It doesn't have to be GitHub. Any `https://` link straight to the archive is an 
 
 You don't have to repack or rehost it. Write only a `modset.toml`, with a `source` that points at
 their download. This makes one for REFramework, which is also
-[in the catalogue](catalogue.md#loaders):
+[in the catalogue](catalogue.md#reframework):
 
 1. Download the file, from a link that will keep giving the same one. A release's own link does; one
    that always gives the latest doesn't.
@@ -191,13 +199,15 @@ their download. This makes one for REFramework, which is also
 
    ```toml
    description = "REFramework (nightly 01470), the script and plugin loader for RE Engine games."
-   settings-file = "re2_fw_config.txt"
 
    [platform.windows-x64]
-   launch.dll-overrides = ["dinput8"]
    source.url = "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01470-dc8a6f97ff939b69c6605fb3d76cbfeb9b72d0fd/REFramework.zip"
    source.sha256 = "cf93daa78a48a03f2a2e88d33be1b665104983e692559b90b28dee65b31953bc"
    files."dinput8.dll" = "dinput8.dll"
+
+   [settings.config]
+   path = "re2_fw_config.txt"
+   format = "ini"
    ```
 
    If everything is in a folder in the archive, that's part of the path. To install all of
@@ -214,14 +224,14 @@ their download. This makes one for REFramework, which is also
 6. Publish the `modset.toml` as in [Publish it on GitHub](#publish-it-on-github), without an archive.
    Name it after the repo or package, like `reframework.toml`.
 
-`launch.dll-overrides` is for DLLs in the game folder that a Windows game has to load instead of the
-system's. Windows does that by itself, but Proton has to be told.
+Proton has to be told to use a DLL like that one, but modset sees to it: see
+[platform sections](format.md#platform-sections).
 
 When the mod has a new version, change `url` and `sha256`, check `files` again, and make another
 release.
 
-If their download is behind a login, modset can't get it. Say so with `by-hand`, and what to do
-instead. See [mw5-mercs-vr](https://github.com/btrepp/game-mods/blob/main/src/mods/mw5-mercs-vr/modset.toml).
+It has to be a download that anyone can get. modset can't log in anywhere, so it can't have mods that
+need an account, like the ones on Nexus.
 
 ## A mod with several builds
 
@@ -237,7 +247,6 @@ files."linux/pacing.sh" = "pacing.sh"
 files."linux/libpacing.so" = "libpacing.so"
 
 [platform.windows-x64]
-launch.dll-overrides = ["winmm"]
 files."windows/winmm.dll" = "winmm.dll"
 ```
 
@@ -252,7 +261,7 @@ does. The files all come from there then, not from your package.
 
 ## A mod loader
 
-A loader is a package like any other. Two things tend to be different:
+A loader is a mod like any other, that other mods require. Two things tend to be different:
 
 - If it works with several games, it has no `game`. The mods that require it say which.
 - If the loader goes next to the game's program instead of at the top of its folder, use
@@ -262,19 +271,21 @@ A loader is a package like any other. Two things tend to be different:
 
 ```toml
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
-settings-file = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
 
 [platform.windows-x64]
-launch.dll-overrides = ["dwmapi"]
 source.url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip"
 source.sha256 = "251ad0d1381a241750e036f5918cbf2b5d7ec58ebc608cb2dd09d459d0c81e45"
 files."dwmapi.dll" = "%EXE_DIR%/dwmapi.dll"
 files."ue4ss/UE4SS.dll" = "%EXE_DIR%/ue4ss/UE4SS.dll"
 files."ue4ss/UE4SS-settings.ini" = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
 files."ue4ss/LICENSE" = "%EXE_DIR%/ue4ss/LICENSE"
+
+[settings.config]
+path = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
+format = "ini"
 ```
 
-`settings-file` lets mods change its settings by name, without knowing where the file is.
+`[settings.config]` lets mods set values in its settings file by name, without knowing where it is.
 
 A game gets one copy of each package, shared by the mods that require it. That goes by address, so
 use the address other mods use for a loader if there is one. Two addresses are two packages, and
@@ -290,11 +301,17 @@ description = "MechWarrior 5: Clans"
 [game]
 steam = 2000890
 exe-dir = "MW5Clans/Binaries/Win64"
+
+[settings.engine]
+path = "%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini"
+format = "ini"
 ```
 
 - `steam` is the number in the address of its Steam store page.
 - `exe-dir` is the folder its program is in, which `%EXE_DIR%` stands for. Leave it out if that's the
   top of the game folder and no mod uses `%EXE_DIR%`.
+- `[settings.<file>]` is for each of its settings files that mods may want to set something in, with a
+  name for each.
 
 It's a package so that this is in one place, and not in every mod for the game. It's also how modset
 knows that two mods are for the same game: they name the same package. So before you make one, look
@@ -306,19 +323,24 @@ mods.
 
 ## A modpack
 
-A modpack is a set, so if you have one that works, it's nearly done:
+A modpack is a mod that requires others and has no files of its own. A set of yours is one already, so if
+you have one that works, it's nearly done:
 
 ```toml
 description = "Clans with a controller: gyro aim and the game's own actions in Steam."
+game = "github:btrepp/game-mods#mw5-clans"
 
 [requires]
 input = "github:btrepp/game-mods#mw5-clans-steam-input"
 console = "github:btrepp/game-mods#mw5-clans-console-mode"
 
-[settings.console.SystemSettings]
-"MW.ShowAsConsole" = 1
+[platform.any]
+
+[values.game.engine.SystemSettings]
+"r.MotionBlurQuality" = 0
 ```
 
+- `game` is only there for `[values.game]`. Without that, leave it out: the mods say which game it is.
 - Take out any `set:` addresses. They'd mean the other player's sets, not yours.
 - Leave out `[override]`, which only counts in the set that's applied.
 

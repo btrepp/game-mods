@@ -2,6 +2,5 @@ description = "Native Steam Input: the game's own actions and a default layout, 
 game = "github:btrepp/game-mods#pragmata"
 
 [platform.windows-x64]
-launch.dll-overrides = ["xinput1_4"]
 files."xinput1_4.dll" = "xinput1_4.dll"
 files."controller_config" = "controller_config"

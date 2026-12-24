@@ -30,7 +30,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State) -> Result<State> {
         .settings
         .retain(|old| !plan.settings.iter().any(|new| same(old, new)));
     claimed.settings.extend(plan.settings.iter().cloned());
-    state::save(&game.dir, &claimed)?;
+    state::save(game, &claimed)?;
     for (path, file) in &plan.write {
         game_dir::write(
             game::root(game, path.root)?,
@@ -57,6 +57,6 @@ pub fn apply(game: &Game, plan: &Plan, before: &State) -> Result<State> {
         set: before.set.clone(),
         build: before.build,
     };
-    state::save(&game.dir, &after)?;
+    state::save(game, &after)?;
     Ok(after)
 }

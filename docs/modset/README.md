@@ -10,7 +10,7 @@ It's a first version, and only some of it has been used on a real game. See
 - [Sets](sets.md): keep several for a game, switch, change settings, use modpacks, uninstall
 - [Making a package](packages.md): share a mod, or a definition for someone else's
 - [Format reference](format.md): everything that can go in a `modset.toml` or a set
-- [Catalogue](catalogue.md): the mods, loaders and games in this repo, and how to install the mods
+- [Catalogue](catalogue.md): the mods and games in this repo, and how to install the mods
   by hand if you'd rather not use modset
 
 ## Install

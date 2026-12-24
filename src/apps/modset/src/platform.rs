@@ -67,7 +67,7 @@ pub fn choose<'a>(
     let mut all = AllChosen::new();
     for (id, package) in packages {
         if package.manifest.platforms.is_empty() {
-            continue; // nothing of its own to install
+            continue; // a game
         }
         let choice = choices.get(id);
         let forced = choice.and_then(|choice| choice.platform);

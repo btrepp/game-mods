@@ -3,7 +3,7 @@
 Packages and sets are both [TOML](https://toml.io) files with the same format. A key that isn't here
 is an error, so a typo won't go unnoticed.
 
-- [Kinds of package](#kinds-of-package)
+- [Mods and games](#mods-and-games)
 - [Top-level keys](#top-level-keys)
 - [Platform sections](#platform-sections)
 - [Settings](#settings)
@@ -14,15 +14,19 @@ is an error, so a typo won't go unnoticed.
 - [Platforms](#platforms)
 - [Archives](#archives)
 - [The lock](#the-lock)
-- [What it keeps in the game folder](#what-it-keeps-in-the-game-folder)
+- [What it keeps track of](#what-it-keeps-track-of)
 
-## Kinds of package
+## Mods and games
 
-| Kind | Has |
-|---|---|
-| mod or loader | at least one `[platform.<build>]`, even if it's empty |
-| set or modpack | a `[requires]`, even if it's empty, and no `settings-file`, `by-hand` or `[settings.self]` |
-| game | only `description` and `[game]` |
+There are only two kinds of package:
+
+- A **mod** has a `description` and at least one `[platform.<build>]`, even if that's empty. The rest is
+  optional.
+- A **game** has a `description` and `[game]`, and can have `[settings.<file>]`. Nothing else.
+
+A mod loader is a mod that other mods require. A set or a modpack is a mod that requires others and has
+no files of its own, so it usually has an empty `[platform.any]`. Those are only ways to use a mod, and
+follow the same rules.
 
 ## Top-level keys
 
@@ -31,19 +35,18 @@ These go before the first `[section]`.
 | Key | Is |
 |---|---|
 | `description` | what it is, in a line. Every package needs one |
-| `game` | the address of the game's package. Leave it out of a loader for several games, and of a set unless [it has to settle it](sets.md#which-game) |
-| `settings-file` | the [path](#paths) of its settings file, which has to be ini-style |
-| `by-hand` | why modset can't install it, and what to do instead. `plan` and `apply` stop and show it, unless the player has made the package [external](sets.md#something-you-installed-yourself) |
+| `game` | the address of the game's package. A mod for several games, like a loader, leaves it out. So does a set, unless [it has to settle it](sets.md#which-game) |
 
 Then the sections:
 
 | Section | Is |
 |---|---|
-| `[requires]` | what it needs, as `name = "address"`. The names are yours and only mean something in this file. `self` is taken |
+| `[requires]` | what it needs, as `name = "address"`. The names are yours and only mean something in this file. `self` and `game` are taken |
 | `[platform.<build>]` | [what to install](#platform-sections), for one build of the game |
-| `[settings.<name>]` | [settings](#settings) for a package in `[requires]`, or `self` |
+| `[settings.<file>]` | [a settings file](#settings) of its own. The name is yours, and other packages use it too |
+| `[values.<name>.<file>]` | [values](#settings) in a settings file of `self`, `game` or a package in `[requires]` |
 | `[game]` | [facts about a game](#game-section), only in its own package |
-| `[override]` | [changes to other packages](#sets), only in a set |
+| `[override]` | [changes to other packages](#sets). Only the one in the set you apply counts |
 
 ## Platform sections
 
@@ -56,32 +59,49 @@ optional.
 | `source.url` | someone else's archive to take the files from, instead of the package. An `https://` or `file:///` link |
 | `source.sha256` | that archive's checksum, in lower case. Needed with `source.url` |
 | `launch.command` | a Steam launch option, where `%command%` is the game |
-| `launch.dll-overrides` | a list of DLLs in the game folder that Proton should use over its own, without `.dll` |
 
 With a `source`, `from` starts at the top of that archive.
 
-DLL overrides from all the mods go into one `WINEDLLOVERRIDES="…=n,b"`, in front of the launch
-command. That's only on Linux.
+Some mods work by putting a DLL next to the game's program, with the name of one of Windows' own. Windows
+uses that one first by itself. Proton has to be told, so modset puts a `WINEDLLOVERRIDES` for every DLL
+there in front of the launch command. A package has nothing to say about it.
 
 ## Settings
 
-`[settings.<name>.<section>]` has the keys for one section of that package's `settings-file`:
+A package says which settings files it has, and gives each a name:
 
 ```toml
-[settings.loader.Logging]
+[settings.engine]
+path = "%LOCALAPPDATA%/TheirGame/Saved/Config/Windows/Engine.ini"
+format = "ini"
+```
+
+| Key | Is |
+|---|---|
+| `path` | [where it is](#paths) |
+| `format` | `"ini"`, which is `key = value` lines and `[section]` headings. That's the only one so far |
+
+A loader has its own files, and a game's package has the game's.
+
+Any mod or set can then set values in them, without knowing where they are.
+`[values.<name>.<file>.<section>]` has the keys for one section:
+
+```toml
+[values.loader.config.Logging]
 Enabled = false
 Level = "Warning"
 
-[settings.loader."/Script/Engine.Engine"]
+[values.game.engine."/Script/Engine.Engine"]
 bSmoothFrameRate = "True"
 ```
 
+- `<name>` is from `[requires]`, or `game` for the package that `game` names, or `self`.
+- `<file>` is the name that package gave the file.
 - For keys that are before any section in the file, or in a file without them, put them straight in
-  `[settings.<name>]`.
+  `[values.<name>.<file>]`.
 - Names with a `.` or `/` need quotes.
 - Values are text, numbers or `true` and `false`. They're written as they are here, so use text like
   `"True"` if the game wants a capital.
-- `<name>` is from `[requires]`, or `self` for the package's own settings.
 - If the file isn't there, modset makes it. It has to be UTF-8 text.
 
 See [who wins](sets.md#settings) if several packages set the same thing.
@@ -95,8 +115,9 @@ See [who wins](sets.md#settings) if several packages set the same thing.
 
 ## Sets
 
-A set has a `description` and `[requires]`, and can have a `game`, `[settings.<name>]`,
-`[platform.any]` with a [`launch.command`](sets.md#launch-options), and an `[override]`.
+A set is a mod in your `sets` folder, usually with only `[requires]`, `[platform.any]`, and
+`[values.<name>.<file>]` for the mods in it. It can have a
+[`launch.command`](sets.md#launch-options) in its `[platform.any]` too.
 
 `[override]` has an entry for each package to change, by its address:
 
@@ -196,11 +217,16 @@ It also has the game it was for. Packages from a `path` and your own sets aren't
 A download that a package points at with `source` isn't in the lock, because its checksum is in the
 package.
 
-## What it keeps in the game folder
+## What it keeps track of
 
-modset writes a `.modset.json` in the game folder. It has the files modset wrote with their
-checksums, the settings it changed with their old values, the launch option it set or showed you, which set is
-applied, and the game's Steam build at the time.
+For each game, modset has a file with what it did: the files it wrote with their checksums, the settings
+it changed with their old values, the launch option it set or showed you, which set is applied, and the
+game's Steam build at the time. They're in:
 
-Don't delete it. Without it, modset doesn't know which files are its own, and won't change or remove
-them. It goes away by itself when there's nothing left to keep track of.
+- `~/.local/state/modset/games` on Linux and macOS
+- `%LOCALAPPDATA%\modset\games` on Windows
+
+In the game folder, there's only what the mods have.
+
+Don't delete these files. Without them, modset doesn't know which files are its own, and won't change or
+remove them. They go away by themselves when there's nothing left to keep track of.
