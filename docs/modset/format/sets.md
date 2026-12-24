@@ -10,6 +10,7 @@ address:
 | `source` | another link for the archive in its `source.url`. The checksum has to match |
 | `external` | `true` if you installed its files yourself |
 | `platform` | which of its [platforms](platforms.md) to use |
+| `over` | addresses of packages whose files [its own replace](../overrides/same-files.md) |
 | `game-path` | where the game is, if not in Steam. Only for a game's package |
 
 A relative `path` or `game-path` starts from the folder the set is in. These two lines are the same:

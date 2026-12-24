@@ -11,6 +11,7 @@ use crate::folder;
 use crate::git_files;
 use crate::link::Link;
 use crate::manifest::{Origin, OwnFiles, Source, SourcePlace, Variant};
+use crate::over::{self, Claim, Replaced};
 use crate::package_id::PackageId;
 use crate::platform::{AllChosen, Chosen};
 use crate::rel_path::RelPath;
@@ -37,14 +38,19 @@ pub struct Wanted {
 
 pub type WantedFiles = BTreeMap<Dest, Wanted>;
 
+pub struct Collected {
+    pub wanted: WantedFiles,
+    /// Files that aren't used, as the set has another mod's go over them.
+    pub replaced: Replaced,
+}
+
 pub fn files(
     packages: &AllChosen,
     exe_dir: Option<&RelPath>,
     choices: &Choices,
-) -> Result<WantedFiles> {
+) -> Result<Collected> {
     by_hand(packages, choices)?;
-    let mut all = WantedFiles::new();
-    let mut from: BTreeMap<Dest, &PackageId> = BTreeMap::new();
+    let mut claims: BTreeMap<Dest, Vec<Claim>> = BTreeMap::new();
     for (id, chosen) in packages {
         let choice = choices.get(id);
         if choice.is_some_and(|choice| choice.external) {
@@ -54,13 +60,16 @@ pub fn files(
         for (path, wanted) in
             package_files(chosen, mirror, exe_dir).with_context(|| format!("package {id}"))?
         {
-            if let Some(other) = from.insert(path.clone(), id) {
-                bail!("{other} and {id} both install {path}");
-            }
-            all.insert(path, wanted);
+            let claim = Claim {
+                by: id,
+                path: path.clone(),
+                file: wanted,
+            };
+            claims.entry(path).or_default().push(claim);
         }
     }
-    patch(&mut all, packages, exe_dir, choices)?;
+    let mut all = over::settle(claims, choices)?;
+    patch(&mut all.wanted, packages, exe_dir, choices)?;
     Ok(all)
 }
 

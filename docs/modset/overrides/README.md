@@ -15,6 +15,7 @@ Only the set you apply can override. modset ignores an `[override]` in a modpack
 - [A mirror or a fork](mirror-or-fork.md)
 - [A folder on your computer](folder.md)
 - [Another build of the game](another-build.md)
+- [Two mods with the same file](same-files.md)
 - [Something you installed yourself](installed-yourself.md)
 - [Which game](which-game.md)
 - [A game outside Steam](outside-steam.md)

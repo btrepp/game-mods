@@ -69,6 +69,7 @@ mod menu;
 #[cfg(target_os = "linux")]
 mod menu_look;
 mod moving;
+mod over;
 mod package_id;
 #[cfg(target_os = "linux")]
 mod pads;
@@ -250,7 +251,11 @@ fn update(
     };
     let game = &in_layer(game, overlay)?;
     warn_missing(game, overrides, &chosen, exe_dir)?;
-    let mut wanted = collect::files(&chosen, exe_dir, overrides)?;
+    let collect::Collected {
+        mut wanted,
+        replaced,
+    } = collect::files(&chosen, exe_dir, overrides)?;
+    report::replaced(&replaced);
     settings::overlay(&settings, &mut wanted)?;
     settings::mark(packages, exe_dir, &mut wanted)?;
     let hidden = hide::wanted(&chosen, exe_dir, overrides)?;

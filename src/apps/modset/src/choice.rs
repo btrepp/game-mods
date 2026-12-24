@@ -6,7 +6,7 @@ use crate::package_id::PackageId;
 use crate::platform::Platform;
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// By package. What's chosen holds for that package whoever asks for it.
@@ -25,6 +25,8 @@ pub struct Choice {
     pub platform: Option<Platform>,
     /// Where a game is, if that's not Steam's copy. Only for a game's package.
     pub game_path: Option<PathBuf>,
+    /// Where it has the same files as one of these, its own are used.
+    pub over: BTreeSet<PackageId>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +54,8 @@ struct Written {
     external: bool,
     platform: Option<Platform>,
     game_path: Option<PathBuf>,
+    #[serde(default)]
+    over: BTreeSet<PackageId>,
 }
 
 impl TryFrom<Written> for Choice {
@@ -66,12 +70,16 @@ impl TryFrom<Written> for Choice {
         if written.external && written.source.is_some() {
             bail!("it's external, so its download isn't used");
         }
+        if written.external && !written.over.is_empty() {
+            bail!("it's external, so its files can't go over another's");
+        }
         Ok(Self {
             place,
             source: written.source,
             external: written.external,
             platform: written.platform,
             game_path: written.game_path,
+            over: written.over,
         })
     }
 }
@@ -110,6 +118,7 @@ mod tests {
             external: false,
             platform: None,
             game_path: None,
+            over: BTreeSet::new(),
         };
         assert_eq!(get("github:a/song")?, Some(song));
         assert_eq!(
@@ -132,6 +141,8 @@ mod tests {
             "{ path = '/x', from = 'github:a/b' }",
             "{ from = 'a/b' }",
             "{ platform = 'windows' }",
+            "{ over = 'github:a/b' }",
+            "{ external = true, over = ['github:a/b'] }",
             "{ external = true, source = 'https://my.host/x.zip' }",
         ] {
             assert!(

@@ -4,6 +4,7 @@ use crate::choice::Choices;
 use crate::game::{self, Game};
 use crate::lock::{self, Locked};
 use crate::manifest::{Origin, Package};
+use crate::over::Replaced;
 use crate::package_id::{self, PackageId};
 use crate::plan::Plan;
 use crate::resolve::Packages;
@@ -38,6 +39,20 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
     };
     for id in overrides.keys().filter(|id| !used(id)) {
         say!("  (override for {id} not used: nothing here has it)");
+    }
+    for (id, choice) in overrides.iter().filter(|(id, _)| used(id)) {
+        for other in choice.over.iter().filter(|other| !used(other)) {
+            say!("  (override for {id} is over {other}, but nothing here has that)");
+        }
+    }
+}
+
+pub fn replaced(replaced: &Replaced) {
+    for ((by, other), files) in replaced {
+        say!("  using {by}'s instead of {other}'s:");
+        for path in files {
+            say!("    {path}");
+        }
     }
 }
 

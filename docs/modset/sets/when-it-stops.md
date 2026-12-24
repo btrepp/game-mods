@@ -11,7 +11,7 @@ If something's wrong, `apply` says why and changes no files.
 | `… and … disagree on …` | Pick a value in [your set's settings](settings.md). |
 | `these mods are for different games` | Take one out, or [say which game it is](../overrides/which-game.md). |
 | `… has nothing for this build of the game` | The mod isn't for your build. You can [use another one's files](../overrides/another-build.md), if you know they work. |
-| `… both install …` | Two mods have the same file. Take one out. |
+| `… both install …` | Two mods have the same file. Take one out, or [pick whose to use](../overrides/same-files.md). |
 | `… has changed: its checksum should be …` | The file at that link is a different one now. Run `modset update`. If it still says so, the package needs fixing. |
 | `mods can't be layered over the game` | If the game is still closing, wait a little. Otherwise [copy them instead](where-files-go.md#copying-instead). |
 | `modset didn't start the game` | It says why. To play without mods, clear the game's launch option in Steam. |

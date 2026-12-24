@@ -23,6 +23,7 @@
   - [A mirror or a fork](overrides/mirror-or-fork.md)
   - [A folder on your computer](overrides/folder.md)
   - [Another build of the game](overrides/another-build.md)
+  - [Two mods with the same file](overrides/same-files.md)
   - [Something you installed yourself](overrides/installed-yourself.md)
   - [Which game](overrides/which-game.md)
   - [A game outside Steam](overrides/outside-steam.md)
