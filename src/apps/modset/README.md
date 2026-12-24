@@ -1,7 +1,7 @@
 # modset
 
 A command-line mod manager. It downloads the mods in a set and what they require, changes the settings
-they need, and can undo all of it. First version, for Linux, Windows and macOS.
+they need, and can undo all of it. It's made for Linux, and there are Windows and macOS versions too.
 
 ```
 modset add stage-tour github:btrepp/game-mods#stage-tour-random-song
@@ -18,12 +18,6 @@ The documentation is in [docs/modset](../../../docs/modset/README.md):
 - [Catalogue](../../../docs/modset/catalogue/README.md) of the mods and games here
 - [Is it safe?](../../../docs/modset/start/safety.md) and
   [what it can't do yet](../../../docs/modset/start/limits.md)
-
-## Status
-
-- **Linux:** it has installed and updated the MechWarrior 5: Clans mods in the real game. The other
-  mods have only been installed in stand-in game folders.
-- **Windows and macOS:** it's only had automatic tests, and a release doesn't wait for those.
 
 ## Building it
 

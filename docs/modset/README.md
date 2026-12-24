@@ -4,9 +4,7 @@ A command-line mod manager. You list the mods you want in a file, called a set, 
 game match it. It downloads the mods and what they require, changes the settings they need, and can
 undo all of it.
 
-It's made for Linux, mainly SteamOS and Bazzite. The Windows and macOS versions only get automatic
-tests. It's a first version: see
-[what's been tested](https://github.com/btrepp/game-mods/blob/main/src/apps/modset/README.md#status).
+It's made for Linux, mainly SteamOS and Bazzite, and there are Windows and macOS versions too.
 
 - [Getting started](start/README.md)
 - [Sets](sets/README.md): your lists of mods
