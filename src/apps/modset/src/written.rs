@@ -20,7 +20,7 @@ pub struct Written {
     description: String,
     #[serde(default)]
     tags: Vec<Tag>,
-    game: Option<PackageId>,
+    game: Option<Game>,
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
@@ -46,10 +46,13 @@ impl TryFrom<Written> for Manifest {
         }
         let values = written.values.remove(SELF).unwrap_or_default();
         let game_values = written.values.remove(GAME).unwrap_or_default();
+        if written.game.is_none() && !game_values.is_empty() {
+            bail!("values.{GAME} needs game =");
+        }
         Ok(Self {
             description: written.description,
             tags: written.tags,
-            game: written.game.map(Game::For),
+            game: written.game,
             requires: by_package(written.requires, written.values)?,
             platforms: written.platform,
             overrides: written.overrides,
@@ -129,6 +132,8 @@ mod tests {
             "requires = { x = 'github:t/a', y = 'github:T/A' }",
             "requires.x = 'a'",
             "game.steam = 1",
+            "game = './other.toml'",
+            "values.game.config.k = 1",
             "tags = ['Big Mods']",
         ] {
             assert!(read(bad).is_err(), "{bad}");
@@ -137,6 +142,7 @@ mod tests {
             "[requires]",
             "tags = ['loader', 'steam-input']",
             "[requires]\n[override]\n'github:t/a'.external = true",
+            "game = './game.toml'\nvalues.game.config.k = 1",
             "game = 'github:t/g'\nrequires.x = 'github:t/a'\nvalues.x.config.k = 1",
             "settings.x = { path = 'a.ini', format = 'ini' }",
         ] {

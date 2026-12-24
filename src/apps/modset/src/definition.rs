@@ -1,7 +1,8 @@
 //! The file that says what a package is. Its name says which kind.
 
-use crate::manifest::Manifest;
+use crate::manifest::{Game, Manifest};
 use crate::written_game::WrittenGame;
+use crate::written_game_place::beside;
 use anyhow::{Context, Result, bail};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,15 +37,15 @@ pub struct Definition {
 pub fn read(files: &[(File, Vec<u8>)]) -> Result<Definition> {
     let (a_mod, game) = (one(files, File::Mod)?, one(files, File::Game)?);
     match (a_mod, game) {
-        (Some(manifest), Some(_)) if manifest.game.is_some() => bail!(
-            "its game is the {} next to its {}, so that can't have game = as well",
-            name(File::Game),
-            name(File::Mod)
-        ),
-        (Some(manifest), None) if manifest.game.is_none() && !manifest.game_values.is_empty() => {
-            bail!("values.game needs game = and the address of the game's package")
-        }
-        (Some(manifest), game) => Ok(Definition { manifest, game }),
+        (Some(manifest), game) => match (&manifest.game, &game) {
+            (Some(Game::Beside), None) => bail!("there's no {} next to it", name(File::Game)),
+            (Some(Game::Beside), Some(_)) | (_, None) => Ok(Definition { manifest, game }),
+            (_, Some(_)) => bail!(
+                "there's a {} next to it, so it should have game = {:?}",
+                name(File::Game),
+                beside()
+            ),
+        },
         (None, Some(manifest)) => Ok(Definition {
             manifest,
             game: None,
@@ -106,14 +107,14 @@ pub mod tests {
     fn a_mod_can_bring_its_game() -> Result<()> {
         let a_mod = |text: &str| (File::Mod, format!("description = 'm'\n{text}").into_bytes());
         let game = || (File::Game, b"description = 'g'".to_vec());
-        let both = read(&[game(), a_mod("")])?;
+        let with = "game = './game.toml'";
+        let both = read(&[game(), a_mod(with)])?;
         assert_eq!(both.manifest.description, "m");
         assert_eq!(both.game.map(|g| g.description).as_deref(), Some("g"));
         let only = read(&[game()])?;
         assert!(only.game.is_none() && game_facts(&only.manifest).is_some());
-        let values = "values.game.config.k = 1";
-        assert!(read(&[a_mod(values), game()]).is_ok());
-        assert!(read(&[a_mod(values)]).is_err());
+        assert!(read(&[a_mod(with)]).is_err());
+        assert!(read(&[a_mod(""), game()]).is_err());
         assert!(read(&[]).is_err());
         assert!(read(&[a_mod(""), a_mod("")]).is_err());
         assert!(read(&[a_mod("game = 'github:t/g'"), game()]).is_err());

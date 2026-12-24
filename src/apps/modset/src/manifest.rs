@@ -46,7 +46,7 @@ pub struct Manifest {
 pub fn game_facts(manifest: &Manifest) -> Option<&GameFacts> {
     match &manifest.game {
         Some(Game::Is(facts)) => Some(facts),
-        Some(Game::For(_)) | None => None,
+        Some(Game::For(_) | Game::Beside) | None => None,
     }
 }
 
@@ -74,10 +74,13 @@ pub struct Launch {
     pub command: Option<String>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Deserialize)]
+#[serde(try_from = "String")]
 pub enum Game {
     /// A mod for the game that this package describes.
     For(PackageId),
+    /// A mod for the game in the `game.toml` next to it.
+    Beside,
     /// The game's own package.
     Is(GameFacts),
 }

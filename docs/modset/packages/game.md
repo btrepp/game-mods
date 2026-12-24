@@ -32,5 +32,11 @@ game = "git+https://github.com/someone/song-mods#their-game"
 
 ## While you're trying things out
 
-You can also put the `game.toml` next to your mod's `modset.toml`, and leave out `game` there. That saves
-publishing two packages. Other mods can use your mod's address as their `game`, and only get the game.
+You can also put the `game.toml` next to your mod's `modset.toml`, which then has:
+
+```toml
+game = "./game.toml"
+```
+
+That saves publishing two packages. Other mods can use your mod's address as their `game`, and only get the
+game.

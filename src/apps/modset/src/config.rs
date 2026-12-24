@@ -2,7 +2,7 @@
 
 use crate::choice;
 use crate::control::Control;
-use crate::manifest::{Manifest, Origin, Package};
+use crate::manifest::{Game, Manifest, Origin, Package};
 use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -68,6 +68,9 @@ pub fn set(dir: &Path, name: &SetName) -> Result<Package> {
         std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
     let mut manifest: Manifest =
         toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
+    if matches!(manifest.game, Some(Game::Beside)) {
+        bail!("{}: a set's game needs an address", file.display());
+    }
     let base = file.parent().unwrap_or(Path::new("/")).to_owned();
     choice::anchor(&mut manifest.overrides, &base);
     let origin = Origin::Local(base);

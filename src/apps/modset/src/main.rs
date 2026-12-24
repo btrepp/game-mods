@@ -76,6 +76,7 @@ mod vdf;
 mod write;
 mod written;
 mod written_game;
+mod written_game_place;
 
 use anyhow::{Context, Result, bail};
 use args::{Args, Asked, Command};

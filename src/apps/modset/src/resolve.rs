@@ -49,7 +49,7 @@ pub fn packages(
         let requires = p.manifest.requires.keys().map(|dep| (dep, Role::Mod));
         let named = match &p.manifest.game {
             Some(Game::For(named)) if !settled => Some((named, Role::Game)),
-            Some(Game::For(_) | Game::Is(_)) | None => None,
+            Some(Game::For(_) | Game::Beside | Game::Is(_)) | None => None,
         };
         settled |= id == *set && named.is_some();
         todo.extend(
@@ -165,6 +165,7 @@ mod tests {
             }
             "github:t/mixed" => "description = ''\ngame = 'github:t/two'\nplatform.any = {}\n",
             "github:t/beside" => "description = ''\ngame = 'github:t/both'\n",
+            "github:t/both" => "description = ''\ngame = './game.toml'\n",
             "github:t/wrong" => "description = ''\ngame = 'github:t/menu'\nplatform.any = {}\n",
             _ => "description = ''\nplatform.any = {}\n",
         }

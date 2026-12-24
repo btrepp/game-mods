@@ -5,7 +5,7 @@ These go in the `modset.toml`, before the first `[section]`.
 | Key | Is |
 |---|---|
 | `description` | one line about it. Required |
-| `game` | the address of the game's package. Leave it out for several games, or with a [`game.toml`](../packages/game.md) next to it. Sets [rarely need it](../overrides/which-game.md) |
+| `game` | the address of the game's package. Or `"./game.toml"`, for [one next to it](../packages/game.md#while-youre-trying-things-out). Leave it out for several games. Sets [rarely need it](../overrides/which-game.md) |
 | `tags` | words to group it by, like `["loader"]`. Any you like, with `a`-`z`, `0`-`9` and `-` |
 
 Then the sections:

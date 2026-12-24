@@ -1,3 +1,7 @@
-/* Long commands and paths wrap, as they'd run off a phone's screen. */
+/* Long lines wrap, as they'd run off a phone's screen, with the rest indented so that it doesn't look like
+   a line of its own. modset.js makes the lines and words. */
 pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
 td code { overflow-wrap: anywhere; }
+pre .line { display: block; padding-left: 2ch; text-indent: -2ch; }
+pre .word { display: inline-block; max-width: 100%; text-indent: 0; }
+@media (max-width: 36rem) { pre > code { font-size: 1.2rem; padding: 1rem; } }

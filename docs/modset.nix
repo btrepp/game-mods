@@ -5,6 +5,7 @@
 runCommand "modset-docs" { nativeBuildInputs = [ mdbook ]; } ''
   cp -r --no-preserve=mode ${./modset} src
   cp ${./modset.css} modset.css
+  cp ${./modset.js} modset.js
   cp --no-preserve=mode ${catalogue} catalogue.html
 
   # GitHub shows a folder's README.md, and a website its index.html
@@ -29,6 +30,7 @@ runCommand "modset-docs" { nativeBuildInputs = [ mdbook ]; } ''
   [output.html]
   git-repository-url = "https://github.com/btrepp/game-mods"
   additional-css = ["modset.css"]
+  additional-js = ["modset.js"]
   [output.html.fold]
   enable = true
   [output.html.redirect] # where these were when each was one long page

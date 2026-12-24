@@ -31,10 +31,13 @@ td, th { text-align: left; vertical-align: top; padding: .55rem .5rem; border-to
 .tag { display: inline-block; font-size: .8rem; padding: 0 .5rem; margin: .15rem .3rem 0 0; border: 1px solid var(--line); border-radius: 1rem; color: var(--dim); text-decoration: none; background: none; }
 .dim { color: var(--dim); }
 .code { position: relative; }
-pre { margin: 0; padding: .75rem 4.5rem .75rem .75rem; background: var(--soft); border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.5 ui-monospace, monospace; }
+pre { margin: 0; padding: 2.4rem .75rem .75rem; background: var(--soft); border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.5 ui-monospace, monospace; }
 .code button { position: absolute; top: .4rem; right: .4rem; font-size: .8rem; padding: .2rem .55rem; background: var(--bg); }
+/* A long line's rest is indented, so that it doesn't look like a line of its own. */
+.line { display: block; padding-left: 2ch; text-indent: -2ch; }
+.word { display: inline-block; max-width: 100%; text-indent: 0; }
 code { font: .85rem ui-monospace, monospace; }
-@media (max-width: 36rem) { .controls input { flex-basis: 100%; } .list tr { display: block; border-top: 1px solid var(--line); padding: .5rem 0; } .list td, .list th { display: block; width: auto; border: 0; padding: .1rem 0; } .details th { width: 6.5rem; } }
+@media (max-width: 36rem) { pre { font-size: .75rem; } .controls input { flex-basis: 100%; } .list tr { display: block; border-top: 1px solid var(--line); padding: .5rem 0; } .list td, .list th { display: block; width: auto; border: 0; padding: .1rem 0; } .details th { width: 6.5rem; } }
 </style>
 <header><a class="title" href="#">modset catalogue</a><a href="../">Docs</a></header>
 <main><noscript>This page needs JavaScript. The same mods are in <a href="https://github.com/btrepp/game-mods/tree/main/src/mods">the repo</a>.</noscript></main>
@@ -111,7 +114,8 @@ function code(lines) {
     catch { copy.textContent = "Can't copy"; }
     setTimeout(() => { copy.textContent = "Copy"; }, 1500);
   } }, "Copy");
-  return el("div", { class: "code" }, el("pre", {}, text), copy);
+  return el("div", { class: "code" }, el("pre", {}, lines.map(line => el("span", { class: "line" },
+    line.split(/( )/).map(word => word === " " ? word : el("span", { class: "word" }, word))))), copy);
 }
 
 function details(p) {
