@@ -3,8 +3,12 @@
 use crate::app_id::AppId;
 use crate::game::Game;
 use crate::layers;
+#[cfg(target_os = "linux")]
+use crate::popup;
 use crate::state::{self, State};
 use crate::steam;
+#[cfg(target_os = "linux")]
+use crate::which_set::{self, Choice};
 use anyhow::{Context, Result, bail};
 use std::fs::File;
 use std::process::{Command, Stdio};
@@ -17,19 +21,25 @@ const WHOLE: &str = "\"$@\"";
 
 /// `game` is the game's own command. Only comes back if it couldn't be started.
 pub fn run(game: &[String]) -> Result<()> {
-    let failed = prepare(game).and_then(|(command, _in_use)| become_it(command));
+    let failed = prepare(game).and_then(|ready| match ready {
+        Some((command, _in_use)) => become_it(command),
+        None => Ok(()), // the player changed their mind
+    });
     failed.inspect_err(|e| show(&format!("modset didn't start the game: {e:#}")))
 }
 
-fn prepare(words: &[String]) -> Result<(Command, Option<File>)> {
+fn prepare(words: &[String]) -> Result<Option<(Command, File)>> {
     let Some((program, args)) = words.split_first() else {
         bail!("`modset launch` goes in a game's Steam launch options, as: modset launch {GAME}");
     };
     let game = this_game()?;
-    let state = state::load(&game)?;
+    let in_use = layers::take(&game)?;
+    let Some(state) = picked(&game)? else {
+        return Ok(None);
+    };
     let layered = state.set.is_some() && state.overlay;
-    let in_use = layered.then(|| layers::take(&game)).transpose()?;
     let mut command = if layered {
+        layers::check(&game)?;
         layers::command(&game)?
     } else {
         let mut plain = Command::new("env");
@@ -47,7 +57,26 @@ fn prepare(words: &[String]) -> Result<(Command, Option<File>)> {
         Some(script) => command.args(["sh", "-c", &script, "modset"]).args(words),
         None => command.arg(program).args(args),
     };
-    Ok((command, in_use))
+    Ok(Some((command, in_use)))
+}
+
+/// What's applied, after asking the player if there's a choice. `None` is for not starting it.
+#[cfg(target_os = "linux")]
+fn picked(game: &Game) -> Result<Option<State>> {
+    let state = state::load(game)?;
+    match which_set::ask(game, &state)? {
+        Choice::Same => Ok(Some(state)),
+        Choice::DontStart => Ok(None),
+        Choice::Other(set, _popup) => {
+            crate::switch(game, state.set.as_ref(), set.as_ref())?;
+            Ok(Some(state::load(game)?))
+        }
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn picked(game: &Game) -> Result<Option<State>> {
+    Ok(Some(state::load(game)?))
 }
 
 /// What the mods want run instead of the game's command, which the script gets as its arguments.
@@ -84,6 +113,10 @@ fn become_it(mut command: Command) -> Result<()> {
 
 /// In a window, as nobody sees what a program that Steam starts prints.
 fn show(text: &str) {
+    #[cfg(target_os = "linux")]
+    if show_as_the_game(text).is_ok() {
+        return;
+    }
     let windows = [
         ("zenity", vec!["--error", "--no-markup", "--text", text]),
         ("kdialog", vec!["--error", text]),
@@ -101,6 +134,13 @@ fn show(text: &str) {
             return;
         }
     }
+}
+
+/// Game Mode hides any other window behind the one that says it's starting.
+#[cfg(target_os = "linux")]
+fn show_as_the_game(text: &str) -> Result<()> {
+    let app = AppId(std::env::var("SteamAppId")?.parse()?);
+    popup::tell(&mut popup::open("modset", app)?, text)
 }
 
 #[cfg(test)]

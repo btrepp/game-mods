@@ -30,7 +30,9 @@ that first.
 
 Then start WiVRn, connect the headset, and only then start the game from Steam. Without a headset it may hang.
 
-To play without VR, run `modset unapply mw5-mercs`. To go back to VR, apply it again.
+To play without VR, run `modset unapply mw5-mercs`. To go back to VR, apply it again. If you have
+[another set](https://btrepp.github.io/game-mods/sets/several.html) for the game, modset asks which
+one to use when you start it.
 
 ## Controls in VR
 

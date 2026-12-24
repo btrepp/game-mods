@@ -62,9 +62,8 @@ pub fn command(game: &Game) -> Result<Command> {
     )
 }
 
-/// Taken for as long as this program runs, and what it becomes. Two games in the same
-/// layers would spoil them.
-pub fn take(game: &Game) -> Result<File> {
+/// Stops if somebody deleted a game's mods.
+pub fn check(game: &Game) -> Result<()> {
     let files = folder(game)?;
     if !files.is_dir() {
         bail!(
@@ -72,6 +71,13 @@ pub fn take(game: &Game) -> Result<File> {
             files.display()
         );
     }
+    Ok(())
+}
+
+/// Taken for as long as this program runs, and what it becomes. Two games in the same
+/// layers would spoil them.
+pub fn take(game: &Game) -> Result<File> {
+    std::fs::create_dir_all(home(game)?)?;
     let file = File::create(home(game)?.join("in-use"))?;
     let since = Instant::now();
     // The last one can still be closing.

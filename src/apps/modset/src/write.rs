@@ -9,7 +9,7 @@ use anyhow::{Result, bail};
 
 /// Changes nothing unless the whole plan can go ahead. Returns the state afterwards.
 pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> Result<State> {
-    check(game, plan)?;
+    check(plan)?;
     let hiding = &plan.hiding;
     let mut claimed = claimed(plan, before, set.clone());
     claimed.overlay = game.layer.is_some();
@@ -59,21 +59,21 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
 }
 
 /// Stops if any of the plan can't go ahead.
-pub fn check(game: &Game, plan: &Plan) -> Result<()> {
+pub fn check(plan: &Plan) -> Result<()> {
     if !plan.blocked.is_empty() {
         bail!("nothing changed: move the files marked \"in the way\" first");
     }
+    Ok(())
+}
+
+pub fn changes_any(plan: &Plan) -> bool {
     let hiding = &plan.hiding;
-    let changes = !(plan.write.is_empty()
+    !(plan.write.is_empty()
         && plan.edit.is_empty()
         && plan.remove.is_empty()
         && plan.stale.is_empty()
         && hiding.hide.is_empty()
-        && hiding.put_back.is_empty());
-    if changes && game::is_running(game) {
-        bail!("nothing changed: quit the game first");
-    }
-    Ok(())
+        && hiding.put_back.is_empty())
 }
 
 /// What to save before changing anything, so that an interrupted run still knows what's modset's: both

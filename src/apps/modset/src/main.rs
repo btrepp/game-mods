@@ -25,6 +25,8 @@ mod archive;
 mod args;
 mod ask;
 mod bps;
+#[cfg(target_os = "linux")]
+mod canvas;
 mod choice;
 mod collect;
 mod config;
@@ -60,12 +62,20 @@ mod lock;
 mod manage;
 mod manifest;
 mod manual;
+#[cfg(target_os = "linux")]
+mod menu;
+#[cfg(target_os = "linux")]
+mod menu_look;
 mod moving;
 mod package_id;
+#[cfg(target_os = "linux")]
+mod pads;
 mod pick;
 mod pkt_line;
 mod plan;
 mod platform;
+#[cfg(target_os = "linux")]
+mod popup;
 mod program;
 mod proton;
 mod rel_path;
@@ -81,6 +91,10 @@ mod tag;
 mod tree;
 mod unpack;
 mod vdf;
+#[cfg(target_os = "linux")]
+mod which_set;
+#[cfg(target_os = "linux")]
+mod window;
 mod write;
 mod written;
 mod written_game;
@@ -93,7 +107,18 @@ use game::Game;
 use moving::Leaving;
 use package_id::PackageId;
 use resolve::Packages;
+use set_name::SetName;
 use std::collections::BTreeMap;
+use std::path::Path;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum How {
+    /// Only say what would change.
+    Plan,
+    Apply,
+    /// As Steam starts the game, so it isn't running yet and its launch option is right.
+    AtStart,
+}
 
 fn main() -> Result<()> {
     match args::parse(std::env::args().skip(1))? {
@@ -132,7 +157,36 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
         "which game is it for? None of its mods say, so put game = and its package in it",
     )?;
     let game = game::locate(&args.set, place, steam)?;
-    update(args, &game, &picked.overrides, &picked.packages)
+    let how = match args.command {
+        Command::Plan => How::Plan,
+        Command::Apply | Command::Unapply | Command::Update => How::Apply,
+    };
+    let (config, set) = (&args.config, &args.set);
+    update(config, set, how, &game, &picked.overrides, &picked.packages)
+}
+
+/// Gives a game that's about to start another set, or none in place of `now`.
+#[cfg(target_os = "linux")]
+fn switch(game: &Game, now: Option<&SetName>, to: Option<&SetName>) -> Result<()> {
+    let config = &dirs::config()?;
+    let (nothing, none) = (Packages::new(), Choices::new());
+    match (now, to) {
+        (_, Some(set)) => {
+            let lock = lock::load(&config::lock_file(config, set))?;
+            let picked = pick::set(config, set, &lock, &lock.packages)?;
+            lock::save(&config::lock_file(config, set), &picked.lock)?;
+            update(
+                config,
+                set,
+                How::AtStart,
+                game,
+                &picked.overrides,
+                &picked.packages,
+            )
+        }
+        (Some(set), None) => update(config, set, How::AtStart, game, &none, &nothing),
+        (None, None) => Ok(()),
+    }
 }
 
 /// The same as applying a set with nothing in it.
@@ -148,20 +202,28 @@ fn unapply(
         Some(other) => bail!("{} has {other} applied instead", game.name),
         None => bail!("{} has no set applied", game.name),
     }
-    update(args, &game, &Choices::new(), &Packages::new())
+    let (nothing, none) = (Packages::new(), Choices::new());
+    update(&args.config, &args.set, How::Apply, &game, &none, &nothing)
 }
 
 /// Makes a game match a set, or for `plan`, says what that would change.
-fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) -> Result<()> {
+fn update(
+    config: &Path,
+    set: &SetName,
+    how: How,
+    game: &Game,
+    overrides: &Choices,
+    packages: &Packages,
+) -> Result<()> {
     report::game(game, packages, overrides);
     let exe_dir = resolve::game(packages).and_then(|(_, facts)| facts.exe_dir.as_ref());
     let platform = detect::platform(&game.dir, exe_dir);
     let chosen = platform::choose(packages, overrides, platform)?;
     let settings = settings::merge(packages, exe_dir)?;
-    let preferences = config::preferences(&args.config)?;
+    let preferences = config::preferences(config)?;
     let (state, any_mods) = (state::load(game)?, !resolve::no_mods(packages));
-    let apply = args.command != Command::Plan;
-    if let Some(other) = state.set.as_ref().filter(|other| **other != args.set) {
+    let apply = how != How::Plan;
+    if let Some(other) = state.set.as_ref().filter(|other| *other != set) {
         say!("  instead of {other}");
     }
     if game::is_updated(game, state.build) {
@@ -186,14 +248,14 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     game::check_roots(game, wanted.keys())?;
     let theirs = collect::external(&chosen, exe_dir, overrides)?;
     let env = proton::overrides(wanted.keys().chain(&theirs), exe_dir, platform);
-    let launch = launch::wanted(&PackageId::Set(args.set.clone()), &chosen, packages, env);
+    let launch = launch::wanted(&PackageId::Set(set.clone()), &chosen, packages, env);
     let (launch, command) = if overlay {
         launch::through_modset(launch, any_mods)?
     } else {
         (launch, None)
     };
     if overlay && apply && any_mods {
-        if game::is_running(game) {
+        if how == How::Apply && game::is_running(game) {
             bail!("nothing changed: quit the game first"); // or trying the layers would fail
         }
         layers::command(game).context(
@@ -213,20 +275,28 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     }
     report::plan(game, &plan);
     let mut after = if apply {
-        write::check(game, &plan)?;
+        write::check(&plan)?;
+        let leaves = leaving
+            .as_ref()
+            .is_some_and(|leaving| write::changes_any(&leaving.plan));
+        let changes = leaves || write::changes_any(&plan);
+        if how == How::Apply && changes && game::is_running(game) {
+            bail!("nothing changed: quit the game first");
+        }
         let state = match &leaving {
             Some(leaving) => write::apply(leaving.from, &leaving.plan, &state, state.set.clone())?,
             None => state,
         };
-        let set = any_mods.then(|| args.set.clone());
+        let set = any_mods.then(|| set.clone());
         write::apply(game, &plan, &state, set)?
     } else {
         state
     };
-    let control = preferences.launch_options;
-    let ours = launch::update(game, &launch, after.launch.as_ref(), control, apply);
+    if how != How::AtStart {
+        let control = preferences.launch_options;
+        after.launch = launch::update(game, &launch, after.launch.as_ref(), control, apply);
+    }
     if apply {
-        after.launch = ours;
         after.command = command;
         after.overlay = overlay && any_mods;
         after.build = game::build(game).filter(|_| any_mods);
