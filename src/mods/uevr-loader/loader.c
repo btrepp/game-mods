@@ -2,12 +2,12 @@
 // is done - no external injector, no timers.
 //
 // Load sequence (the same calls UEVR's injector makes, from inside the process):
-//   1. UEVRPluginNullifier.dll, then its nullify()  (disables the engine's own VR plugins)
-//   2. openvr_api.dll                               (the runtime UEVR's backend uses)
+//   1. openvr_api.dll                               (the runtime UEVR's backend uses)
+//   2. UEVRPluginNullifier.dll, then its nullify()  (disables the engine's own VR plugins)
 //   3. UEVRBackend.dll
 // All three come from the "uevr" folder next to the game exe. Every step is logged to
 // uevr_loader.log next to the exe; a missing file stops the sequence with a logged reason.
-// With UEVR_LOADER_DISABLE set in the environment it does nothing (flat launch).
+// Without a headset it stops after the first, and the game stays flat.
 //
 // When: once Unreal restarts its render thread at the main menu (see wait_for_engine_startup).
 // UEVR hooks the game's D3D device and engine; loaded during startup, the game freezes
@@ -133,9 +133,26 @@ static void *patch_import(HMODULE m, const char *dll, const char *fn, void *repl
     return NULL;
 }
 
+// OpenVR's own quick check, which doesn't start VR.
+static int headset_is_there(HMODULE openvr) {
+    FARPROC present = GetProcAddress(openvr, "VR_IsHmdPresent");
+    if (!present) {
+        logf_("openvr_api has no VR_IsHmdPresent export");
+        return 0;
+    }
+    return ((unsigned char (*)(void))present)() != 0;
+}
+
 static DWORD WINAPI run(LPVOID unused) {
     (void)unused;
     wait_for_engine_startup();
+    HMODULE openvr = load(L"openvr_api.dll");
+    if (!openvr) return 1;
+    if (!headset_is_there(openvr)) {
+        logf_("no headset: not loading UEVR");
+        return 0;
+    }
+    logf_("headset found");
     HMODULE n = load(L"UEVRPluginNullifier.dll");
     if (!n) return 1;
     FARPROC nullify = GetProcAddress(n, "nullify");
@@ -145,7 +162,6 @@ static DWORD WINAPI run(LPVOID unused) {
     } else {
         logf_("nullifier has no nullify export");
     }
-    if (!load(L"openvr_api.dll")) return 1;
     HMODULE backend = load(L"UEVRBackend.dll");
     if (!backend) return 1;
     // Its XInput hooks start after ~120 presented frames (UEVR's D3D warm-up), so patching
@@ -207,12 +223,6 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID unused) {
     path_in(p, L"uevr_loader.log");
     g_log = _wfopen(p, L"w");
     logf_("uevr-loader started");
-    // A launcher that knows no VR runtime is available (e.g. no headset connected) sets this
-    // so the game runs flat, untouched.
-    if (GetEnvironmentVariableW(L"UEVR_LOADER_DISABLE", NULL, 0) > 0) {
-        logf_("UEVR_LOADER_DISABLE set: not loading UEVR");
-        return TRUE;
-    }
     HANDLE t = CreateThread(NULL, 0, run, NULL, 0, NULL);
     if (t) CloseHandle(t);
     return TRUE;

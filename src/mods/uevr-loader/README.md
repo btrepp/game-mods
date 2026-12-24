@@ -6,6 +6,6 @@ Loading it earlier froze MechWarrior 5: Mercenaries, the only game it's been tri
 
 Mods can require it, like [mw5-mercs-vr](../mw5-mercs-vr/).
 
-- With `UEVR_LOADER_DISABLE` set in the environment it does nothing, for playing flat.
+- Without a headset it leaves UEVR out, so the game is flat.
 - What it did is in `uevr_loader.log`, next to the game's program.
 - It hides XInput from UEVR, which could freeze the game under Proton.

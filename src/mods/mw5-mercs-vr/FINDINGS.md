@@ -32,9 +32,8 @@ once or indirectly, [unverified] believed.
   uevr-loader hides xinput1_3/1_4 from UEVR. 10/10 clean launches after. [verified]
 - The engine's Oculus/OpenVR plugins make UEVR ask for `-nohmd`; moved aside plus
   `-nohmd`, it attaches without that prompt. [verified]
-- OpenVR (xrizer) is the runtime used; Proton finds it while WiVRn's headset is connected,
-  which is also how mw5-mercs-vr.sh tells VR from flat (`~/.config/openxr/1/active_runtime.json`
-  exists only then). [verified]
+- OpenVR (xrizer) is the runtime used; Proton finds it while WiVRn's headset is connected.
+  `~/.config/openxr/1/active_runtime.json` exists only then. [verified]
 
 ## The HUD is unreadable on bright maps
 

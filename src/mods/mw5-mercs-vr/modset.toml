@@ -8,10 +8,10 @@ ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
 uevr-loader = "github:btrepp/game-mods#uevr-loader"
 
 [platform.windows-x64]
-launch.command = "./mw5-mercs-vr.sh %command% -nohmd"
+# WiVRn's own, for Steam's container to have its files.
+launch.command = "PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 PRESSURE_VESSEL_FILESYSTEMS_RW=/var/lib/flatpak/app/io.github.wivrn.wivrn %command% -nohmd"
 # The engine's own VR, which gets in UEVR's way.
 hide = ["Engine/Binaries/ThirdParty/Oculus", "Engine/Binaries/ThirdParty/OpenVR"]
-files."mw5-mercs-vr.sh" = "mw5-mercs-vr.sh"
 files."profile" = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping"
 files."ue4ss/HudContrast" = "%EXE_DIR%/ue4ss/Mods/HudContrast"
 patches."MW5Mercs/Mods/MechWarriorVR/Paks/BATTLETECH_3015_Interfaces.pak" = "patches/BATTLETECH_3015_Interfaces.bps"

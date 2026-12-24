@@ -9,7 +9,6 @@ gamepad. It has:
 - [UEVR](https://github.com/praydog/UEVR), started by [uevr-loader](../uevr-loader/) at the main menu
 - a readable HUD: black outlines on the text, crosshairs and icons, also on snow and fog
 - head look only: you still aim with the stick or gyro
-- VR when a WiVRn headset is connected, and the normal flat game otherwise
 
 Pairs with [mw5-mercs-steam-input](../mw5-mercs-steam-input), whose layout switches to
 a VR layer (no touch menus, which you can't see in a headset) while UEVR runs. Neither
@@ -29,7 +28,9 @@ MechWarriorVR is only on Nexus, so `apply` tells you to download it and where to
 If you installed this before with `install.sh`, run that with `--uninstall` first. If you did it by hand, undo
 that first.
 
-Then start WiVRn, connect the headset, and start the game from Steam.
+Then start WiVRn, connect the headset, and only then start the game from Steam. Without a headset it may hang.
+
+To play without VR, run `modset unapply mw5-mercs`. To go back to VR, apply it again.
 
 ## Controls in VR
 
