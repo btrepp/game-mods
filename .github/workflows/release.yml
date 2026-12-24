@@ -18,6 +18,9 @@ permissions:
 
 jobs:
   build:
+    # One at a time, so that the next finds what this one built in the cache. If several wait, only
+    # the newest runs, which releases what changed in all of them.
+    concurrency: build-${{ github.ref }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
