@@ -23,8 +23,7 @@ The documentation is in [docs/modset](../../../docs/modset/README.md):
 
 - **Linux:** it has installed and updated the MechWarrior 5: Clans mods in the real game. The other
   mods have only been installed in stand-in game folders.
-- **Windows:** it's only had automatic tests, and a release doesn't wait for those.
-- **macOS:** it's built, but not tested.
+- **Windows and macOS:** it's only had automatic tests, and a release doesn't wait for those.
 
 ## Building it
 
