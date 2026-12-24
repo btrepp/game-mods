@@ -40,7 +40,8 @@ modset apply pragmata
 
 ## Contributing
 
-[HACKING.md](HACKING.md) is how to build, test and add things. [LAYOUT.md](LAYOUT.md) is where everything is.
+[HACKING.md](HACKING.md) is how to build, test and add things. [LAYOUT.md](LAYOUT.md) is
+where everything is, and [PRINCIPLES.md](PRINCIPLES.md) is what we go by.
 
 ## License
 

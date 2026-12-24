@@ -14,7 +14,7 @@ serde_json = { version = "1", features = ["raw_value"] }
 tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
 ureq = { version = "2", default-features = false }
 
-# House lint wall (same as ~/Code/game-toolkit): no panicking paths, no indexing,
+# From PRINCIPLES.md: no panicking paths, no indexing,
 # no unchecked arithmetic, no catch-all enum arms. Zero #[allow].
 [workspace.lints.clippy]
 unwrap_used = "deny"

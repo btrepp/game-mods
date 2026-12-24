@@ -1,6 +1,6 @@
 # Hacking
 
-[LAYOUT.md](LAYOUT.md) is where everything is.
+[LAYOUT.md](LAYOUT.md) is where everything is, and [PRINCIPLES.md](PRINCIPLES.md) is what to go by.
 
 ## Building
 
@@ -24,7 +24,7 @@ cargo clippy --all-targets
 cargo test
 ```
 
-Clippy is strict here: no `unwrap`, `panic!`, `[i]` or unchecked arithmetic, and no `#[allow]`.
+Clippy is strict here. [PRINCIPLES.md](PRINCIPLES.md#code) says why.
 
 ## Adding a mod
 
