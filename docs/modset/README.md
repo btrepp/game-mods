@@ -2,7 +2,8 @@
 
 modset is a command-line mod manager. You list the mods you want in a set, and it makes the game's
 folder match: it downloads them and whatever they require, changes the settings they need, and takes
-it all out again when you're done. It runs on Linux (SteamOS included), Windows and macOS.
+it all out again when you're done. It's mainly for Linux (SteamOS included), and runs on Windows too.
+There's also a version for macOS, which is built but not tested.
 
 It's a first version, and only some of it has been used on a real game. See
 [what's been tested](https://github.com/btrepp/game-mods/blob/main/src/apps/modset/README.md#status).
@@ -43,7 +44,7 @@ Download the newest one. It's a single program, with nothing else to install.
 |---|---|
 | Linux, SteamOS included (x64) | [modset-linux-x64.tar.gz](https://github.com/btrepp/game-mods/releases?q=modset-&expanded=true#modset-linux-x64.tar.gz) |
 | Windows (x64) | [modset-windows-x64.zip](https://github.com/btrepp/game-mods/releases?q=modset-&expanded=true#modset-windows-x64.zip) |
-| macOS, Apple and Intel | [modset-macos.tar.gz](https://github.com/btrepp/game-mods/releases?q=modset-&expanded=true#modset-macos.tar.gz) |
+| macOS, Apple and Intel (not tested) | [modset-macos.tar.gz](https://github.com/btrepp/game-mods/releases?q=modset-&expanded=true#modset-macos.tar.gz) |
 
 Then open a terminal in the folder you downloaded it to.
 
