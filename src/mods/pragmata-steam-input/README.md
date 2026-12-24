@@ -16,9 +16,6 @@ modset add pragmata github:btrepp/game-mods#pragmata-steam-input
 modset apply pragmata
 ```
 
-Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/pragmata-steam-input.html). Those steps are also in
-`INSTALL.md` in the zip.
-
 If you installed an older version with its `install.sh`, run that with `--uninstall` first.
 
 Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled for (for Xbox

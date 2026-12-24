@@ -47,9 +47,8 @@
         inherit uevr-loader;
         inherit dist releases;
         docs = pkgs.callPackage ./docs/modset.nix {
-          inherit by-hand;
           releases = releases.override { mods = builtins.intersectAttrs definitions released; };
-          catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit definitions addresses by-hand; };
+          catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit definitions addresses; };
         };
       };
 

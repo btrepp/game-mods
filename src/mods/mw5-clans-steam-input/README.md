@@ -18,9 +18,6 @@ modset add mw5-clans github:btrepp/game-mods#mw5-clans-steam-input
 modset apply mw5-clans
 ```
 
-Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/mw5-clans-steam-input.html). Those steps are also in
-`INSTALL.md` in the zip.
-
 If you installed an older version with its `install.sh`, run that with `--uninstall` first.
 
 Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled for (for Xbox

@@ -25,8 +25,7 @@ modset apply pragmata
 ```
 
 See its [documentation](docs/modset/README.md) and the
-[catalogue](https://btrepp.github.io/game-mods/catalogue/). To install a mod by hand, follow the `INSTALL.md`
-in its zip. The catalogue has those steps too.
+[catalogue](https://btrepp.github.io/game-mods/catalogue/).
 
 ## Also here
 

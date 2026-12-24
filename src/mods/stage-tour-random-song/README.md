@@ -22,9 +22,6 @@ modset add stage-tour github:btrepp/game-mods#stage-tour-random-song
 modset apply stage-tour
 ```
 
-Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/stage-tour-random-song.html). Those steps are also in
-`INSTALL.md` in the zip.
-
 If you installed an older version with its `install.sh`, run that with `--uninstall --all` first.
 
 The first start takes longer: BepInEx downloads Unity's base libraries and generates its
@@ -34,4 +31,4 @@ Change the button in `BepInEx/config/stage-tour-random-song.cfg`.
 
 ## Uninstall
 
-`modset unapply stage-tour`, or see the end of the steps by hand. No original game files are changed.
+`modset unapply stage-tour`. No original game files are changed.

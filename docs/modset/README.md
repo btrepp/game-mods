@@ -11,7 +11,7 @@ It's made for Linux, mainly SteamOS and Bazzite, and there are Windows and macOS
 - [Overrides](overrides/README.md): change what a mod brings in
 - [Making a package](packages/README.md): share a mod
 - [Format reference](format/README.md): every key
-- [Catalogue](catalogue/README.md): the mods and games in this repo, with steps to install by hand
+- [Catalogue](catalogue/README.md): the mods and games in this repo
 
 ## Why
 

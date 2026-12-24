@@ -24,9 +24,6 @@ modset add mw5-mercs github:btrepp/game-mods#mw5-mercs-steam-input
 modset apply mw5-mercs
 ```
 
-Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/mw5-mercs-steam-input.html). Those steps are also in
-`INSTALL.md` in the zip.
-
 If you installed an older version with its `install.sh`, run that with `--uninstall` first.
 
 In Steam, pick the layout "MechWarrior 5: Mercenaries (game-mods)" if it isn't already.

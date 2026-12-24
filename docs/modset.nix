@@ -1,7 +1,7 @@
 # modset's docs as a website, with the catalogue filled in. A link to a search for a
 # package's releases, which works when the pages are read on GitHub, becomes the exact file in
 # its newest release.
-{ lib, runCommand, mdbook, releases, catalogue, by-hand }:
+{ lib, runCommand, mdbook, releases, catalogue }:
 runCommand "modset-docs" { nativeBuildInputs = [ mdbook ]; } ''
   cp -r --no-preserve=mode ${./modset} src
   grep -qxF "<!-- packages -->" src/catalogue/README.md || { echo "nowhere to put the catalogue"; exit 1; }
@@ -11,10 +11,6 @@ runCommand "modset-docs" { nativeBuildInputs = [ mdbook ]; } ''
   for page in ${catalogue}/*.md; do
     case $page in */index.md | */summary.md) ;; *) cp "$page" src/catalogue/ ;; esac
   done
-  mkdir src/by-hand
-  ${lib.concatStrings (lib.mapAttrsToList (name: guide: ''
-    cp ${guide} src/by-hand/${name}.md
-  '') by-hand)}
 
   # GitHub shows a folder's README.md, and a website its index.html
   find src -name README.md -execdir mv {} index.md \;

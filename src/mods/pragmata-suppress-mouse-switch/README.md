@@ -18,9 +18,6 @@ modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
 modset apply pragmata
 ```
 
-Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/pragmata-suppress-mouse-switch.html). Those steps are also in
-`INSTALL.md` in the zip.
-
 If you installed an older version with its `install.sh`, run that with `--uninstall` first.
 
 In Steam Input use the **Gamepad** template with **Gyro → Mouse**.

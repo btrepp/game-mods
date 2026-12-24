@@ -99,7 +99,7 @@ Open the game's Properties in Steam, and set its launch options to:
 WINEDLLOVERRIDES="dwmapi,version=n,b" ~/.local/share/mw5-mercs-vr/launch.sh %command% -nohmd
 ```
 
-With [mw5-mercs-steam-input](https://btrepp.github.io/game-mods/by-hand/mw5-mercs-steam-input.html) too,
+With [mw5-mercs-steam-input](https://github.com/btrepp/game-mods/tree/main/src/mods/mw5-mercs-steam-input) too,
 make that `dwmapi,version,xinput1_3=n,b`.
 
 ## Taking it out

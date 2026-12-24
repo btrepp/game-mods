@@ -1,6 +1,6 @@
 # The catalogue as Markdown, from the modset.toml of everything in src/mods: a page for each, a
 # list of them (index.md) and their part of the sidebar (summary.md).
-{ lib, linkFarm, writeText, definitions, addresses, by-hand }:
+{ lib, linkFarm, writeText, definitions, addresses }:
 let
   repo = "https://github.com/btrepp/game-mods";
   inherit (addresses) address nameOf isReleased;
@@ -22,7 +22,6 @@ let
   files = name: lib.concatStringsSep ", " (
     lib.optional (isReleased name) "[download](${repo}/releases?q=${name}-&expanded=true)"
     ++ [ "[modset.toml](${repo}/blob/main/src/mods/${name}/modset.toml)" ]
-    ++ lib.optional (by-hand ? ${name}) "[installing it by hand](../by-hand/${name}.md)"
     ++ lib.optional (hasReadme name) "[README](${repo}/blob/main/src/mods/${name}/README.md)");
 
   settingsFiles = p: lib.concatStringsSep ", "
@@ -56,8 +55,7 @@ let
 
   list = title: test: "## ${title}\n\n" + lib.concatStrings
     (lib.mapAttrsToList (name: p: "- [${name}](${name}.md): ${p.description}\n") (lib.filterAttrs test packages));
-  sidebar = name: _: "  - [${name}](catalogue/${name}.md)\n"
-    + lib.optionalString (by-hand ? ${name}) "    - [By hand](by-hand/${name}.md)\n";
+  sidebar = name: _: "  - [${name}](catalogue/${name}.md)\n";
   inSidebar = test: lib.concatStrings (lib.mapAttrsToList sidebar (lib.filterAttrs test packages));
 
   pages = lib.mapAttrs' (name: p: lib.nameValuePair "${name}.md"

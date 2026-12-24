@@ -25,8 +25,6 @@ modset add mw5-clans git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-
 modset apply mw5-clans
 ```
 
-Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/mw5-clans-console-mode.html).
-
 If you installed an older version with its `install.sh`, run that with `0` first.
 
 Controller: the default Steam Input layout plus **Gyro → Mouse**. Nothing else needs remapping.
