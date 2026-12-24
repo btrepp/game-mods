@@ -1,5 +1,5 @@
 description = "Turns on the game's console mode, so gyro aim doesn't flip it to keyboard and mouse."
-game = "github:btrepp/game-mods#mw5-clans"
+game = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans"
 
 [platform.any]
 

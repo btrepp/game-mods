@@ -74,7 +74,7 @@ under "Not for a game yet" until you `apply` or `update` it.
 A modpack is just a set that's online, and to modset it's a mod like any other. Add it like one:
 
 ```
-modset add mercs github:someone/their-pack
+modset add mercs git+https://github.com/someone/song-mods#their-pack
 modset apply mercs
 ```
 
@@ -91,7 +91,7 @@ description = "Everything in mercs, and a pack."
 
 [requires]
 base = "set:mercs"
-pack = "github:someone/their-pack"
+pack = "git+https://github.com/someone/song-mods#their-pack"
 
 [platform.any]
 ```
@@ -112,7 +112,7 @@ description = "Random songs, with a console window."
 
 [requires]
 random-song = "github:btrepp/game-mods#stage-tour-random-song"
-bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
+bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
 
 [platform.any]
 
@@ -129,7 +129,7 @@ A game's own settings work the same way, if its package has the file. Say which 
 
 ```toml
 description = "Clans, without motion blur."
-game = "github:btrepp/game-mods#mw5-clans"
+game = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans"
 
 [requires]
 input = "github:btrepp/game-mods#mw5-clans-steam-input"
@@ -224,7 +224,7 @@ If two mods name the same game by different addresses, put the one to use in you
 
 ```toml
 description = "Two mods that name the game differently."
-game = "github:btrepp/game-mods#stage-tour"
+game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
 
 [requires]
 random-song = "github:btrepp/game-mods#stage-tour-random-song"
@@ -254,7 +254,7 @@ elsewhere, and its checksum still has to match:
 
 ```toml
 [override]
-"github:btrepp/game-mods#bepinex-il2cpp" = { source = "https://my.host/bepinex.zip" }
+"git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp" = { source = "https://my.host/bepinex.zip" }
 ```
 
 ### A folder on your computer
@@ -278,7 +278,7 @@ each package:
 
 ```toml
 [override]
-"github:btrepp/game-mods#bepinex-il2cpp" = { platform = "windows-x64" }
+"git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp" = { platform = "windows-x64" }
 ```
 
 ### Something you installed yourself
@@ -287,7 +287,7 @@ If you already have a mod, like a loader, say so instead of installing it twice:
 
 ```toml
 [override]
-"github:btrepp/game-mods#ue4ss" = { external = true }
+"git+https://github.com/btrepp/game-mods#src/mods/ue4ss" = { external = true }
 ```
 
 Its files are then yours to install, update and remove. modset only warns if some seem to be missing.
@@ -302,7 +302,7 @@ Give the game's package a `game-path`:
 
 ```toml
 [override]
-"github:btrepp/game-mods#stage-tour" = { game-path = "/home/me/Games/STAGE TOUR" }
+"git+https://github.com/btrepp/game-mods#src/mods/stage-tour" = { game-path = "/home/me/Games/STAGE TOUR" }
 ```
 
 To move to another copy later, `unapply` the set first, or the old copy keeps its files.

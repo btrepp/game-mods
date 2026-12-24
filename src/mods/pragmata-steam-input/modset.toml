@@ -1,5 +1,5 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
-game = "github:btrepp/game-mods#pragmata"
+game = "git+https://github.com/btrepp/game-mods#src/mods/pragmata"
 
 [platform.windows-x64]
 files."xinput1_4.dll" = "xinput1_4.dll"

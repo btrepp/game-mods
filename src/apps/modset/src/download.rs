@@ -4,6 +4,7 @@ use crate::digest::{self, Digest};
 use crate::dirs;
 use crate::link::Link;
 use anyhow::{Context, Result, bail};
+use std::fmt::Display;
 use std::io::Read;
 use std::path::PathBuf;
 
@@ -30,25 +31,42 @@ pub fn get(url: &Link, max: u64) -> Result<Vec<u8>> {
 pub fn newest(url: &Link) -> Result<Vec<u8>> {
     say!("  downloading {url}");
     let bytes = get(url, MAX_ARCHIVE)?;
-    std::fs::create_dir_all(dirs::cache()?)?;
-    let cached = cached(&digest::of(&bytes))?;
-    std::fs::write(&cached, &bytes).with_context(|| format!("writing {}", cached.display()))?;
+    store(&bytes)?;
     Ok(bytes)
 }
 
 /// The archive with this checksum, from the cache or `url`.
 pub fn archive(url: &Link, sha256: &Digest) -> Result<Vec<u8>> {
+    keep(sha256, url, || {
+        say!("  downloading {url}");
+        get(url, MAX_ARCHIVE)
+    })
+}
+
+/// What has this checksum, from the cache or else from `place`.
+pub fn keep(
+    sha256: &Digest,
+    place: &impl Display,
+    get: impl Fn() -> Result<Vec<u8>>,
+) -> Result<Vec<u8>> {
     if let Ok(bytes) = std::fs::read(cached(sha256)?)
         && digest::of(&bytes) == *sha256
     {
         return Ok(bytes);
     }
-    let bytes = newest(url)?;
+    let bytes = get()?;
     let got = digest::of(&bytes);
     if got != *sha256 {
-        bail!("{url} has changed: its checksum should be {sha256}, but it's {got}");
+        bail!("{place} has changed: its checksum should be {sha256}, but it's {got}");
     }
+    store(&bytes)?;
     Ok(bytes)
+}
+
+pub fn store(bytes: &[u8]) -> Result<()> {
+    std::fs::create_dir_all(dirs::cache()?)?;
+    let cached = cached(&digest::of(bytes))?;
+    std::fs::write(&cached, bytes).with_context(|| format!("writing {}", cached.display()))
 }
 
 fn cached(sha256: &Digest) -> Result<PathBuf> {

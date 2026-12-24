@@ -48,7 +48,8 @@ style, free functions, small files, parse-don't-validate, effects at the edges) 
 its lint wall, which is in the workspace Cargo.toml.
 The root flake exposes each mod and app as a package: `nix build .#<mod>` (with its INSTALL.md),
 `.#tdb-dump`, `.#dist` (release files), `.#docs` (the site). A new mod = a folder with a
-`modset.toml`; the flake finds it. It names every file that goes next to the game's program, so that
+`modset.toml`; the flake finds it. If it has files, it's released, as `github:btrepp/game-mods#<mod>`.
+If not, modset reads it from `main`: `git+https://github.com/btrepp/game-mods#src/mods/<mod>`. It names every file that goes next to the game's program, so that
 the INSTALL.md can say which DLLs Proton needs. It only needs a `default.nix` if something has to be built.
 
 ## Git commits

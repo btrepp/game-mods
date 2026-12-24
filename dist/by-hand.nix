@@ -1,8 +1,8 @@
 # INSTALL.md for each mod: what modset would do, as steps to do by hand. Made from the same
 # modset.toml, so it can't fall behind.
-{ lib, writeText, definitions }:
+{ lib, writeText, definitions, addresses }:
 let
-  nameOf = lib.removePrefix "github:btrepp/game-mods#";
+  inherit (addresses) nameOf;
   define = address: definitions.${nameOf address};
   needs = p: lib.attrValues (p.requires or { });
 

@@ -7,7 +7,9 @@ use crate::config;
 use crate::digest;
 use crate::download;
 use crate::folder;
+use crate::git;
 use crate::github::{self, Found};
+use crate::link::Link;
 use crate::lock::{self, Locked};
 use crate::manifest::{Origin, OwnArchive, Package};
 use crate::package_id::PackageId;
@@ -28,17 +30,14 @@ pub fn package(
     };
     match from.unwrap_or(id) {
         PackageId::Set(name) => config::set(config, name),
-        PackageId::GitHub(_) | PackageId::Link(_) => download(id, from, picks),
+        PackageId::GitHub(_) | PackageId::Git(_) | PackageId::Link(_) => download(id, from, picks),
     }
 }
 
 /// `from` is what the set says to use instead.
 fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Result<Package> {
     let (locked, bytes) = match lock::get(picks, id).filter(|l| l.from.as_ref() == from) {
-        Some(locked) => (
-            locked.clone(),
-            download::archive(&locked.url, &locked.sha256)?,
-        ),
+        Some(locked) => (locked.clone(), again(from.unwrap_or(id), locked)?),
         None => newest(id, from)?,
     };
     let opened = archive::open(&bytes).with_context(|| locked.url.to_string())?;
@@ -51,24 +50,43 @@ fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Resul
     })
 }
 
+/// What was picked before.
+fn again(place: &PackageId, locked: &Locked) -> Result<Vec<u8>> {
+    match (place, &locked.commit) {
+        (PackageId::Git(folder), Some(commit)) => {
+            download::keep(&locked.sha256, place, || git::manifest(folder, commit))
+        }
+        _ => download::archive(&locked.url, &locked.sha256),
+    }
+}
+
 fn newest(id: &PackageId, from: Option<&PackageId>) -> Result<(Locked, Vec<u8>)> {
-    let (release, url) = match from.unwrap_or(id) {
+    let place = from.unwrap_or(id);
+    let locked = |release, commit, url: &Link, bytes: &[u8]| Locked {
+        name: id.clone(),
+        from: from.cloned(),
+        release,
+        commit,
+        url: url.clone(),
+        sha256: digest::of(bytes),
+    };
+    match place {
         PackageId::GitHub(repo) => {
             let Found { release, url } = github::newest(repo)?;
-            (Some(release), url)
+            let bytes = download::newest(&url)?;
+            Ok((locked(Some(release), None, &url, &bytes), bytes))
         }
-        PackageId::Link(url) => (None, url.clone()),
+        PackageId::Git(folder) => {
+            let commit = git::newest(folder)?;
+            say!("  reading {place}");
+            let bytes = git::manifest(folder, &commit)?;
+            download::store(&bytes)?;
+            Ok((locked(None, Some(commit), folder.repo(), &bytes), bytes))
+        }
+        PackageId::Link(url) => {
+            let bytes = download::newest(url)?;
+            Ok((locked(None, None, url, &bytes), bytes))
+        }
         PackageId::Set(name) => bail!("{name} is a set here, not a download"),
-    };
-    let zip = download::newest(&url)?;
-    Ok((
-        Locked {
-            name: id.clone(),
-            from: from.cloned(),
-            release,
-            url,
-            sha256: digest::of(&zip),
-        },
-        zip,
-    ))
+    }
 }

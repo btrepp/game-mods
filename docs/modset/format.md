@@ -150,14 +150,15 @@ A package's name is where it is. There's no central list, and no version numbers
 
 | Address | Is |
 |---|---|
-| `github:owner/repo` | the newest release with `<repo>.zip`, `.7z`, `.tar.gz` or `.toml` |
+| `github:owner/repo` | the newest release with `<repo>.zip`, `.7z` or `.tar.gz` |
 | `github:owner/repo#package` | the newest release with `<package>.zip` and so on, for repos with several |
+| `git+https://…/repo#folder` | the `modset.toml` in that folder of a git repo, as it is in the default branch. Without `#folder`, it's the one at the top. For [packages without files](#archives) |
 | `https://…` | that archive or `modset.toml`, wherever it's hosted |
 | `file:///…` | the same, on this computer |
 | `set:name` | your own set, in `sets/name.toml` |
 
 - Drafts and pre-releases on GitHub don't count. The newest is by date, not by version.
-- Capitals make no difference.
+- Capitals make no difference after `github:`. In the others, they do.
 - Plain `http://` isn't allowed, nor is a `#` in a link.
 
 ## Paths
@@ -196,7 +197,10 @@ Anything outside that folder isn't part of the package. modset ignores files tha
 A tar.gz can't have links to other files among those it installs. Programs keep being executable on
 Linux and macOS, if the archive says they are.
 
-A package without files of its own needn't be in an archive: `modset.toml` is enough.
+A package without files of its own needn't be in an archive, or in a release. Loaders that point at
+someone else's download, games and modpacks are like that: only a `modset.toml`, which modset can read
+from a git repo. That works with GitHub, GitLab, Codeberg and any other host whose server can send part
+of a repo over `https://`. You don't need git.
 
 ## The lock
 
@@ -206,8 +210,9 @@ A package without files of its own needn't be in an archive: `modset.toml` is en
 |---|---|
 | `name` | its address |
 | `from` | where an override gets it from, if there is one |
-| `release` | its GitHub release, for you to read |
-| `url`, `sha256` | the exact download, and its checksum |
+| `release` | its GitHub release, if it's from one, for you to read |
+| `url`, `sha256` | the exact download, and its checksum. For a git repo, `url` is the repo |
+| `commit` | the commit, if it's from a git repo |
 
 It also has the game it was for. Packages from a `path` and your own sets aren't in it.
 

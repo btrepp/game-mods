@@ -1,9 +1,8 @@
 # The catalogue's entries, as Markdown, from the modset.toml of everything in src/mods.
-{ lib, writeText, definitions, by-hand }:
+{ lib, writeText, definitions, addresses, by-hand }:
 let
   repo = "https://github.com/btrepp/game-mods";
-  address = name: "github:btrepp/game-mods#${name}";
-  nameOf = lib.removePrefix (address "");
+  inherit (addresses) address nameOf isReleased;
   packages = definitions;
 
   isGame = _: p: builtins.isAttrs (p.game or null);
@@ -20,7 +19,7 @@ let
   row = title: text: lib.optional (text != "") "- **${title}:** ${text}";
   hasReadme = name: builtins.pathExists (../src/mods + "/${name}/README.md");
   files = name: lib.concatStringsSep ", " (
-    [ "[download](${repo}/releases?q=${name}-&expanded=true)" ]
+    lib.optional (isReleased name) "[download](${repo}/releases?q=${name}-&expanded=true)"
     ++ [ "[modset.toml](${repo}/blob/main/src/mods/${name}/modset.toml)" ]
     ++ lib.optional (by-hand ? ${name}) "[installing it by hand](by-hand/${name}.md)"
     ++ lib.optional (hasReadme name) "[README](${repo}/blob/main/src/mods/${name}/README.md)");

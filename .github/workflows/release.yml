@@ -58,6 +58,7 @@ jobs:
   try:
     needs: build
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -74,7 +75,7 @@ jobs:
         run: |
           case "$RUNNER_OS" in
             macOS) tar -xzf built/files/modset-macos.tar.gz ;;
-            Windows) unzip -q built/files/modset-windows-x64.zip ;;
+            Windows) 7z x built/files/modset-windows-x64.zip > /dev/null ;;
           esac
           ./modset help | grep "usage: modset"
       - uses: Swatinem/rust-cache@v2

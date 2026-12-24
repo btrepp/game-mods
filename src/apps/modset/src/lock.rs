@@ -2,6 +2,7 @@
 
 use crate::choice::GamePlace;
 use crate::digest::Digest;
+use crate::git_object::ObjectId;
 use crate::link::Link;
 use crate::manifest::Origin;
 use crate::package_id::PackageId;
@@ -28,6 +29,8 @@ pub struct Locked {
     pub from: Option<PackageId>,
     /// Its GitHub release, for people to read.
     pub release: Option<String>,
+    /// If it's in a git repo, which is then the `url`.
+    pub commit: Option<ObjectId>,
     pub url: Link,
     pub sha256: Digest,
 }

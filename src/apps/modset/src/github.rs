@@ -57,8 +57,7 @@ pub fn newest(repo: &Repo) -> Result<Found> {
 
 /// By date, since GitHub doesn't list them in order.
 fn pick(releases: Vec<Release>, package: &str) -> Result<Found> {
-    let endings = unpack::ENDINGS.into_iter().chain(["toml"]);
-    let files: Vec<String> = endings.map(|e| format!("{package}.{e}")).collect();
+    let files = unpack::ENDINGS.map(|ending| format!("{package}.{ending}"));
     let published = releases.into_iter().filter(|r| !r.draft && !r.prerelease);
     let with_file = published.filter_map(|r| {
         let asset = r
@@ -93,7 +92,6 @@ mod tests {
         };
         let list = [
             release("other-1", "2026-12-25T00:00:00Z", false, "other-song.zip"),
-            release("loader-1", "2026-12-20T00:00:00Z", false, "loader.toml"),
             release("song-1", "2026-12-21T00:00:00Z", false, "song.zip"),
             release("song-3", "2026-12-23T00:00:00Z", false, "Song.zip"),
             release("song-2", "2026-12-22T00:00:00Z", false, "song.zip"),
@@ -101,7 +99,6 @@ mod tests {
         ];
         let parse = || serde_json::from_str::<Vec<Release>>(&format!("[{}]", list.join(",")));
         assert_eq!(pick(parse()?, "song")?.release, "song-3");
-        assert_eq!(pick(parse()?, "loader")?.release, "loader-1");
         assert!(pick(parse()?, "missing").is_err());
         Ok(())
     }

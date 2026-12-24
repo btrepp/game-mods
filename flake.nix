@@ -17,7 +17,8 @@
       # What the modset.toml of each says, if modset can install it.
       definitions = builtins.mapAttrs (name: _: pkgs.lib.importTOML (./src/mods + "/${name}/modset.toml"))
         (pkgs.lib.filterAttrs (name: _: builtins.pathExists (./src/mods + "/${name}/modset.toml")) folders);
-      by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; inherit definitions; };
+      addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
+      by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; inherit definitions addresses; };
       build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge uevr-loader; });
       package = name: _:
         let
@@ -28,9 +29,10 @@
           chmod -R u+w $out
         '' + pkgs.lib.optionalString (by-hand ? ${name}) "cp ${by-hand.${name}} $out/INSTALL.md");
       mods = builtins.mapAttrs package folders;
-      dist = pkgs.callPackage ./dist { inherit mods; };
+      released = pkgs.lib.filterAttrs (name: _: addresses.isReleased name) mods;
+      dist = pkgs.callPackage ./dist { mods = released; };
       modset-dist = pkgs.callPackage ./dist/modset.nix { linux = modset-static; windows = modset-windows; mac = modset-mac; };
-      releases = pkgs.callPackage ./dist/releases.nix { inherit dist mods modset-dist; };
+      releases = pkgs.callPackage ./dist/releases.nix { inherit dist modset-dist; mods = released; };
     in {
       # nix build .#pragmata-suppress-mouse-switch, then follow result/INSTALL.md
       packages.${system} = mods // {
@@ -43,8 +45,8 @@
         inherit dist releases;
         docs = pkgs.callPackage ./docs/modset.nix {
           inherit by-hand;
-          releases = releases.override { mods = builtins.intersectAttrs definitions mods; };
-          catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit definitions by-hand; };
+          releases = releases.override { mods = builtins.intersectAttrs definitions released; };
+          catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit definitions addresses by-hand; };
         };
       };
 

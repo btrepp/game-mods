@@ -21,8 +21,9 @@ flat inside each folder (no grouping by engine or platform):
 - `src/apps/*`: things you build or run to *make* a mod (type-dump plugin, disassembler,
   mod-loader probe). As in world, an app produces something runnable. Apps are shared
   across mods, so they never name a game.
-- `dist/`: how mods are distributed. It builds a release zip from each mod package (only the
-  `modset.toml` for the loaders). The zips only have our own files. `dist/modset.nix` does the same for modset.
+- `dist/`: how mods are distributed. It builds a release zip from each mod that has files. The
+  rest (loaders, games) are only a `modset.toml`, which modset reads from this repo, so a push to `main` is
+  enough. `dist/addresses.nix` knows which is which. The zips only have our own files. `dist/modset.nix` does the same for modset.
   `dist/releases.nix` works out each release's tag, which is a hash, for the release job and the
   docs.
 - `docs/modset/`: modset's docs. `nix build .#docs` makes them a website, with the catalogue from

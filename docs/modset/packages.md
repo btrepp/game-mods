@@ -2,7 +2,8 @@
 
 A package is a `modset.toml` that says what goes where. It's either in an archive with the mod's
 files, or on its own if the files are someone else's download. Put it online, and anyone can add it by
-its address. There's nowhere to register it.
+its address. An archive goes in a release, and a lone
+`modset.toml` only has to be in a git repo. There's nowhere to register it.
 
 - [A mod of your own](#a-mod-of-your-own)
 - [Try it before you publish](#try-it-before-you-publish)
@@ -28,10 +29,10 @@ song-timer/
 
 ```toml
 description = "Shows how long is left in a song."
-game = "github:btrepp/game-mods#stage-tour"
+game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
 
 [requires] # a name to use in this file = where it is
-bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
+bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
 
 [platform.any]
 # path in the package = path in the game folder
@@ -144,7 +145,8 @@ If a repo has several packages, name each file after its package. `big-notes.zip
 `someone/song-mods` is `github:someone/song-mods#big-notes`. They can be in one release or in separate
 ones.
 
-It doesn't have to be GitHub. Any `https://` link straight to the archive is an address as well.
+It doesn't have to be GitHub. Any `https://` link straight to the archive is an address as well. A
+package without files can be in a git repo on any host.
 
 ## Someone else's mod
 
@@ -221,14 +223,13 @@ their download. This makes one for REFramework, which is also
 
 5. [Try it](#try-it-before-you-publish), with the `modset.toml` alone in a folder.
 
-6. Publish the `modset.toml` as in [Publish it on GitHub](#publish-it-on-github), without an archive.
-   Name it after the repo or package, like `reframework.toml`.
+6. Commit it to a git repo, in a folder of its own. That's all, there's no release to make. Its address
+   is that folder, like `git+https://github.com/someone/song-mods#reframework`.
 
 Proton has to be told to use a DLL like that one, but modset sees to it: see
 [platform sections](format.md#platform-sections).
 
-When the mod has a new version, change `url` and `sha256`, check `files` again, and make another
-release.
+When the mod has a new version, change `url` and `sha256`, check `files` again, and commit that.
 
 It has to be a download that anyone can get. modset can't log in anywhere, so it can't have mods that
 need an account, like the ones on Nexus.
@@ -317,8 +318,8 @@ It's a package so that this is in one place, and not in every mod for the game. 
 knows that two mods are for the same game: they name the same package. So before you make one, look
 for one in the [catalogue](catalogue.md#games) or in other mods for that game.
 
-If there isn't one, publish it next to your mod as another `.toml`, like `their-game.toml`. Mods then
-have `game = "github:someone/song-mods#their-game"`. Nobody adds a game to a set. It comes with the
+If there isn't one, commit it to your mod's repo, for example as `their-game/modset.toml`. Mods then
+have `game = "git+https://github.com/someone/song-mods#their-game"`. Nobody adds a game to a set. It comes with the
 mods.
 
 ## A modpack
@@ -328,11 +329,11 @@ you have one that works, it's nearly done:
 
 ```toml
 description = "Clans with a controller: gyro aim and the game's own actions in Steam."
-game = "github:btrepp/game-mods#mw5-clans"
+game = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans"
 
 [requires]
 input = "github:btrepp/game-mods#mw5-clans-steam-input"
-console = "github:btrepp/game-mods#mw5-clans-console-mode"
+console = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-console-mode"
 
 [platform.any]
 
@@ -344,5 +345,5 @@ console = "github:btrepp/game-mods#mw5-clans-console-mode"
 - Take out any `set:` addresses. They'd mean the other player's sets, not yours.
 - Leave out `[override]`, which only counts in the set that's applied.
 
-Publish it like any package without files: name it after the repo, like `their-pack.toml`, and add it
-to a release.
+Commit it to a repo as `clans-pack/modset.toml`, and tell people its address, like `git+https://github.com/someone/song-mods#clans-pack`. When
+you change it, they get that with `modset update`.

@@ -1,6 +1,7 @@
 //! A package's name, which is just where it comes from. There's no central list, and no host
 //! is assumed.
 
+use crate::git_folder::{self, GitFolder};
 use crate::link::Link;
 use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
@@ -8,12 +9,15 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 
 const GITHUB: &str = "github:";
+const GIT: &str = "git+";
 const SET: &str = "set:";
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub enum PackageId {
     GitHub(Repo),
+    /// `git+https://…#folder`: the `modset.toml` in that folder of a repo.
+    Git(GitFolder),
     /// An archive or a `modset.toml`.
     Link(Link),
     /// `set:<name>`: the player's own, in `sets/<name>.toml`.
@@ -21,7 +25,7 @@ pub enum PackageId {
 }
 
 /// `github:owner/repo`, or `github:owner/repo#package` for one of several: the newest
-/// release with that `.zip`, `.7z` or `.tar.gz`, or that `.toml` if the package is only a `modset.toml`.
+/// release with that `.zip`, `.7z` or `.tar.gz`.
 ///
 /// Invariant: every part is a plain name in lowercase. GitHub ignores the case of the owner and
 /// repo, and we do for the package.
@@ -58,13 +62,20 @@ impl TryFrom<String> for PackageId {
                 repo(rest).with_context(|| format!("{text:?}"))?,
             ));
         }
+        if let Some(rest) = text.strip_prefix(GIT) {
+            return Ok(Self::Git(
+                rest.try_into().with_context(|| format!("{text:?}"))?,
+            ));
+        }
         if let Some(name) = text.strip_prefix(SET) {
             return Ok(Self::Set(name.to_owned().try_into()?));
         }
         match Link::try_from(text.clone()) {
             Ok(link) => Ok(Self::Link(link)),
             Err(_) => {
-                bail!("{text:?} doesn't say where it is, like github:owner/repo or https://…")
+                bail!(
+                    "{text:?} doesn't say where it is, like github:owner/repo, git+https://… or https://…"
+                )
             }
         }
     }
@@ -98,6 +109,7 @@ impl fmt::Display for PackageId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Link(link) => link.fmt(f),
+            Self::Git(folder) => write!(f, "{GIT}{folder}"),
             Self::Set(name) => write!(f, "{SET}{name}"),
             Self::GitHub(Repo {
                 owner,
@@ -119,6 +131,7 @@ impl fmt::Display for PackageId {
 pub fn short(id: &PackageId) -> String {
     match id {
         PackageId::GitHub(repo) => repo.package().to_owned(),
+        PackageId::Git(folder) => git_folder::short(folder).to_owned(),
         PackageId::Set(name) => name.to_string(),
         PackageId::Link(link) => {
             let file = link.as_str().rsplit('/').next().unwrap_or_default();
@@ -149,7 +162,13 @@ mod tests {
             name("https://example.com/a.zip")?.to_string(),
             "https://example.com/a.zip"
         );
+        assert_eq!(
+            name("git+https://example.com/A/b#Dir")?.to_string(),
+            "git+https://example.com/A/b#Dir"
+        );
         for bad in [
+            "git+http://example.com/a",
+            "git+ssh://example.com/a",
             "name",
             "owner/repo",
             "github:a",

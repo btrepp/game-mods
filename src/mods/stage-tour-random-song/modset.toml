@@ -1,8 +1,8 @@
 description = "One button in the song list jumps to a random song."
-game = "github:btrepp/game-mods#stage-tour"
+game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
 
 [requires]
-bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
+bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
 
 [platform.any]
 files."RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
