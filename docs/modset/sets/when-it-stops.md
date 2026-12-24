@@ -13,4 +13,4 @@ If something's wrong, `apply` says why and changes no files.
 | `… has nothing for this build of the game` | The mod isn't for your build. You can [use another one's files](../overrides/another-build.md), if you know they work. |
 | `… both install …` | Two mods have the same file. Take one out. |
 | `… has changed: its checksum should be …` | The file at that link is a different one now. Run `modset update`. If it still says so, the package needs fixing. |
-| `your Steam launch option is in the way` | Put one that does both in [your set](launch-options.md). The mods' files are already installed. |
+| `your Steam launch option is in the way` | Say yes to replace yours, or put one that does both in [your set](launch-options.md). The mods' files are already installed. |

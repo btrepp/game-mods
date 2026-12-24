@@ -28,7 +28,7 @@ It only shows what to paste while a game is running, in SteamOS's Game Mode, or 
 Steam keeps launch options in `userdata/<you>/config/localconfig.vdf`. modset leaves a backup next to it,
 `localconfig.vdf.modset-backup`. With several Steam accounts, it changes the one that logged in last.
 
-It won't replace an option you set yourself. To combine them, put the whole command in your set:
+If you already set an option yourself, it asks before replacing that. To keep both, put the whole command in your set:
 
 ```toml
 description = "Random songs, with MangoHud."

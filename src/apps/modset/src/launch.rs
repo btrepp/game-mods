@@ -86,7 +86,7 @@ pub fn update(
         return by_hand(&game.name, wanted, ours);
     };
     let (step, option) = (decide(wanted, ours, &now), option(wanted));
-    match step {
+    let step = match step {
         // Steam's file can be behind what the player has just put in.
         Step::Keep if *wanted == Wanted::Nothing && control != Control::Debug => {
             return by_hand(&game.name, wanted, ours);
@@ -100,13 +100,16 @@ pub fn update(
         Step::Conflict(needs) => {
             say!("  your Steam launch option is in the way: {now}");
             say!("    these mods need: {needs}");
-            say!(
-                "    put one that does both in your set, under [platform.any], as launch.command = '…'"
-            );
-            return None;
+            if !(apply && replaces(wanted, control)) {
+                say!(
+                    "    to keep yours as well, put one that does both in your set, under [platform.any], as launch.command = '…'"
+                );
+                return None;
+            }
+            Step::Set(needs)
         }
-        Step::Set(_) | Step::Clear => {}
-    }
+        step @ (Step::Set(_) | Step::Clear) => step,
+    };
     if control == Control::Paste {
         return by_hand(&game.name, wanted, ours);
     }
@@ -125,6 +128,17 @@ pub fn update(
             say!("  couldn't set the Steam launch option: {e:#}");
             by_hand(&game.name, wanted, ours)
         }
+    }
+}
+
+/// Whether the player agrees to have their own option replaced, if modset can do that.
+fn replaces(wanted: &Wanted, control: Control) -> bool {
+    match (wanted, control) {
+        (Wanted::Needed(_), Control::Ask | Control::Restart | Control::Debug) => {
+            ask::yes("  Replace yours with that?")
+        }
+        (Wanted::Needed(_), Control::Paste)
+        | (Wanted::Nothing | Wanted::Listed(_) | Wanted::Several(_), _) => false,
     }
 }
 
