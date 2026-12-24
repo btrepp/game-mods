@@ -12,20 +12,21 @@ use serde::{Deserialize, Deserializer};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-/// One game's list of mods: the desired state of its folder.
+/// A game's own file: which mods it should have.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModList {
     /// For a game that no mod says, or that they get wrong here.
     #[serde(default)]
     pub game: GameChoice,
-    /// The set to use, on top of the mods here: any package, but usually one of the player's.
-    #[serde(default, deserialize_with = "listed_set")]
-    pub set: Option<PackageId>,
+    /// The set of mods it uses: any package, but usually one of the player's.
+    #[serde(deserialize_with = "listed_set")]
+    pub set: PackageId,
     #[serde(default)]
     pub launch: LaunchChoice,
-    #[serde(default)]
-    pub mods: Choices,
+    /// Changes to packages, whichever set has them. They don't add any.
+    #[serde(default, rename = "override")]
+    pub overrides: Choices,
 }
 
 #[derive(Default, Deserialize)]
@@ -84,7 +85,7 @@ pub fn list(dir: &Path, game: &ListName) -> Result<ModList> {
         bail!("you have no game called that; `modset add {game} MOD` starts one");
     }
     let (mut list, base) = read::<ModList>(&file)?;
-    choice::anchor(&mut list.mods, list.game.place.as_mut(), &base);
+    choice::anchor(&mut list.overrides, list.game.place.as_mut(), &base);
     Ok(list)
 }
 
@@ -104,10 +105,8 @@ pub fn set_id(text: String) -> Result<PackageId> {
     }
 }
 
-fn listed_set<'de, D: Deserializer<'de>>(from: D) -> Result<Option<PackageId>, D::Error> {
-    set_id(String::deserialize(from)?)
-        .map(Some)
-        .map_err(D::Error::custom)
+fn listed_set<'de, D: Deserializer<'de>>(from: D) -> Result<PackageId, D::Error> {
+    set_id(String::deserialize(from)?).map_err(D::Error::custom)
 }
 
 /// A file, and the folder that paths in it start from.
@@ -120,45 +119,29 @@ fn read<T: DeserializeOwned>(file: &Path) -> Result<(T, PathBuf)> {
     Ok((read, base.to_owned()))
 }
 
-/// The mods that are on, and the set.
-pub fn enabled(list: &ModList) -> impl Iterator<Item = &PackageId> {
-    let mods = list
-        .mods
-        .iter()
-        .filter(|(_, choice)| choice.enabled)
-        .map(|(id, _)| id);
-    mods.chain(&list.set)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn reads_a_mod_list() -> Result<()> {
+    fn reads_a_games_file() -> Result<()> {
         let list: ModList = toml::from_str(
             r#"
             game.path = "/games/one"
             set = "couch"
             launch.command = "mangohud %command%"
-            [mods]
+            [override]
             "github:a/on" = { path = "dev" }
-            "github:a/repo#off" = false
-            "https://example.com/on.zip" = true
-            [mods."github:a/set".settings.Section]
+            [override."github:a/set".settings.Section]
             on = true
             "#,
         )?;
-        let on: Vec<String> = enabled(&list).map(ToString::to_string).collect();
-        assert_eq!(
-            on,
-            [
-                "github:a/on",
-                "github:a/set",
-                "https://example.com/on.zip",
-                "set:couch"
-            ]
-        );
+        assert_eq!(list.set.to_string(), "set:couch");
+        assert_eq!(list.overrides.len(), 2);
+        let pack: ModList = toml::from_str("set = 'github:a/pack'")?;
+        assert_eq!(pack.set.to_string(), "github:a/pack");
+        assert!(toml::from_str::<ModList>("set = '../x'").is_err());
+        assert!(toml::from_str::<ModList>("").is_err(), "no set");
         Ok(())
     }
 }

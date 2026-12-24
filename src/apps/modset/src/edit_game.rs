@@ -41,12 +41,12 @@ mod tests {
                 Ok(())
             })
         };
-        let mods = "# mine\n[mods] # on\n'github:a/b' = true\n";
+        let rest = "# mine\n[override] # on\n'github:a/b'.external = true\n";
         assert_eq!(set("", "vr")?, "set = \"vr\"\n");
-        assert_eq!(set(mods, "vr")?, format!("set = \"vr\"\n{mods}"));
+        assert_eq!(set(rest, "vr")?, format!("set = \"vr\"\n{rest}"));
         assert_eq!(
-            set(&format!("set = 'tv' # now\n{mods}"), "github:a/pack")?,
-            format!("set = \"github:a/pack\" # now\n{mods}")
+            set(&format!("set = 'tv' # now\n{rest}"), "github:a/pack")?,
+            format!("set = \"github:a/pack\" # now\n{rest}")
         );
         Ok(())
     }

@@ -85,18 +85,21 @@ fn run_game(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
     let list = config::list(&args.config, id)?;
     let lock_file = config::lock_file(&args.config, id);
     let lock = lock::load(&lock_file)?;
-    let set = list.set.as_ref();
+    let set = &list.set;
     let picks = lock::picks(&lock, set);
     let keep = match args.command {
         Command::Update => &[],
         Command::Plan | Command::Apply => picks,
     };
     let package = |id: &package_id::PackageId| {
-        let place = list.mods.get(id).and_then(|choice| choice.place.as_ref());
+        let place = list
+            .overrides
+            .get(id)
+            .and_then(|choice| choice.place.as_ref());
         fetch::package(id, place, keep, &args.config)
     };
     let game = list.game.package.as_ref();
-    let packages = resolve::packages(config::enabled(&list), game, package)?;
+    let packages = resolve::packages(std::iter::once(set), game, package)?;
     let place = game::which(&list, &lock, &packages);
     let picked = lock::with(&lock, set, place.clone(), &packages);
     if args.command != Command::Plan && picked != lock {
@@ -126,13 +129,13 @@ fn update(
         None => resolve::game(packages).and_then(|facts| facts.exe_dir.as_ref()),
     };
     let platform = detect::platform(&game.dir, exe_dir);
-    let chosen = platform::choose(packages, &list.mods, platform)?;
+    let chosen = platform::choose(packages, &list.overrides, platform)?;
     // With every mod off, their settings and launch option go too.
     let (settings, launch) = if resolve::no_mods(packages) {
         (settings::Fixed::new(), None)
     } else {
         (
-            settings::merge(&list.mods, packages, exe_dir)?,
+            settings::merge(&list.overrides, packages, exe_dir)?,
             list.launch.command.as_ref(),
         )
     };
@@ -144,8 +147,8 @@ fn update(
             game.name
         );
     }
-    warn_missing(game, &list.mods, &chosen, exe_dir)?;
-    let mut wanted = collect::files(&chosen, exe_dir, &list.mods)?;
+    warn_missing(game, &list.overrides, &chosen, exe_dir)?;
+    let mut wanted = collect::files(&chosen, exe_dir, &list.overrides)?;
     settings::overlay(&settings, &mut wanted)?;
     game::check_roots(game, wanted.keys())?;
     let plan = plan::make(wanted, &settings, &state, |dest| {

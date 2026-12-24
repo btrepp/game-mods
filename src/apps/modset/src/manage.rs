@@ -29,7 +29,7 @@ pub fn run(Manage { task, config }: &Manage) -> Result<()> {
         }
         Task::Remove(game, package) => {
             let Some(set) = own_set(config, game)? else {
-                bail!("{game} doesn't use a set");
+                bail!("you have no game {game}");
             };
             set_remove(config, &set, package)?;
             say!("run `modset apply {game}` to uninstall it");
@@ -46,15 +46,14 @@ pub fn run(Manage { task, config }: &Manage) -> Result<()> {
     Ok(())
 }
 
-/// The set that a game uses, which has to be one to change.
+/// The set that a game uses, if there's such a game. It has to be one to change.
 fn own_set(config: &Path, game: &ListName) -> Result<Option<ListName>> {
     if !config::list_file(config, game).exists() {
         return Ok(None);
     }
     match config::list(config, game)?.set {
-        None => Ok(None),
-        Some(PackageId::Set(set)) => Ok(Some(set)),
-        Some(pack @ (PackageId::GitHub(_) | PackageId::Link(_))) => bail!(
+        PackageId::Set(set) => Ok(Some(set)),
+        pack @ (PackageId::GitHub(_) | PackageId::Link(_)) => bail!(
             "{game} uses {pack}, which isn't yours to change; put it in a set of yours first:\n  \
              modset use {game} my-{game} --new\n  modset add {game} {pack}"
         ),
@@ -114,13 +113,7 @@ fn list(config: &Path) -> Result<()> {
     }
     for game in games {
         let list = config::list(config, &game)?;
-        match &list.set {
-            Some(set) => say!("game {game} uses set {}", edit_game::set_name(set)),
-            None => say!("game {game} uses no set"),
-        }
-        for (id, _) in list.mods.iter().filter(|(_, choice)| choice.enabled) {
-            say!("  always has {id}");
-        }
+        say!("game {game} uses set {}", edit_game::set_name(&list.set));
     }
     for name in config::sets(config)? {
         say!("set {name}");

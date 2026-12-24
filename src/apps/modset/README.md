@@ -113,11 +113,11 @@ that require it.
 
 ## Getting something from elsewhere
 
-The game's file can also have a `[mods]` section, which goes for every set. There you can say where
-to get a mod or anything it requires, instead of from its own address:
+A game's file can also have an `[override]` section. It adds no mods, but changes how the ones in its
+sets, or anything they require, are installed. For example, where to get them from:
 
 ```toml
-[mods]
+[override]
 # a folder with a modset.toml, for developing a mod
 "github:btrepp/game-mods#stage-tour-random-song" = { path = "/home/me/game-mods/result" }
 # a fork or mirror
@@ -126,9 +126,6 @@ to get a mod or anything it requires, instead of from its own address:
 "github:btrepp/game-mods#bepinex-il2cpp" = { source = "https://my.host/bepinex.zip" }
 ```
 
-This also goes for a package that only other mods require, like the last one. Add
-`enabled = false` to install it only while one does.
-
 ## Which build of the game
 
 Packages can differ by build: a mod loader for a game's Linux build is a different download from
@@ -136,8 +133,8 @@ the one for Windows. modset looks at the game's program to see which it is, so a
 Proton gets the Windows files. To use another, say so. This works for required packages too:
 
 ```toml
-[mods]
-"github:btrepp/game-mods#bepinex-il2cpp" = { platform = "windows-x64", enabled = false }
+[override]
+"github:btrepp/game-mods#bepinex-il2cpp" = { platform = "windows-x64" }
 ```
 
 ## Something you installed yourself
@@ -146,7 +143,7 @@ If you already have a mod, or a loader that mods require, say so in the game's f
 installing it twice. This also works for ones it can't install itself:
 
 ```toml
-[mods]
+[override]
 "github:btrepp/game-mods#ue4ss" = { external = true }
 ```
 
@@ -176,8 +173,7 @@ Packages say where their settings file is and what they need in it. Your set can
 above, and so can the game's file, for every set:
 
 ```toml
-[mods."github:btrepp/game-mods#bepinex-il2cpp"]
-enabled = false # only while a mod requires it
+[override."github:btrepp/game-mods#bepinex-il2cpp"]
 settings.Logging.UnityLogListening = false
 ```
 
@@ -195,7 +191,7 @@ If the mods need a Steam launch option, `apply` sets it and clears it again when
 never replaces one you set yourself: to combine them, put the result in the game's file.
 
 ```toml
-launch.command = "mangohud ./run_bepinex.sh %command%" # at the top, above [mods]
+launch.command = "mangohud ./run_bepinex.sh %command%" # at the top, above [override]
 ```
 
 This asks the running Steam through its debug interface, which is off until you create

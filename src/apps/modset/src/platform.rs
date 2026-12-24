@@ -127,13 +127,13 @@ mod tests {
         let is = |found: Result<Option<String>>, name: &str| {
             assert_eq!(found.ok().flatten().as_deref(), Some(name));
         };
-        is(command(both, "true", linux), "lin");
-        is(command(both, "true", windows), "any");
-        is(command(both, "true", None), "any");
+        is(command(both, "{}", linux), "lin");
+        is(command(both, "{}", windows), "any");
+        is(command(both, "{}", None), "any");
         is(command(both, "{ platform = 'any' }", linux), "any");
         is(command(lin, "{ platform = 'linux-x64' }", windows), "lin");
-        assert!(command(lin, "true", windows).is_err());
-        assert!(command(lin, "true", None).is_err());
+        assert!(command(lin, "{}", windows).is_err());
+        assert!(command(lin, "{}", None).is_err());
         assert!(command(lin, "{ platform = 'any' }", linux).is_err());
         Ok(())
     }

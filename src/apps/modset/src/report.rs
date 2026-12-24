@@ -19,9 +19,16 @@ pub fn game(game: &Game, packages: &Packages, list: &ModList) {
                 .map(|from| format!(" (from {from})"))
                 .unwrap_or_default(),
         };
-        let external = list.mods.get(id).is_some_and(|choice| choice.external);
+        let external = list.overrides.get(id).is_some_and(|choice| choice.external);
         let external = if external { " (installed by you)" } else { "" };
         say!("  {id}{from}{external}: {}", manifest.description);
+    }
+    for id in list
+        .overrides
+        .keys()
+        .filter(|id| !packages.contains_key(id))
+    {
+        say!("  (override for {id} not used: nothing here has it)");
     }
 }
 

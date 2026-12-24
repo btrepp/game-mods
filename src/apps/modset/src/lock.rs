@@ -18,9 +18,6 @@ const HEADER: &str = "# Written by modset. Run `modset update` to pick the newes
 pub struct Lock {
     /// The game the mods were for, to find it again once none are listed.
     pub game: Option<GamePlace>,
-    /// With no set.
-    #[serde(default, rename = "package")]
-    pub packages: Vec<Locked>,
     /// With each set that's been used.
     #[serde(default, rename = "set")]
     pub sets: BTreeMap<PackageId, Vec<Locked>>,
@@ -51,21 +48,11 @@ pub fn save(path: &Path, lock: &Lock) -> Result<()> {
 }
 
 /// The lock after picking these packages. Other sets keep theirs, to switch back to.
-pub fn with(
-    lock: &Lock,
-    set: Option<&PackageId>,
-    game: Option<GamePlace>,
-    packages: &Packages,
-) -> Lock {
+pub fn with(lock: &Lock, set: &PackageId, game: Option<GamePlace>, packages: &Packages) -> Lock {
     let picked = locked(packages);
     let mut lock = lock.clone();
     lock.game = game;
-    match set {
-        None => lock.packages = picked,
-        Some(set) => {
-            lock.sets.insert(set.clone(), picked);
-        }
-    }
+    lock.sets.insert(set.clone(), picked);
     lock
 }
 
@@ -80,12 +67,9 @@ fn locked(packages: &Packages) -> Vec<Locked> {
     locked.collect()
 }
 
-/// What was picked for a set, or for the game's list on its own.
-pub fn picks<'a>(lock: &'a Lock, set: Option<&PackageId>) -> &'a [Locked] {
-    match set {
-        None => &lock.packages,
-        Some(set) => lock.sets.get(set).map_or(&[], Vec::as_slice),
-    }
+/// What was picked for a set.
+pub fn picks<'a>(lock: &'a Lock, set: &PackageId) -> &'a [Locked] {
+    lock.sets.get(set).map_or(&[], Vec::as_slice)
 }
 
 pub fn get<'a>(picks: &'a [Locked], name: &PackageId) -> Option<&'a Locked> {
@@ -110,10 +94,10 @@ mod tests {
             sets: BTreeMap::from([(PackageId::clone(&vr), vec![a.clone()])]),
             ..Lock::default()
         };
-        let lock = with(&lock, Some(&tv), None, &Packages::new());
+        let lock = with(&lock, &tv, None, &Packages::new());
         let lock: Lock = toml::from_str(&toml::to_string(&lock)?)?;
-        assert_eq!(picks(&lock, Some(&vr)), [a]);
-        assert!(picks(&lock, Some(&tv)).is_empty() && picks(&lock, None).is_empty());
+        assert_eq!(picks(&lock, &vr), [a]);
+        assert!(picks(&lock, &tv).is_empty());
         Ok(())
     }
 }
