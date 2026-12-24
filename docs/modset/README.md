@@ -13,6 +13,27 @@ It's a first version, and only some of it has been used on a real game. See
 - [Catalogue](catalogue.md): the mods and games in this repo, and how to install the mods
   by hand if you'd rather not use modset
 
+## Why
+
+You want to play the game. But a modded game is often a pile of small jobs: this mod needs that loader,
+the loader needs a setting changed, two mods want different values, and one was made for an older version
+of the game, so somebody has to fork it. You do it by hand, and it works. Then the game updates, or you
+get a new computer, and nobody remembers what was done.
+
+modset has you write that down once, in a file that it can apply, check and undo:
+
+- **You have the last word.** Any setting, download or whole package that a mod brings in can be
+  [overridden](sets.md#overrides) in your set, without forking the mod.
+- **Nobody is in charge.** There's no account, no central list and nobody to ask. A package's name is
+  where it is: a git repo, a release or any link. Host your own, or point at someone else's.
+- **It's the same next time.** The exact downloads are locked with their checksums, so a set works the
+  same on another computer, or next year if the downloads are still there.
+- **It's only data.** A package says what goes where. There are no install scripts to trust or to fix.
+- **You can leave.** It takes out what it put in, and puts settings back. The mods here also come with
+  the steps to do it all by hand.
+
+If you know NixOS, it's that idea, for mods.
+
 ## Install
 
 Download the newest one. It's a single program, with nothing else to install.
@@ -131,6 +152,9 @@ These can go with any command:
 
 - Files outside the game folder and the player's local app data.
 - Settings in files that aren't ini-style.
+- Patching. Some mods need a small change inside someone else's file, like a fix for a newer version of the
+  game. For now, that still takes a fork or a tool.
+- Downloads that need an account, like those on Nexus.
 - Finding games from stores other than Steam. You can
   [say where one is](sets.md#a-game-outside-steam).
 - Going back after an update. You can [keep a copy of the lock](sets.md#updating-and-going-back).
