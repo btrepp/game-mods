@@ -1,53 +1,48 @@
 # game-mods
 
-Small mods for PC games, made and tested on Linux / SteamOS (Proton), usually on a Steam
-Machine with the 2026 Steam Controller. Each mod is named for what it does, records which
-game builds it was tested on, and explains in its FINDINGS.md how the game works where the
-mod hooks in.
+Mods for PC games, mostly for playing with a Steam Controller on Linux and SteamOS. Also the home of
+**modset**, a mod manager that works like NixOS: you list the mods you want, and it makes the game match.
 
-## Mods
+- **[Catalogue](https://btrepp.github.io/game-mods/catalogue/)**: find a mod and how to install it
+- **[modset's docs](https://btrepp.github.io/game-mods/)**: install it, use it, and make your own packages
 
-| Mod | Game | What it does |
-|---|---|---|
-| [mw5-clans-console-mode](src/mods/mw5-clans-console-mode/) | MechWarrior 5: Clans | Turns on the game's console mode (`MW.ShowAsConsole`): controller prompts and controls that keep working with Steam Input gyro → mouse |
-| [mw5-clans-steam-input](src/mods/mw5-clans-steam-input/) | MechWarrior 5: Clans | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) |
-| [mw5-mercs-steam-input](src/mods/mw5-mercs-steam-input/) | MechWarrior 5: Mercenaries | Native Steam Input: the game's own actions, a default layout, and a VR layer used blind in a headset |
-| [mw5-mercs-vr](src/mods/mw5-mercs-vr/) | MechWarrior 5: Mercenaries | VR with a WiVRn headset: MechWarriorVR patched for 1.16 (Instant Action works), UEVR, a HUD readable on snow and fog |
-| [pragmata-suppress-mouse-switch](src/mods/pragmata-suppress-mouse-switch/) | PRAGMATA | Stops mouse input from switching the game out of controller mode; the camera still takes mouse movement, including in ADS (e.g. Steam Input gyro → mouse) |
-| [pragmata-steam-input](src/mods/pragmata-steam-input/) | PRAGMATA | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) |
-| [stage-tour-random-song](src/mods/stage-tour-random-song/) | STAGE TOUR | One button in the song list jumps to a random song (native Linux build, BepInEx 6) |
+## Installing a mod
 
-[modset](src/apps/modset/) installs them all except mw5-mercs-vr. For example:
+[Install modset](https://btrepp.github.io/game-mods/start/install.html), then for example:
 
 ```
 modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
 modset apply pragmata
 ```
 
-See its [documentation](docs/modset/README.md) and the
-[catalogue](https://btrepp.github.io/game-mods/catalogue/).
+## Mods
 
-## Also here
+| Game | Mod | What it does |
+|---|---|---|
+| MechWarrior 5: Clans | [mw5-clans-steam-input](src/mods/mw5-clans-steam-input/) | Native Steam Input, with gyro aim |
+| | [mw5-clans-console-mode](src/mods/mw5-clans-console-mode/) | Gyro aim doesn't flip the game to keyboard and mouse |
+| MechWarrior 5: Mercenaries | [mw5-mercs-steam-input](src/mods/mw5-mercs-steam-input/) | Native Steam Input, with gyro aim |
+| | [mw5-mercs-vr](src/mods/mw5-mercs-vr/) | VR with a WiVRn headset. modset can't install this one yet |
+| PRAGMATA | [pragmata-steam-input](src/mods/pragmata-steam-input/) | Native Steam Input, with gyro aim |
+| | [pragmata-suppress-mouse-switch](src/mods/pragmata-suppress-mouse-switch/) | Mouse input doesn't switch the game out of controller mode |
+| STAGE TOUR | [stage-tour-random-song](src/mods/stage-tour-random-song/) | One button jumps to a random song |
 
-- `src/mods/` also has the mod loaders these mods require (BepInEx, REFramework, UE4SS), as
-  packages that point at the official downloads.
-- `src/games/` describes each game, for mods to use.
-- `src/apps/re-engine/`: REFramework plugin that dumps every method and field (with
-  addresses), plus a disassembler that labels calls with those names. Finds code in RE
-  Engine games.
-- `src/apps/uevr-loader/`: a version.dll proxy that loads UEVR into an Unreal game at the main
-  menu, without an injector, and keeps it off XInput (a Proton freeze).
-- `src/apps/ue4ss/`: installs UE4SS and dumps an Unreal Engine game's classes.
-- `src/apps/steam-input/`: Rust CLI that reads, switches, and applies Steam Input layouts live
-  (no Steam restart) through the Steam client's own JS API.
-- [docs/steam-input-layouts.md](docs/steam-input-layouts.md): how Steam Input layout files
-  work (modes, activators, bindings, presets, layers, gyro), written for authoring layouts by
-  hand or with an LLM.
-- `nix build .#dist` builds the release zips; `nix build .#tdb-dump` builds the RE Engine
-  dump plugin. CI (`.github/workflows/release.yml`) builds the zips on every push, and on
-  `main` releases each mod whose files changed, as `<mod>-<hash>` (a hash of the built package).
+## Tools for making mods
+
+- [steam-input](src/apps/steam-input/): read, switch and apply Steam Input layouts without restarting Steam
+- [steam-input-bridge](src/apps/steam-input-bridge/): gives a game native Steam Input
+- [Steam Input layouts](docs/steam-input-layouts.md): a reference for writing them by hand or with an LLM
+- [virtual-steam-controller](src/apps/virtual-steam-controller/) and [virtual-xpad](src/apps/virtual-xpad/):
+  controllers for testing without one
+- [re-engine](src/apps/re-engine/): list the methods and fields of an RE Engine game
+- [ue4ss](src/apps/ue4ss/): list the classes of an Unreal game
+- [uevr-loader](src/apps/uevr-loader/): start UEVR with the game, without an injector
+
+## Contributing
+
+[HACKING.md](HACKING.md) is how to build, test and add things. [LAYOUT.md](LAYOUT.md) is where everything is.
 
 ## License
 
-MIT. Dependencies (REFramework, UE4SS, UEVR) are downloaded at install time under their own licenses;
-third-party code built here (MechWarriorVR's UEVR plugins, MIT) ships with its license.
+MIT. Mod loaders and other people's mods are downloaded from their own sites, under their own licenses.
+Third-party code that's built here (MechWarriorVR's UEVR plugins, MIT) ships with its license.

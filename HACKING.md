@@ -1,0 +1,55 @@
+# Hacking
+
+[LAYOUT.md](LAYOUT.md) is where everything is.
+
+## Building
+
+You need [Nix](https://nixos.org/download/) with flakes, on Linux. It brings everything else.
+
+| Command | Makes |
+|---|---|
+| `nix develop` | a shell with the tools: cargo, clippy, zig, binutils, python, shellcheck |
+| `nix build .#<mod>` | one mod |
+| `nix build .#modset` | modset, after running its tests |
+| `nix build .#docs` | the website, in `result/` |
+| `nix build .#dist` | the zips that get released |
+
+Nix only sees files that git knows about, so `git add` new ones first.
+
+For the Rust apps, run these in `nix develop` before you commit:
+
+```
+cargo fmt
+cargo clippy --all-targets
+cargo test
+```
+
+Clippy is strict here: no `unwrap`, `panic!`, `[i]` or unchecked arithmetic, and no `#[allow]`.
+
+## Adding a mod
+
+1. Make `src/mods/<game>-<what it does>/` with a `modset.toml` and a `README.md`.
+   [Making a package](docs/modset/packages/README.md) explains the first.
+2. If the game isn't in `src/games/` yet, add `src/games/<game>/game.toml`.
+3. [Try it](docs/modset/packages/try-it.md) from your folder.
+
+There's nothing to register: the flake, the catalogue and the releases find it by its folder.
+
+- Give it [tags](docs/modset/format/keys.md), like `controller`, `steam-input` or `quality-of-life`. A loader
+  has `loader` and its engine, and a game has its engine: `unreal`, `re-engine` or `unity-il2cpp`.
+- Keep the `modset.toml` in this order: description, tags, game, requires, platform, settings, values. Each
+  platform is one block: `launch.…`, `source.…`, then `files.…`.
+- Name every file that goes next to the game's program, so that the `INSTALL.md` can say which DLLs Proton
+  needs.
+- Don't commit other people's files. Point at their download, with a checksum.
+- Don't commit anything personal: no host names, IP addresses, controller serials or Steam account IDs.
+- An input mod has to work with one of Steam's own templates, like Gamepad with Gyro to Mouse.
+
+## Releasing
+
+Pushing to `main` releases whatever changed and updates the website. There are no version numbers to change.
+
+## Commits
+
+`type(scope): description`, with the mod or app as the scope, like
+`fix(pragmata-suppress-mouse-switch): …`.
