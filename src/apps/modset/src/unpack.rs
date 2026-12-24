@@ -175,7 +175,9 @@ pub mod tests {
     fn zip() -> Result<Vec<u8>> {
         let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
         for ((name, bytes), mode) in [(RUN, 0o755), (TEXT, 0o644)] {
-            let options = zip::write::SimpleFileOptions::default().unix_permissions(mode);
+            let options = zip::write::SimpleFileOptions::default()
+                .system(zip::System::Unix)
+                .unix_permissions(mode);
             writer.start_file(name, options)?;
             writer.write_all(bytes)?;
         }
