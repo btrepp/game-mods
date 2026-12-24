@@ -181,7 +181,7 @@ fn replaces(wanted: &Wanted, control: Control) -> bool {
 fn read(steam: &InSteam, control: Control) -> Option<String> {
     match control {
         Control::Debug => launch_debug::read(steam.app)
-            .inspect_err(|e| say!("  couldn't ask Steam for the launch option: {e:#}"))
+            .inspect_err(|e| say!("  couldn't ask Steam for the launch option: {e}"))
             .ok(),
         Control::Ask | Control::Restart | Control::Paste => {
             launch_file::read(&steam.root, steam.app).ok()
