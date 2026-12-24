@@ -1,10 +1,10 @@
 # The catalogue's entries, as Markdown, from the modset.toml of everything in src/mods.
-{ lib, writeText, mods }:
+{ lib, writeText, definitions, by-hand }:
 let
   repo = "https://github.com/btrepp/game-mods";
   address = name: "github:btrepp/game-mods#${name}";
   nameOf = lib.removePrefix (address "");
-  packages = lib.mapAttrs (name: _: lib.importTOML (../src/mods + "/${name}/modset.toml")) mods;
+  packages = definitions;
 
   isGame = _: p: builtins.isAttrs (p.game or null);
   isMod = _: p: builtins.isString (p.game or null);
@@ -23,6 +23,7 @@ let
   files = name: lib.concatStringsSep ", " (
     [ "[download](${repo}/releases?q=${name}-&expanded=true)" ]
     ++ [ "[modset.toml](${repo}/blob/main/src/mods/${name}/modset.toml)" ]
+    ++ lib.optional (by-hand ? ${name}) "[installing it by hand](by-hand/${name}.md)"
     ++ lib.optional (hasReadme name) "[README](${repo}/blob/main/src/mods/${name}/README.md)");
 
   # A set named after the game, as an example.

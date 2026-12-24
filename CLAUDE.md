@@ -10,7 +10,9 @@ src/mods/<game>-<what>/  → a mod, named for what it does
                            (e.g. pragmata-suppress-mouse-switch): modset.toml (game,
                            requirements, files), README.md (use),
                            FINDINGS.md (how the game works where the mod hooks
-                           in), install.sh, mod files
+                           in), mod files. No install scripts: modset
+                           installs it, and dist/by-hand.nix writes the steps
+                           to do it by hand
 src/mods/<loader>/       → someone else's mod loader: only a modset.toml that points at
                            the official download
 src/apps/<app>/          → reverse-engineering helpers; never name a game
@@ -26,15 +28,14 @@ Rules:
 - Nothing personal or device-specific: no hostnames, IPs, controller serials, or
   Steam IDs. Which device has what installed is private state and lives elsewhere.
 - Don't commit third-party binaries or other people's work (REFramework, UE4SS,
-  community layouts): install scripts download pinned, checksum-verified releases.
+  community layouts): modset.toml points at pinned, checksum-verified releases.
 - Every mod has a modset.toml (format: docs/modset/format.md), in this order: description,
   game, settings-file, by-hand, requires, platform, settings. A game is its own package, with only
   description and `[game]`; mods name it as `game`. Each platform is one
   block, without sub-headings: `launch.…`, `source.…`, then `files.…` lines.
   Use `[platform.any]` for what isn't tied to a build of the game.
 - FINDINGS.md says which game build it was worked out on. That's a note, not something to keep
-  current. While there's an install.sh, it has the tested build too: it refuses others without
-  --force if the mod hooks or patches the game, and only warns for a config mod.
+  current.
 - An input mod must work with a stock Steam Input template (e.g. Gamepad +
   Gyro → Mouse): no custom layout required.
 
@@ -44,9 +45,9 @@ Rules:
 shellcheck. Rust apps follow the house rules of ~/Code/game-toolkit (functional
 style, free functions, small files, parse-don't-validate, effects at the edges) and
 its lint wall, which is in the workspace Cargo.toml.
-Each mod and app has a `default.nix`; the root flake exposes them as packages:
-`nix build .#<mod>` (mod folder, deps pinned in vendor/), `.#tdb-dump`, `.#dist`
-(release files, without vendor/). A new mod = a folder with a `default.nix`; the flake finds it.
+The root flake exposes each mod and app as a package: `nix build .#<mod>` (with its INSTALL.md),
+`.#tdb-dump`, `.#dist` (release files), `.#docs` (the site). A new mod = a folder with a
+`modset.toml`; the flake finds it. It only needs a `default.nix` if something has to be built.
 
 ## Git commits
 

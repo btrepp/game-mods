@@ -1,0 +1,138 @@
+# INSTALL.md for each mod: what modset would do, as steps to do by hand. Made from the same
+# modset.toml, so it can't fall behind. A mod that modset can't install has its own.
+{ lib, writeText, definitions }:
+let
+  nameOf = lib.removePrefix "github:btrepp/game-mods#";
+  define = address: definitions.${nameOf address};
+  needs = p: lib.attrValues (p.requires or { });
+
+  # What it requires first, then itself.
+  everything = name:
+    lib.unique (lib.concatMap (a: everything (nameOf a)) (needs definitions.${name}) ++ [ name ]);
+
+  # The builds of the game that all of them have something for.
+  variant = build: name: with definitions.${name}; platform.${build} or platform.any or null;
+  builds = names:
+    let
+      own = lib.unique (lib.concatMap (n: lib.attrNames definitions.${n}.platform) names);
+      all = lib.filter (b: lib.all (n: variant b n != null) names) (lib.remove "any" own);
+    in if all == [ ] then [ "any" ] else all;
+  buildNames = {
+    linux-x64 = "The game's Linux build";
+    windows-x64 = "The game's Windows build (also on Linux, with Proton)";
+  };
+
+  # Paths as the player sees them.
+  place = game: path:
+    let full = lib.replaceStrings [ "%EXE_DIR%" ] [ (game.exe-dir or ".") ] path; in
+    if full == "." then "the top of the game folder" else "`${full}`";
+  file = path: if path == "." then "everything" else "`${path}`";
+
+  copy = game: build: number: name:
+    let v = variant build name; p = definitions.${name}; in
+    lib.optional (v.files or { } != { }) (''
+      ### ${toString number}. ${if v ? source then name else "The mod"}
+
+    '' + (if v ? source then ''
+      ${p.description}
+
+      Download <${v.source.url}> and unpack it.
+      Its SHA-256 checksum should be `${v.source.sha256}`.
+    '' else ''
+      These are in the zip that this file came in.
+    '') + ''
+
+      | Copy | To |
+      |---|---|
+      ${lib.concatStringsSep "\n" (lib.mapAttrsToList
+        (from: to: "| ${file from} | ${place game to} |") v.files)}
+    '');
+
+  # What's set in each package's settings file. Whatever requires a package goes over it.
+  settings = names: name:
+    let
+      said = other: lib.concatLists (lib.mapAttrsToList
+        (as: address: lib.optional (nameOf address == name) (definitions.${other}.settings.${as} or { }))
+        (definitions.${other}.requires or { }));
+      own = definitions.${name}.settings.self or { };
+    in lib.foldl' lib.recursiveUpdate own (lib.concatMap said names);
+  value = v: if lib.isBool v then lib.boolToString v else toString v;
+  lines = lib.mapAttrsToList (k: v: "${k} = ${value v}");
+  ini = all:
+    let sections = lib.filterAttrs (_: lib.isAttrs) all; in
+    lib.concatStringsSep "\n" (lines (removeAttrs all (lib.attrNames sections))
+      ++ lib.concatLists (lib.mapAttrsToList (s: keys: [ "[${s}]" ] ++ lines keys) sections));
+  setting = game: names: name:
+    let all = settings names name; in
+    lib.optional (all != { }) ''
+      In ${place game definitions.${name}.settings-file}, set:
+
+      ```ini
+      ${ini all}
+      ```
+    '';
+
+  launch = build: names:
+    let
+      get = what: none: lib.concatMap (n: lib.toList ((variant build n).launch.${what} or none)) names;
+      command = lib.concatStringsSep " " (lib.unique (get "command" [ ] ++ lib.optional (get "command" [ ] == [ ]) "%command%"));
+      dlls = lib.unique (get "dll-overrides" [ ]);
+      script = lib.head (lib.splitString " " command);
+      env = lib.optionalString (dlls != [ ]) "WINEDLLOVERRIDES=\"${lib.concatStringsSep "," (lib.sort lib.lessThan dlls)}=n,b\" ";
+    in lib.optional (env + command != "%command%") (''
+      ${if env == "" then "In Steam, open the game's Properties and set its launch options to:"
+        else "On Linux, open the game's Properties in Steam and set its launch options to this. On Windows, there's\nnothing to set."}
+
+      ```
+      ${env}${command}
+      ```
+    '' + lib.optionalString (lib.hasPrefix "./" script) ''
+
+      That script has to be executable. In a terminal in the game folder: `chmod +x ${lib.removePrefix "./" script}`
+    '');
+
+  steps = game: names: build:
+    let
+      copies = lib.concatLists (lib.imap1 (copy game build) names);
+      sets = lib.concatMap (setting game names) names;
+    in lib.concatStringsSep "\n" (
+      lib.optional (build != "any") "## ${buildNames.${build}}\n"
+      ++ copies
+      ++ lib.optional (sets != [ ]) ''
+        ### Settings
+
+        Note the old values first, if you may want them back. If the file or the section isn't there yet,
+        make it.
+      ''
+      ++ sets
+      ++ map (l: "### Launch options\n\n" + l) (launch build names));
+
+  guide = name: p:
+    let
+      names = everything name;
+      game = (define p.game).game;
+      text = lib.concatMapStringsSep "\n" (steps game names) (builds names);
+      localData = lib.hasInfix "%LOCALAPPDATA%" text;
+    in writeText "INSTALL.md" ''
+      # ${name} by hand
+
+      ${p.description}
+
+      [modset](https://btrepp.github.io/game-mods/) does all of this for you, and can take it out again.
+      If you'd rather not use it, these are the same steps, for ${(define p.game).description}.
+
+      ${lib.optionalString localData "Start the game once if you haven't yet, so that it has its settings folders. "}Quit the game before you start. To find its folder, right-click it in Steam, then Manage > Browse local files.
+      Paths below are in there. If a folder is already there, add to it.
+      ${lib.optionalString localData ''
+
+        `%LOCALAPPDATA%` is a folder that Windows' Explorer opens if you type that. For Proton, it's
+        `compatdata/${toString game.steam}/pfx/drive_c/users/steamuser/AppData/Local`, in the `steamapps` folder that has the game.
+      ''}
+      ${text}
+      ## Taking it out
+
+      Quit the game, ${lib.optionalString (lib.hasInfix "### Launch options" text) "clear the launch options, "}${lib.optionalString (lib.hasInfix "### Settings" text) "put the settings back, "}${if lib.hasInfix "| Copy |" text then "then delete what you copied. Keep anything that another mod still uses." else "and that's it."}
+    '';
+in
+lib.mapAttrs guide
+  (lib.filterAttrs (_: p: builtins.isString (p.game or null) && !(p ? by-hand)) definitions)

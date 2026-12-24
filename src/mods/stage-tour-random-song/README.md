@@ -22,13 +22,10 @@ modset add stage-tour github:btrepp/game-mods#stage-tour-random-song
 modset apply stage-tour
 ```
 
-If you installed it with the script before, run `./install.sh --uninstall --all` first.
+Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/stage-tour-random-song.html). Those steps are also in
+`INSTALL.md` in the zip.
 
-Or with the script:
-
-1. Get the zip from the releases page (or `nix build .#stage-tour-random-song`), quit the
-   game and run `./install.sh`. It adds BepInEx 6 (build 793, checksum-verified) and the mod.
-2. In Steam, set the game's launch option to `./run_bepinex.sh %command%`.
+If you installed an older version with its `install.sh`, run that with `--uninstall --all` first.
 
 The first start takes longer: BepInEx downloads Unity's base libraries and generates its
 interop files.
@@ -37,6 +34,4 @@ Change the button in `BepInEx/config/stage-tour-random-song.cfg`.
 
 ## Uninstall
 
-With modset: `modset unapply stage-tour`. With the script: quit the game, clear the launch
-option, then `./install.sh --uninstall`. Add `--all` to remove BepInEx too (and any other
-plugins in it). No original game files are changed.
+`modset unapply stage-tour`, or see the end of the steps by hand. No original game files are changed.

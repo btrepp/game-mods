@@ -1,12 +1,17 @@
 # modset's docs as a website, with the catalogue's entries filled in. A link to a search for a
 # package's releases, which works when the pages are read on GitHub, becomes the exact file in
 # its newest release.
-{ runCommand, mdbook, releases, catalogue }:
+{ lib, runCommand, mdbook, releases, catalogue, by-hand }:
 runCommand "modset-docs" { nativeBuildInputs = [ mdbook ]; } ''
   cp -r --no-preserve=mode ${./modset} src
   grep -qxF "<!-- packages -->" src/catalogue.md || { echo "nowhere to put the catalogue"; exit 1; }
   sed -i '/^<!-- packages -->$/,$d' src/catalogue.md # what's below is for reading it on GitHub
   cat ${catalogue} >> src/catalogue.md
+  mkdir src/by-hand
+  ${lib.concatStrings (lib.mapAttrsToList (name: guide: ''
+    cp ${guide} src/by-hand/${name}.md
+    echo "  - [${name} by hand](by-hand/${name}.md)" >> src/SUMMARY.md
+  '') by-hand)}
 
   repo=https://github.com/btrepp/game-mods/releases
   while read -r file tag; do

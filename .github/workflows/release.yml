@@ -3,8 +3,7 @@
 # mod whose built package changed: its version is a hash of the package's
 # contents (nix narHash), so a mod gets a new release exactly when the files it
 # ships change, and an existing <mod>-<hash> release means "already published".
-# Zips hold no third-party files: each install.sh downloads its pinned,
-# checksum-verified dependencies itself.
+# Zips hold no third-party files: modset.toml and INSTALL.md say where to get those.
 #
 # modset itself is released the same way, for Linux, Windows and macOS. Its hash
 # is of what it's built from, since the Mac build isn't nix's.

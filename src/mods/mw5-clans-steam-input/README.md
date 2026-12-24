@@ -18,14 +18,10 @@ modset add mw5-clans github:btrepp/game-mods#mw5-clans-steam-input
 modset apply mw5-clans
 ```
 
-If you installed it with the script before, run `./install.sh --uninstall` first.
+Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/mw5-clans-steam-input.html). Those steps are also in
+`INSTALL.md` in the zip.
 
-Or with the script, from a release zip:
-
-```
-./install.sh             # game closed
-./install.sh --uninstall
-```
+If you installed an older version with its `install.sh`, run that with `--uninstall` first.
 
 Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled for (for Xbox
 or generic pads, turn Steam Input on in the game's Properties → Controller).
@@ -53,9 +49,8 @@ bindings (and gyro, labels, ...) in Steam's controller settings:
 | menus, pause, cinematics | Menu |
 
 The mode comes from the game's own state (a small [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS)
-script, `SteamInputState`, that install.sh sets up), not from tracking buttons, so it can't
-drift out of sync. install.sh downloads a pinned UE4SS release and turns off the UE4SS hooks
-that crash this game. If you already have UE4SS installed, it is left alone (see FINDINGS.md).
+script, `SteamInputState`), not from tracking buttons, so it can't
+drift out of sync. The UE4SS hooks that crash this game are turned off (see FINDINGS.md).
 
 ## Default controls
 

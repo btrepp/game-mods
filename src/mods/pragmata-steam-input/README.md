@@ -16,14 +16,10 @@ modset add pragmata github:btrepp/game-mods#pragmata-steam-input
 modset apply pragmata
 ```
 
-If you installed it with the script before, run `./install.sh --uninstall` first.
+Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/pragmata-steam-input.html). Those steps are also in
+`INSTALL.md` in the zip.
 
-Or with the script, from a release zip:
-
-```
-./install.sh             # game closed
-./install.sh --uninstall
-```
+If you installed an older version with its `install.sh`, run that with `--uninstall` first.
 
 Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled for (for Xbox
 or generic pads, turn Steam Input on in the game's Properties → Controller).

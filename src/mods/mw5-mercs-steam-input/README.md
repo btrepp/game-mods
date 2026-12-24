@@ -24,16 +24,11 @@ modset add mw5-mercs github:btrepp/game-mods#mw5-mercs-steam-input
 modset apply mw5-mercs
 ```
 
-If you installed it with the script before, run `./install.sh --uninstall` first.
+Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/mw5-mercs-steam-input.html). Those steps are also in
+`INSTALL.md` in the zip.
 
-Or with the script, game closed, from a release zip (or `nix build .#mw5-mercs-steam-input`):
+If you installed an older version with its `install.sh`, run that with `--uninstall` first.
 
-```
-./install.sh              # bridge DLL, Steam action manifest + layout, UE4SS + state script
-./install.sh --uninstall  # remove it all again
-```
-
-It refuses game builds it wasn't tested on; `--force` tries anyway.
 In Steam, pick the layout "MechWarrior 5: Mercenaries (game-mods)" if it isn't already.
 
 ## Default layout (Steam Controller)

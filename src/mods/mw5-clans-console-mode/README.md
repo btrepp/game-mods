@@ -12,7 +12,7 @@ to gamepad (see [FINDINGS.md](FINDINGS.md)). With it set to 1, you keep controll
 gyro-to-mouse still aims, and you get the console (throttle) control scheme.
 
 **Game builds:** tested on Steam build 21801410. It's a config setting, so
-`install.sh` only warns on other builds.
+it isn't likely to break.
 
 ## Install
 
@@ -25,18 +25,10 @@ modset add mw5-clans github:btrepp/game-mods#mw5-clans-console-mode
 modset apply mw5-clans
 ```
 
-If you installed it with the script before, run `./install.sh 0` first.
+Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/mw5-clans-console-mode.html). Those steps are also in
+`INSTALL.md` in the zip.
 
-Or without modset:
-
-- **Linux / SteamOS:** `./install.sh` (`./install.sh 0` undoes it). It finds the game's Proton
-  prefix in any Steam library.
-- **Windows:** add these two lines to
-  `%LOCALAPPDATA%\MW5Clans\Saved\Config\Windows\Engine.ini`:
-  ```
-  [SystemSettings]
-  MW.ShowAsConsole=1
-  ```
+If you installed an older version with its `install.sh`, run that with `0` first.
 
 Controller: the default Steam Input layout plus **Gyro → Mouse**. Nothing else needs remapping.
 

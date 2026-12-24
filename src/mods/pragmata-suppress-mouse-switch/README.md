@@ -7,8 +7,7 @@ controller and keyboard/mouse modes: prompts flicker, movement breaks with mixed
 ignores the mouse.
 
 **Game builds:** tested on Steam build 24543093. The script hooks specific game
-functions, so a game update can break it. `install.sh` refuses untested builds unless you pass
-`--force`.
+functions, so a game update can break it.
 
 ## Install (Linux / SteamOS)
 
@@ -19,21 +18,12 @@ modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
 modset apply pragmata
 ```
 
-If you installed it with the script before, run `./install.sh --uninstall` first.
+Or [do the same by hand](https://btrepp.github.io/game-mods/by-hand/pragmata-suppress-mouse-switch.html). Those steps are also in
+`INSTALL.md` in the zip.
 
-Or with the script:
+If you installed an older version with its `install.sh`, run that with `--uninstall` first.
 
-1. Launch PRAGMATA once, then quit.
-2. `./install.sh` downloads REFramework (pinned nightly, checksum-verified) and installs
-   `reframework/autorun/pragmata_suppress_mouse_switch.lua`. It starts REFramework with its
-   menu closed and adds the `dinput8` DLL override to the Proton prefix, so no launch option is needed.
-
-Either way, in Steam Input use the **Gamepad** template with **Gyro → Mouse**.
-
-Uninstall the script's copy: `./install.sh --uninstall`.
-
-Windows: copy `dinput8.dll` from REFramework nightly and the `reframework/` folder into the
-game folder.
+In Steam Input use the **Gamepad** template with **Gyro → Mouse**.
 
 **Note:** if REFramework's menu is open, it captures the mouse, and the gyro stops working
 in game. Toggle the menu with Insert.

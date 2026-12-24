@@ -60,7 +60,7 @@ and writes it to `steam_input_state.txt`; the bridge activates the set that
 ### UE4SS on this build (v4.0.0)
 
 - Stock settings crash the game ~16 s after start, even with no mods. Turning off these
-  `[Hooks]` fixes it (install.sh does): InitGameState, LoadMap,
+  `[Hooks]` fixes it (modset.toml does): InitGameState, LoadMap,
   CallFunctionByNameWithArguments, BeginPlay, EndPlay, LocalPlayerExec, AActorTick,
   GameViewportClientTick, ProcessConsoleExec, UStructLink. [verified: no crash across several sessions]
 - Read UObjects only from `LoopInGameThreadWithDelay`; reads from `LoopAsync` crash.

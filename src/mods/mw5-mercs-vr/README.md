@@ -20,26 +20,11 @@ needs the other.
 
 ## Install
 
-1. From the [MechWarriorVR Nexus page](https://www.nexusmods.com/mechwarrior5mercenaries/mods/1009),
-   download the main file **MechWarriorVR 2.60** into `~/Downloads`. That's the only
-   download: its author doesn't allow re-uploading it, and Nexus needs an account, so
-   install.sh finds it there by checksum (or pass `--mwvr ZIP`). Their separate "UEVR
-   Plugins" file isn't needed: the plugins are built here from their MIT source.
-2. Game closed, then from a release zip (or `nix build .#mw5-mercs-vr`):
+Follow [INSTALL.md](INSTALL.md), which is also in the release zip. modset can't do it yet:
+MechWarriorVR's author doesn't allow re-uploading it, and Nexus needs an account. Their separate "UEVR
+Plugins" file isn't needed: the plugins are built here from their MIT source.
 
-   ```
-   ./install.sh              # everything above
-   ./install.sh --uninstall  # remove it all again
-   ```
-
-   It refuses game builds it wasn't tested on; `--force` tries anyway.
-3. Set the game's Steam launch options to
-
-   ```
-   ~/.local/share/mw5-mercs-vr/launch.sh %command% -nohmd
-   ```
-
-4. Start WiVRn, connect the headset, and start the game from WiVRn's app list (or Steam).
+Then start WiVRn, connect the headset, and start the game from WiVRn's app list (or Steam).
 
 ## Controls in VR
 
@@ -59,7 +44,7 @@ With mw5-mercs-steam-input these are on the controller; see its README ("In VR")
   ([sicsix/MW5-UEVR-Plugins](https://github.com/sicsix/MW5-UEVR-Plugins), MIT, pinned;
   `plugins/clang.patch` makes it build with clang instead of MSVC).
 - The engine's own VR plugins (Engine/Binaries/ThirdParty/Oculus, OpenVR) are moved aside
-  (`*.off-for-uevr`); a Steam file verify puts them back, then rerun install.sh.
+  (`*.off-for-uevr`); a Steam file verify puts them back, so rename them again.
 - `HudContrast` draws the HUD with the base game's cockpit-HUD material instead of
   MechWarriorVR's glow: not see-through-glowing anymore, but readable everywhere.
 - How the game, MechWarriorVR and UEVR behave where this hooks in: [FINDINGS.md](FINDINGS.md).

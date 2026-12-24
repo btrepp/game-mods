@@ -28,8 +28,8 @@ It's one program for Linux, Windows or macOS. [Its documentation](docs/modset/RE
 get it, and how to make packages for it. Each mod's README has the line to run, and the
 [catalogue](https://btrepp.github.io/game-mods/catalogue.html) is about all of them.
 
-Each mod's zip on the releases page also has an `install.sh` that works without modset. The ones
-for code mods refuse untested game builds unless you pass `--force`; config mods only warn.
+If you'd rather not use modset, each mod's zip on the releases page has an `INSTALL.md` with the same
+steps by hand. They're on [the site](https://btrepp.github.io/game-mods/catalogue.html) too.
 
 ## Also here
 

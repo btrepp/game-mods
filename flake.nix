@@ -12,18 +12,25 @@
       # One file each, for computers without nix.
       modset-static = pkgs.pkgsStatic.callPackage ./src/apps/modset { };
       modset-windows = pkgs.pkgsCross.mingw-msvcrt-x86_64.callPackage ./src/apps/modset { };
-      # Everything in src/mods. One with only a modset.toml points at someone else's download.
+      # Everything in src/mods, and what its modset.toml says.
+      definitions = builtins.mapAttrs (name: _: pkgs.lib.importTOML (./src/mods + "/${name}/modset.toml"))
+        (builtins.readDir ./src/mods);
+      by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; inherit definitions; };
       build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge uevr-loader; });
       package = name: _:
-        let dir = ./src/mods + "/${name}"; in
-        if builtins.pathExists (dir + "/default.nix") then build dir { }
-        else pkgs.runCommand name { } "install -Dm644 ${dir + "/modset.toml"} $out/modset.toml";
-      mods = builtins.mapAttrs package (builtins.readDir ./src/mods);
+        let
+          dir = ./src/mods + "/${name}";
+          built = if builtins.pathExists (dir + "/default.nix") then build dir { } else dir;
+        in pkgs.runCommand name { } (''
+          cp -r --no-preserve=ownership ${built} $out
+          chmod -R u+w $out
+        '' + pkgs.lib.optionalString (by-hand ? ${name}) "cp ${by-hand.${name}} $out/INSTALL.md");
+      mods = builtins.mapAttrs package definitions;
       dist = pkgs.callPackage ./dist { inherit mods; };
       modset-dist = pkgs.callPackage ./dist/modset.nix { linux = modset-static; windows = modset-windows; };
       releases = pkgs.callPackage ./dist/releases.nix { inherit dist mods modset-dist; };
     in {
-      # nix build .#pragmata-suppress-mouse-switch && ./result/install.sh
+      # nix build .#pragmata-suppress-mouse-switch, then follow result/INSTALL.md
       packages.${system} = mods // {
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
         modset = pkgs.callPackage ./src/apps/modset { };
@@ -33,8 +40,8 @@
         inherit uevr-loader;
         inherit dist releases;
         docs = pkgs.callPackage ./docs/modset.nix {
-          inherit releases;
-          catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit mods; };
+          inherit releases by-hand;
+          catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit definitions by-hand; };
         };
       };
 
