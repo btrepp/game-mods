@@ -2,8 +2,8 @@
 
 modset is a command-line mod manager. You list the mods you want in a set, and it makes the game's
 folder match: it downloads them and whatever they require, changes the settings they need, and takes
-it all out again when you're done. It's mainly for Linux (SteamOS included), and runs on Windows too.
-There's also a version for macOS, which is built but not tested.
+it all out again when you're done. It's made for Linux, mainly SteamOS and Bazzite. There are
+versions for Windows and macOS too, with less testing: a few automatic tests on Windows, and none on macOS.
 
 It's a first version, and only some of it has been used on a real game. See
 [what's been tested](https://github.com/btrepp/game-mods/blob/main/src/apps/modset/README.md#status).

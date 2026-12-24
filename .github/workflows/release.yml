@@ -1,6 +1,7 @@
 # On each push and PR, nix builds everything: a file per mod, modset for Linux, Windows and
-# macOS, and the docs. Then the program for Windows is tried on the real thing, along
-# with modset's tests. The one for macOS is only built.
+# macOS, and the docs. Linux is what counts, and nix runs modset's tests there.
+# The program for Windows is tried on the real thing, but nothing waits for that. The one for macOS
+# is only built.
 #
 # On main, whatever changed is then released, and the docs go on GitHub Pages. A version is a
 # hash of the files (dist/releases.nix), so if a release is there already, nothing changed.
@@ -54,10 +55,11 @@ jobs:
         with:
           path: site/
 
-  # Nix can't stand in for this one.
+  # Only to know about: a release doesn't wait for this, or stop if it fails.
   try:
     needs: build
     runs-on: windows-latest
+    continue-on-error: true
     defaults:
       run:
         shell: bash
@@ -75,7 +77,7 @@ jobs:
       - run: cargo test --locked -p modset
 
   release:
-    needs: [build, try]
+    needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
