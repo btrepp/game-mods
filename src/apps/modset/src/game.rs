@@ -5,10 +5,12 @@ use crate::app_id::AppId;
 use crate::choice::{Choices, GamePlace};
 use crate::dest::{Dest, Root};
 use crate::dirs;
+use crate::game_dir;
 use crate::lock::Lock;
 use crate::package_id;
 use crate::resolve::{self, Packages};
 use crate::set_name::SetName;
+use crate::tree::Tree;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -17,6 +19,8 @@ use std::path::{Path, PathBuf};
 pub struct Game {
     pub name: String,
     pub dir: PathBuf,
+    /// Modset's folder over it, if that's where its mods go.
+    pub layer: Option<PathBuf>,
     pub app_data: Option<AppData>,
     /// If it came from Steam.
     pub steam: Option<InSteam>,
@@ -49,7 +53,7 @@ pub fn locate(id: &SetName, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> 
     match place {
         GamePlace::Path(path) => {
             let dir = dirs::full(&path).with_context(|| path.display().to_string())?;
-            Ok(Game { name: id.to_string(), dir, app_data: app_data::windows(), steam: None })
+            Ok(Game { name: id.to_string(), dir, layer: None, app_data: app_data::windows(), steam: None })
         }
         GamePlace::Steam(app) => steam.get(&app).cloned().with_context(|| {
             format!("Steam doesn't have {app} installed; if it's elsewhere, give its package a game-path in your set's [override]")
@@ -58,16 +62,22 @@ pub fn locate(id: &SetName, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> 
 }
 
 /// The folder that a kind of destination is in.
-pub fn root(game: &Game, root: Root) -> Result<&Path> {
+pub fn root(game: &Game, root: Root) -> Result<Tree> {
     let app_data = || {
         game.app_data
             .as_ref()
             .context("modset only knows where a game keeps its app data if it's from Steam")
     };
     match root {
-        Root::Game => Ok(&game.dir),
-        Root::LocalAppData => app_data().map(|all| all.local.as_path()),
-        Root::AppData => app_data().map(|all| all.roaming.as_path()),
+        Root::Game => Ok(match &game.layer {
+            Some(layer) => Tree {
+                own: layer.clone(),
+                below: Some(game.dir.clone()),
+            },
+            None => game_dir::plain(&game.dir),
+        }),
+        Root::LocalAppData => app_data().map(|all| game_dir::plain(&all.local)),
+        Root::AppData => app_data().map(|all| game_dir::plain(&all.roaming)),
     }
 }
 
@@ -75,7 +85,7 @@ pub fn root(game: &Game, root: Root) -> Result<&Path> {
 pub fn check_roots<'a>(game: &Game, dests: impl Iterator<Item = &'a Dest>) -> Result<()> {
     let roots: BTreeSet<Root> = dests.map(|dest| dest.root).collect();
     for kind in roots {
-        if !root(game, kind)?.is_dir() {
+        if kind != Root::Game && !root(game, kind)?.own.is_dir() {
             bail!("start the game once first, so that it has its settings folders");
         }
     }
@@ -140,6 +150,7 @@ mod tests {
         let game = |build: Option<u32>| Game {
             name: String::new(),
             dir: PathBuf::new(),
+            layer: None,
             app_data: None,
             steam: build.map(|build| InSteam {
                 app: AppId(1),

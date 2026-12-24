@@ -1,7 +1,8 @@
-//! How modset sees to Steam launch options, which is for the player to choose.
+//! How modset does things, where that's for the player to choose.
 
 use serde::Deserialize;
 
+/// How it sees to Steam launch options.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Control {
@@ -14,4 +15,15 @@ pub enum Control {
     Paste,
     /// Through the running Steam's debug interface.
     Debug,
+}
+
+/// Where the mods' files go.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Files {
+    /// In a folder of modset's, layered over the game's while it runs. Copied where that isn't possible.
+    #[default]
+    Overlay,
+    /// Into the game's folder.
+    Copy,
 }

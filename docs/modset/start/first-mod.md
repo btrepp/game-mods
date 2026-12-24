@@ -8,7 +8,7 @@ modset apply stage-tour
 `stage-tour` is the name of the set, and can be anything. `add` puts the mod in it, and `apply`
 installs it.
 
-On Linux this mod needs a [Steam launch option](../sets/launch-options.md). `apply` offers to set it.
+On Linux, Steam starts the game [through modset](../sets/launch-options.md). `apply` offers to set that up.
 
 To uninstall:
 

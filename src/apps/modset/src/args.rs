@@ -15,6 +15,7 @@ pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR]
   apply SET         make the game match the set, instead of any other
   unapply SET       take its mods out of the game, but keep the set
   update SET        pick the newest releases, for the next apply
+  launch %command%  start the game with its mods; for its Steam launch options
 
 A MOD is where it is, like github:owner/repo or https://…";
 
@@ -29,6 +30,8 @@ pub enum Command {
 pub enum Asked {
     Run(Args),
     Manage(Manage),
+    /// Start the game that Steam gives this command for.
+    Launch(Vec<String>),
     Help,
 }
 
@@ -59,6 +62,9 @@ pub fn parse(argv: impl Iterator<Item = String>) -> Result<Asked> {
     let help = |arg: &String| ["help", "--help", "-h"].contains(&arg.as_str());
     if argv.peek().is_none_or(help) {
         return Ok(Asked::Help);
+    }
+    if argv.next_if(|arg| arg == "launch").is_some() {
+        return Ok(Asked::Launch(argv.collect()));
     }
     let (words, options) = split(argv)?;
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
@@ -149,6 +155,7 @@ mod tests {
             "add a set:base",
             "remove a https://a.b/c.zip",
             "unapply a",
+            "launch proton --what game",
         ] {
             assert!(parse(good).is_ok(), "{good}");
         }

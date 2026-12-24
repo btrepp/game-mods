@@ -56,6 +56,12 @@ pub struct State {
     /// The game's own files that are out of the way.
     #[serde(default, skip_serializing_if = "Hidden::is_empty")]
     pub hidden: Hidden,
+    /// Whether the files are in a folder over the game's, rather than in it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub overlay: bool,
+    /// What `modset launch` should run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
     /// The Steam launch option modset set, or told the player to.
     pub launch: Option<String>,
     /// The set that was applied.
@@ -63,6 +69,11 @@ pub struct State {
     pub set: Option<SetName>,
     /// The game's Steam build when its mods were last applied.
     pub build: Option<u32>,
+}
+
+/// Whether any of it is in the game.
+pub fn is_installed(state: &State) -> bool {
+    !(state.files.is_empty() && state.settings.is_empty() && state.hidden.is_empty())
 }
 
 pub fn load(game: &Game) -> Result<State> {
@@ -89,12 +100,15 @@ pub fn save(game: &Game, state: &State) -> Result<()> {
 
 /// Steam can move a game to another library, so that goes by its ID in that Steam. For other games,
 /// the folder is all there is to go by.
-fn file(game: &Game) -> Result<PathBuf> {
-    let name = match &game.steam {
+pub fn name(game: &Game) -> Result<String> {
+    Ok(match &game.steam {
         Some(steam) => format!("{}-{}", steam.app.0, short(&dirs::full(&steam.root)?)),
         None => short(&game.dir),
-    };
-    Ok(dirs::state()?.join(format!("{name}.json")))
+    })
+}
+
+fn file(game: &Game) -> Result<PathBuf> {
+    Ok(dirs::state()?.join(format!("{}.json", name(game)?)))
 }
 
 fn short(path: &Path) -> String {

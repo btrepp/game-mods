@@ -8,6 +8,7 @@ use crate::package_id::{self, PackageId};
 use crate::plan::Plan;
 use crate::resolve::Packages;
 use crate::set_name::SetName;
+use std::path::Path;
 
 pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
     say!("{} ({})", game.name, game.dir.display());
@@ -73,6 +74,24 @@ pub fn plan(plan: &Plan) {
         }
         (0, 0) => {}
         (write, remove) => say!("  {write} files to write, {remove} to remove"),
+    }
+}
+
+/// Before the plan for that.
+pub fn moving(to_overlay: bool) {
+    if to_overlay {
+        say!("  taking the mods out of the game's folder, to layer them over it instead:");
+    } else {
+        say!("  taking the mods out of modset's folder, to copy them into the game's instead:");
+    }
+}
+
+pub fn leftovers(folder: Option<&Path>) {
+    if let Some(folder) = folder {
+        say!(
+            "  what the game or its mods saved while layered is still in {}",
+            folder.display()
+        );
     }
 }
 

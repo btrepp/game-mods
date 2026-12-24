@@ -20,6 +20,11 @@ pub fn manual() -> Result<PathBuf> {
     Ok(base(&["XDG_DATA_HOME", "LOCALAPPDATA"], ".local/share")?.join("manual"))
 }
 
+/// What goes over the games' own folders.
+pub fn layers() -> Result<PathBuf> {
+    Ok(base(&["XDG_DATA_HOME", "LOCALAPPDATA"], ".local/share")?.join("layers"))
+}
+
 /// Not with the config, which players may copy to another computer.
 pub fn state() -> Result<PathBuf> {
     Ok(base(&["XDG_STATE_HOME", "LOCALAPPDATA"], ".local/state")?.join("games"))

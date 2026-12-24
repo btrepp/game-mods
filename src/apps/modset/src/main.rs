@@ -4,6 +4,7 @@
 //!     modset plan   SET       # show what would change
 //!     modset apply  SET       # change it
 //!     modset update SET       # pick the newest releases
+//!     modset launch COMMAND   # what Steam starts instead of the game
 //!
 //! A set is `~/.config/modset/sets/<name>.toml`, with a `.lock` beside it with exactly what was
 //! picked. Packages come from wherever their names say. See docs/modset/ in the repo.
@@ -52,6 +53,7 @@ mod json;
 mod launch;
 mod launch_debug;
 mod launch_file;
+mod layers;
 mod link;
 mod lock;
 mod manage;
@@ -69,10 +71,12 @@ mod report;
 mod resolve;
 mod set_name;
 mod settings;
+mod start;
 mod state;
 mod steam;
 mod steam_client;
 mod tag;
+mod tree;
 mod unpack;
 mod vdf;
 mod write;
@@ -92,6 +96,7 @@ fn main() -> Result<()> {
     match args::parse(std::env::args().skip(1))? {
         Asked::Run(args) => run(args),
         Asked::Manage(asked) => manage::run(&asked),
+        Asked::Launch(game) => start::run(&game),
         Asked::Help => {
             say!("{}", args::USAGE);
             Ok(())
@@ -150,7 +155,9 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     let platform = detect::platform(&game.dir, exe_dir);
     let chosen = platform::choose(packages, overrides, platform)?;
     let settings = settings::merge(packages, exe_dir)?;
-    let state = state::load(game)?;
+    let preferences = config::preferences(&args.config)?;
+    let (state, any_mods) = (state::load(game)?, !resolve::no_mods(packages));
+    let apply = args.command != Command::Plan;
     if let Some(other) = state.set.as_ref().filter(|other| **other != args.set) {
         say!("  instead of {other}");
     }
@@ -160,49 +167,109 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
             game.name
         );
     }
+    let before = in_layer(game, state.overlay)?;
+    let overlay = if any_mods {
+        layers::suit(preferences.files, game)
+    } else {
+        state.overlay
+    };
+    let game = &in_layer(game, overlay)?;
     warn_missing(game, overrides, &chosen, exe_dir)?;
     let mut wanted = collect::files(&chosen, exe_dir, overrides)?;
     settings::overlay(&settings, &mut wanted)?;
     settings::mark(packages, exe_dir, &mut wanted)?;
     let hidden = hide::wanted(&chosen, exe_dir, overrides)?;
     hide::check(&hidden, &wanted)?;
-    let hiding = hide::plan(
-        hidden,
-        &state.hidden,
-        |dest| game_dir::is_there(game::root(game, dest.root)?, &dest.path),
-        |dest| game_dir::is_aside(game::root(game, dest.root)?, &dest.path),
-    )?;
     game::check_roots(game, wanted.keys())?;
-    let installs: Vec<dest::Dest> = wanted.keys().cloned().collect();
-    let mut plan = plan::make(wanted, &settings, &state, |dest| {
-        hide::read(game, &hiding, dest)
-    })?;
-    plan.hiding = hiding;
-    report::plan(&plan);
     let theirs = collect::external(&chosen, exe_dir, overrides)?;
-    let env = proton::overrides(installs.iter().chain(&theirs), exe_dir, platform);
+    let env = proton::overrides(wanted.keys().chain(&theirs), exe_dir, platform);
     let launch = launch::wanted(&PackageId::Set(args.set.clone()), &chosen, packages, env);
-    let apply = args.command != Command::Plan;
+    let (launch, command) = if overlay {
+        launch::through_modset(launch, any_mods)?
+    } else {
+        (launch, None)
+    };
+    if overlay && apply && any_mods {
+        if game::is_running(game) {
+            bail!("nothing changed: quit the game first"); // or trying the layers would fail
+        }
+        layers::command(game).context(
+            "to copy them into its folder instead, put files = \"copy\" in modset's config.toml",
+        )?;
+    }
+    let state = if state.overlay != overlay && state::is_installed(&state) {
+        report::moving(overlay);
+        let Some(state) = take_out(&before, state, apply)? else {
+            return Ok(()); // the rest depends on that
+        };
+        state
+    } else {
+        state
+    };
+    let plan = plan(game, wanted, &settings, hidden, &state)?;
+    report::plan(&plan);
     let mut after = if apply {
-        let set = (!resolve::no_mods(packages)).then(|| args.set.clone());
+        let set = any_mods.then(|| args.set.clone());
         write::apply(game, &plan, &state, set)?
     } else {
         state
     };
-    let ours = launch::update(
-        game,
-        &launch,
-        after.launch.as_ref(),
-        config::control(&args.config)?,
-        apply,
-    );
+    let control = preferences.launch_options;
+    let ours = launch::update(game, &launch, after.launch.as_ref(), control, apply);
     if apply {
         after.launch = ours;
-        after.build = game::build(game).filter(|_| !resolve::no_mods(packages));
+        after.command = command;
+        after.overlay = overlay && any_mods;
+        after.build = game::build(game).filter(|_| any_mods);
         state::save(game, &after)?;
+        if overlay && !any_mods {
+            report::leftovers(layers::leftovers(game).as_deref());
+        }
         say!("  done");
     }
     Ok(())
+}
+
+/// The game with its mods in modset's folder over it, or in its own.
+fn in_layer(game: &Game, overlay: bool) -> Result<Game> {
+    let layer = overlay.then(|| layers::folder(game)).transpose()?;
+    Ok(Game {
+        layer,
+        ..game.clone()
+    })
+}
+
+fn plan(
+    game: &Game,
+    wanted: collect::WantedFiles,
+    settings: &settings::Fixed,
+    hidden: hide::Hidden,
+    state: &state::State,
+) -> Result<plan::Plan> {
+    let hiding = hide::plan(
+        hidden,
+        &state.hidden,
+        |dest| game_dir::is_there(&game::root(game, dest.root)?, &dest.path),
+        |dest| game_dir::is_aside(&game::root(game, dest.root)?, &dest.path),
+    )?;
+    let mut plan = plan::make(wanted, settings, state, |dest| {
+        hide::read(game, &hiding, dest)
+    })?;
+    plan.hiding = hiding;
+    Ok(plan)
+}
+
+/// Takes all of modset's out of where it was put before. Gives the state afterwards, or nothing if
+/// it's only planned.
+fn take_out(game: &Game, state: state::State, apply: bool) -> Result<Option<state::State>> {
+    let nothing = (collect::WantedFiles::new(), settings::Fixed::new());
+    let plan = plan(game, nothing.0, &nothing.1, hide::Hidden::new(), &state)?;
+    report::plan(&plan);
+    if !apply {
+        return Ok(None);
+    }
+    let set = state.set.clone();
+    write::apply(game, &plan, &state, set).map(Some)
 }
 
 /// Only a warning: another version of the same mod may have other files.
@@ -213,7 +280,7 @@ fn warn_missing(
     exe_dir: Option<&rel_path::RelPath>,
 ) -> Result<()> {
     let exists = |dest: &dest::Dest| {
-        game::root(game, dest.root).is_ok_and(|root| game_dir::exists(root, &dest.path))
+        game::root(game, dest.root).is_ok_and(|root| game_dir::exists(&root, &dest.path))
     };
     for (id, chosen) in packages {
         if choices.get(id).is_some_and(|choice| choice.external) {

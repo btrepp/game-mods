@@ -6,4 +6,4 @@ and the applied set. The records are in:
 - `~/.local/state/modset/games` on Linux and macOS
 - `%LOCALAPPDATA%\modset\games` on Windows
 
-Don't delete them while mods are installed. Without them, modset can't update or remove its files.
+Don't delete these records while mods are installed. Without them, modset can't update or remove its files.

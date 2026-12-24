@@ -60,14 +60,17 @@ fn stays_open(steam: &Path) -> bool {
     seen >= ENOUGH
 }
 
+pub fn is_flatpak(steam: &Path) -> bool {
+    steam
+        .components()
+        .any(|part| part.as_os_str() == "com.valvesoftware.Steam")
+}
+
 /// What Steam was started with, as far as that can be known.
 struct Running(Vec<String>);
 
 fn check(steam: &Path, running: &Running) -> Result<()> {
-    if steam
-        .components()
-        .any(|c| c.as_os_str() == "com.valvesoftware.Steam")
-    {
+    if is_flatpak(steam) {
         bail!("modset can't restart Steam from Flatpak");
     }
     let game_mode = |arg: &String| arg.starts_with("-steamos") || arg == "-gamepadui";

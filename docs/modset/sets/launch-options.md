@@ -1,14 +1,19 @@
 # Launch options
 
-Some mods need a Steam launch option. modset works out which one, and `apply` offers to set it:
+On Linux, Steam has to start games through modset, or they won't have [their mods](where-files-go.md). `apply`
+offers to set the launch option for that:
 
 ```
-  Steam launch option to set: ./run_bepinex.sh %command%
+  Steam launch option to set: /home/me/.local/bin/modset launch %command%
   Restart Steam now to do that? If not, you can set it yourself. [y/N]
 ```
 
-If you say no, it shows what to paste into the game's Properties in Steam. `unapply` offers to clear it
-again.
+It's the same for every game and set, so you only do this once for each game. If you say no, it shows what to
+paste into the game's Properties in Steam. `unapply` offers to clear it again. If you move or delete modset while it's
+set, the game won't start.
+
+If mods are [copied](where-files-go.md#copying-instead), only some need a launch option. Then it's the mod's own,
+like `./run_bepinex.sh %command%`.
 
 To always do the same, put this in `config.toml`, next to your `sets` folder:
 
@@ -28,7 +33,8 @@ It only shows what to paste while a game is running, in SteamOS's Game Mode, or 
 Steam keeps launch options in `userdata/<you>/config/localconfig.vdf`. modset leaves a backup next to it,
 `localconfig.vdf.modset-backup`. With several Steam accounts, it changes the one that logged in last.
 
-If you already set an option yourself, it asks before replacing that. To keep both, put the whole command in your set:
+If you already set an option yourself, it asks before replacing that. To keep both, put the whole command in your
+set. This one has what the mod needs, and MangoHud:
 
 ```toml
 description = "Random songs, with MangoHud."

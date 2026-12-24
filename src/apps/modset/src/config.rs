@@ -1,7 +1,7 @@
 //! The player's files: `config.toml`, and `sets/<name>.toml` for each set of mods, with a `<name>.lock` next to it.
 
 use crate::choice;
-use crate::control::Control;
+use crate::control::{Control, Files};
 use crate::manifest::{Game, Manifest, Origin, Package};
 use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
@@ -20,19 +20,18 @@ pub fn set_file(dir: &Path, set: &SetName) -> PathBuf {
 /// The player's `config.toml`, which is about modset itself.
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
-struct Preferences {
-    launch_options: Control,
+pub struct Preferences {
+    pub launch_options: Control,
+    pub files: Files,
 }
 
-pub fn control(dir: &Path) -> Result<Control> {
+pub fn preferences(dir: &Path) -> Result<Preferences> {
     let file = dir.join("config.toml");
     let text = match std::fs::read_to_string(&file) {
         Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
         read => read.with_context(|| format!("reading {}", file.display()))?,
     };
-    let preferences: Preferences =
-        toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
-    Ok(preferences.launch_options)
+    toml::from_str(&text).with_context(|| format!("in {}", file.display()))
 }
 
 /// Every set the player has.

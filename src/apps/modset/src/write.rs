@@ -21,13 +21,15 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
     if changes && game::is_running(game) {
         bail!("nothing changed: quit the game first");
     }
-    state::save(game, &claimed(plan, before, set.clone()))?;
+    let mut claimed = claimed(plan, before, set.clone());
+    claimed.overlay = game.layer.is_some();
+    state::save(game, &claimed)?;
     for path in &hiding.put_back {
-        game_dir::put_back(game::root(game, path.root)?, &path.path)?;
+        game_dir::put_back(&game::root(game, path.root)?, &path.path)?;
     }
     for (path, file) in &plan.write {
         game_dir::write(
-            game::root(game, path.root)?,
+            &game::root(game, path.root)?,
             &path.path,
             &file.bytes,
             file.executable,
@@ -35,23 +37,25 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
     }
     for edit in &plan.edit {
         game_dir::write(
-            game::root(game, edit.path.root)?,
+            &game::root(game, edit.path.root)?,
             &edit.path.path,
             &edit.bytes,
             false,
         )?;
     }
     for path in &plan.remove {
-        game_dir::remove(game::root(game, path.root)?, &path.path)?;
+        game_dir::remove(&game::root(game, path.root)?, &path.path)?;
     }
     // Last, as modset's own files can be in there from before.
     for path in &hiding.hidden {
-        game_dir::set_aside(game::root(game, path.root)?, &path.path)?;
+        game_dir::set_aside(&game::root(game, path.root)?, &path.path)?;
     }
     let after = State {
         files: plan.owned.clone(),
         settings: plan.settings.clone(),
         hidden: hiding.hidden.clone(),
+        overlay: game.layer.is_some(),
+        command: before.command.clone(),
         launch: before.launch.clone(),
         set,
         build: before.build,

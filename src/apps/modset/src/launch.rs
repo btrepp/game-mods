@@ -10,8 +10,9 @@ use crate::package_id::PackageId;
 use crate::platform::{self, AllChosen};
 use crate::resolve::{self, Packages};
 use crate::steam_client;
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Wanted {
@@ -67,6 +68,41 @@ pub fn wanted(
             Wanted::Several(needed)
         }
     }
+}
+
+/// With layers, Steam only ever starts modset, which runs what the packages need itself. Gives both.
+pub fn through_modset(wanted: Wanted, any_mods: bool) -> Result<(Wanted, Option<String>)> {
+    let needed = match wanted {
+        Wanted::Several(options) => bail!(
+            "nothing changed: these mods need different launch commands, so put one that does it all in your set, under [platform.any], as launch.command = '…': {}",
+            options.join("  and  ")
+        ),
+        Wanted::Listed(command) | Wanted::Needed(command) => Some(command),
+        Wanted::Nothing if !any_mods => return Ok((Wanted::Nothing, None)),
+        Wanted::Nothing => None,
+    };
+    let modset = own_path()?;
+    let modset = modset.to_str().context("modset is in an odd folder")?;
+    let is_plain = |c: char| c.is_alphanumeric() || "/._-+".contains(c);
+    let modset = if modset.chars().all(is_plain) {
+        modset.to_owned()
+    } else {
+        format!("\"{modset}\"")
+    };
+    Ok((Wanted::Needed(format!("{modset} launch %command%")), needed))
+}
+
+/// Steam may not look for programs where the player's terminal does, so it needs the whole path. The
+/// one in `PATH` can be a link that stays the same when modset is updated.
+fn own_path() -> Result<PathBuf> {
+    let own = std::env::current_exe()?;
+    let real = own.canonicalize()?;
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let mut found = std::env::split_paths(&path)
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join("modset"));
+    let linked = found.find(|file| file.canonicalize().is_ok_and(|file| file == real));
+    Ok(linked.unwrap_or(own))
 }
 
 /// Sees to the launch option (or only says so, with `apply` off). `ours` is what modset last
@@ -178,7 +214,9 @@ fn write(steam: &InSteam, control: Control, now: &str, option: &str) -> Result<b
 fn decide(wanted: &Wanted, ours: Option<&String>, now: &str) -> Step {
     let ours = ours.is_some_and(|ours| ours == now);
     match wanted {
-        Wanted::Listed(option) | Wanted::Needed(option) if option == now => Step::Keep,
+        Wanted::Listed(option) if option == now => Step::Keep,
+        // The player can put more around it.
+        Wanted::Needed(option) if now.contains(option) => Step::Keep,
         Wanted::Listed(option) => Step::Set(option.clone()),
         Wanted::Needed(option) if ours || now.is_empty() => Step::Set(option.clone()),
         Wanted::Needed(option) => Step::Conflict(option.clone()),
@@ -249,6 +287,10 @@ mod tests {
         assert_eq!(
             decide(&mod_needs, Some(&ours), "mangohud %command%"),
             Step::Conflict("./mod %command%".to_owned())
+        );
+        assert_eq!(
+            decide(&mod_needs, None, "mangohud ./mod %command%"),
+            Step::Keep
         );
         let listed = Wanted::Listed("both %command%".to_owned());
         assert_eq!(

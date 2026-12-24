@@ -81,12 +81,12 @@ pub fn plan(
 /// A file's contents as they'll be once `put_back` is.
 pub fn read(game: &Game, hiding: &Hiding, file: &Dest) -> Result<Option<Vec<u8>>> {
     let root = game::root(game, file.root)?;
-    let now = game_dir::read(root, &file.path)?;
+    let now = game_dir::read(&root, &file.path)?;
     let folder = hiding.put_back.iter().find(|folder| is_in(file, folder));
     match (now, folder) {
         (Some(now), _) => Ok(Some(now)),
         (None, None) => Ok(None),
-        (None, Some(folder)) => game_dir::read_aside(root, &folder.path, &file.path),
+        (None, Some(folder)) => game_dir::read_aside(&root, &folder.path, &file.path),
     }
 }
 

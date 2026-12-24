@@ -52,6 +52,7 @@ fn game(root: &Path, steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
         Game {
             name,
             dir,
+            layer: None,
             app_data: app_data(steamapps, app),
             steam: Some(InSteam {
                 app,
