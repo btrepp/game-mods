@@ -1,13 +1,14 @@
 //! What has to change for the game folder to match. Pure: it only compares contents.
 
 use crate::collect::{Kind, Wanted, WantedFiles};
+use crate::copies::Copies;
 use crate::dest::Dest;
 use crate::digest;
 use crate::hide::Hiding;
 use crate::settings::{self, Change, Fixed, Path, Values};
 use crate::state::{Owned, OwnedFiles, Setting, State, is_untouched, owned};
 use anyhow::{Context, Result};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Default)]
 pub struct Plan {
@@ -20,6 +21,10 @@ pub struct Plan {
     pub blocked: Vec<Dest>,
     /// The game's own files to move. `make` leaves this empty.
     pub hiding: Hiding,
+    /// Copies to take away first, as the game's own file is what counts now.
+    pub stale: BTreeSet<Dest>,
+    /// The copies there are afterwards. `make` leaves both of these empty too.
+    pub copies: Copies,
     /// What modset owns afterwards.
     pub owned: OwnedFiles,
     /// The settings to put back later.

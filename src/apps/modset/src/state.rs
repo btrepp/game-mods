@@ -1,5 +1,6 @@
 //! What modset did to a game, kept in the player's own folder for such things.
 
+use crate::copies::Copies;
 use crate::dest::Dest;
 use crate::digest::{self, Digest};
 use crate::dirs;
@@ -56,6 +57,9 @@ pub struct State {
     /// The game's own files that are out of the way.
     #[serde(default, skip_serializing_if = "Hidden::is_empty")]
     pub hidden: Hidden,
+    /// Copies over the game's own files, with modset's settings in them.
+    #[serde(default, skip_serializing_if = "Copies::is_empty")]
+    pub copies: Copies,
     /// Whether the files are in a folder over the game's, rather than in it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub overlay: bool,
@@ -73,7 +77,10 @@ pub struct State {
 
 /// Whether any of it is in the game.
 pub fn is_installed(state: &State) -> bool {
-    !(state.files.is_empty() && state.settings.is_empty() && state.hidden.is_empty())
+    !(state.files.is_empty()
+        && state.settings.is_empty()
+        && state.hidden.is_empty()
+        && state.copies.is_empty())
 }
 
 pub fn load(game: &Game) -> Result<State> {

@@ -29,6 +29,7 @@ mod choice;
 mod collect;
 mod config;
 mod control;
+mod copies;
 mod definition;
 mod dest;
 mod detect;
@@ -59,6 +60,7 @@ mod lock;
 mod manage;
 mod manifest;
 mod manual;
+mod moving;
 mod package_id;
 mod pick;
 mod pkt_line;
@@ -88,6 +90,7 @@ use anyhow::{Context, Result, bail};
 use args::{Args, Asked, Command};
 use choice::{Choices, GamePlace};
 use game::Game;
+use moving::Leaving;
 use package_id::PackageId;
 use resolve::Packages;
 use std::collections::BTreeMap;
@@ -197,18 +200,24 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
             "to copy them into its folder instead, put files = \"copy\" in modset's config.toml",
         )?;
     }
-    let state = if state.overlay != overlay && state::is_installed(&state) {
-        report::moving(overlay);
-        let Some(state) = take_out(&before, state, apply)? else {
-            return Ok(()); // the rest depends on that
-        };
-        state
-    } else {
-        state
+    let moves = state.overlay != overlay && state::is_installed(&state);
+    let leaving = moves.then(|| take_out(&before, &state)).transpose()?;
+    let still = match leaving {
+        Some(_) => &state::State::default(),
+        None => &state,
     };
-    let plan = plan(game, wanted, &settings, hidden, &state)?;
-    report::plan(&plan);
+    let plan = plan(game, wanted, &settings, hidden, still, leaving.as_ref())?;
+    if let Some(leaving) = &leaving {
+        report::moving(overlay);
+        report::plan(leaving.from, &leaving.plan);
+    }
+    report::plan(game, &plan);
     let mut after = if apply {
+        write::check(game, &plan)?;
+        let state = match &leaving {
+            Some(leaving) => write::apply(leaving.from, &leaving.plan, &state, state.set.clone())?,
+            None => state,
+        };
         let set = any_mods.then(|| args.set.clone());
         write::apply(game, &plan, &state, set)?
     } else {
@@ -245,31 +254,38 @@ fn plan(
     settings: &settings::Fixed,
     hidden: hide::Hidden,
     state: &state::State,
+    leaving: Option<&Leaving>,
 ) -> Result<plan::Plan> {
+    let root = |dest: &dest::Dest| game::root(game, dest.root);
     let hiding = hide::plan(
         hidden,
         &state.hidden,
-        |dest| game_dir::is_there(&game::root(game, dest.root)?, &dest.path),
-        |dest| game_dir::is_aside(&game::root(game, dest.root)?, &dest.path),
+        |dest| match leaving {
+            Some(leaving) => moving::is_there(leaving, game, dest),
+            None => game_dir::is_there(&root(dest)?, &dest.path),
+        },
+        |dest| game_dir::is_aside(&root(dest)?, &dest.path),
     )?;
-    let mut plan = plan::make(wanted, settings, state, |dest| {
-        hide::read(game, &hiding, dest)
+    let stale = copies::stale(game, &state.copies, settings)?;
+    let mut state = state.clone();
+    state.settings.retain(|made| !stale.contains(&made.file));
+    let mut plan = plan::make(wanted, settings, &state, |dest| match leaving {
+        Some(leaving) => moving::read(leaving, game, dest),
+        None if stale.contains(dest) => game_dir::read_below(&root(dest)?, &dest.path),
+        None => hide::read(game, &hiding, dest),
     })?;
+    plan.copies = copies::after(game, &state.copies, &stale, &plan.edit)?;
+    plan.stale = stale;
     plan.hiding = hiding;
     Ok(plan)
 }
 
-/// Takes all of modset's out of where it was put before. Gives the state afterwards, or nothing if
-/// it's only planned.
-fn take_out(game: &Game, state: state::State, apply: bool) -> Result<Option<state::State>> {
+/// Taking all of modset's out of where it was put before.
+fn take_out<'a>(game: &'a Game, state: &state::State) -> Result<Leaving<'a>> {
     let nothing = (collect::WantedFiles::new(), settings::Fixed::new());
-    let plan = plan(game, nothing.0, &nothing.1, hide::Hidden::new(), &state)?;
-    report::plan(&plan);
-    if !apply {
-        return Ok(None);
-    }
-    let set = state.set.clone();
-    write::apply(game, &plan, &state, set).map(Some)
+    let hidden = hide::Hidden::new();
+    let plan = plan(game, nothing.0, &nothing.1, hidden, state, None)?;
+    Ok(Leaving { from: game, plan })
 }
 
 /// Only a warning: another version of the same mod may have other files.

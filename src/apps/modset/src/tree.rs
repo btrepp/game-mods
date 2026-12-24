@@ -33,7 +33,7 @@ pub fn find(tree: &Tree, path: &RelPath) -> Place {
             named(&dir.own, name).or_else(|| dir.below.as_ref().and_then(|dir| named(dir, name)));
         let name = there.unwrap_or_else(|| name.into());
         let own = dir.own.join(&name);
-        let below = dir.below.filter(|_| !is_gone(&own));
+        let below = dir.below.filter(|_| !is_gone(&own) && !is_opaque(&own));
         Place {
             below: below.map(|dir| dir.join(&name)),
             own,
@@ -54,6 +54,32 @@ pub fn seen(place: &Place) -> Option<&Path> {
 pub fn is_gone(path: &Path) -> bool {
     path.symlink_metadata().is_ok_and(|meta| is_mark(&meta))
 }
+
+/// Whether it's a folder that hides all of the one below: the game deleted that, and made it again.
+#[cfg(target_os = "linux")]
+pub fn is_opaque(dir: &Path) -> bool {
+    let mark = xattr::get(dir, OPAQUE);
+    mark.is_ok_and(|mark| mark.as_deref() == Some(b"y"))
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn is_opaque(_: &Path) -> bool {
+    false
+}
+
+/// Shows the one below again, along with what's in it.
+#[cfg(target_os = "linux")]
+pub fn clear_opaque(dir: &Path) -> Result<()> {
+    Ok(xattr::remove(dir, OPAQUE)?)
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn clear_opaque(_: &Path) -> Result<()> {
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+const OPAQUE: &str = "user.overlay.opaque";
 
 #[cfg(unix)]
 fn is_mark(meta: &std::fs::Metadata) -> bool {

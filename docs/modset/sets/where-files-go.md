@@ -16,8 +16,9 @@ elsewhere, so this changes nothing for them. For one that keeps saves in its own
 - Without mods, it won't see saves that you made with them. `unapply` says where they are.
 - Steam Cloud doesn't see them either.
 
-If the game or modset has changed one of the game's own files, that changed copy is what the game sees, even after
-Steam updates the file. To use the new one, delete the copy.
+If the game changes one of its own files, it keeps seeing that changed copy, even after Steam updates the file. To
+use the new one, delete the copy. After an update, `apply` your set again, so that settings your mods change go in the
+new files.
 
 Settings in `%APPDATA%` and `%LOCALAPPDATA%` are changed where they are.
 

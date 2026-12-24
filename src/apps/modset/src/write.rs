@@ -9,21 +9,14 @@ use anyhow::{Result, bail};
 
 /// Changes nothing unless the whole plan can go ahead. Returns the state afterwards.
 pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> Result<State> {
-    if !plan.blocked.is_empty() {
-        bail!("nothing changed: move the files marked \"in the way\" first");
-    }
+    check(game, plan)?;
     let hiding = &plan.hiding;
-    let changes = !(plan.write.is_empty()
-        && plan.edit.is_empty()
-        && plan.remove.is_empty()
-        && hiding.hide.is_empty()
-        && hiding.put_back.is_empty());
-    if changes && game::is_running(game) {
-        bail!("nothing changed: quit the game first");
-    }
     let mut claimed = claimed(plan, before, set.clone());
     claimed.overlay = game.layer.is_some();
     state::save(game, &claimed)?;
+    for path in &plan.stale {
+        game_dir::remove(&game::root(game, path.root)?, &path.path)?;
+    }
     for path in &hiding.put_back {
         game_dir::put_back(&game::root(game, path.root)?, &path.path)?;
     }
@@ -54,6 +47,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
         files: plan.owned.clone(),
         settings: plan.settings.clone(),
         hidden: hiding.hidden.clone(),
+        copies: plan.copies.clone(),
         overlay: game.layer.is_some(),
         command: before.command.clone(),
         launch: before.launch.clone(),
@@ -62,6 +56,24 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
     };
     state::save(game, &after)?;
     Ok(after)
+}
+
+/// Stops if any of the plan can't go ahead.
+pub fn check(game: &Game, plan: &Plan) -> Result<()> {
+    if !plan.blocked.is_empty() {
+        bail!("nothing changed: move the files marked \"in the way\" first");
+    }
+    let hiding = &plan.hiding;
+    let changes = !(plan.write.is_empty()
+        && plan.edit.is_empty()
+        && plan.remove.is_empty()
+        && plan.stale.is_empty()
+        && hiding.hide.is_empty()
+        && hiding.put_back.is_empty());
+    if changes && game::is_running(game) {
+        bail!("nothing changed: quit the game first");
+    }
+    Ok(())
 }
 
 /// What to save before changing anything, so that an interrupted run still knows what's modset's: both
@@ -83,6 +95,15 @@ fn claimed(plan: &Plan, before: &State, set: Option<SetName>) -> State {
         .settings
         .retain(|old| !plan.settings.iter().any(|new| same(old, new)));
     claimed.settings.extend(plan.settings.iter().cloned());
+    for (path, new) in &plan.copies {
+        claimed
+            .copies
+            .entry(path.clone())
+            .and_modify(|old| {
+                old.to.or.insert(new.to.sha256.clone());
+            })
+            .or_insert_with(|| new.clone());
+    }
     claimed.hidden.extend(plan.hiding.hidden.iter().cloned());
     claimed.set = set.or(claimed.set);
     claimed

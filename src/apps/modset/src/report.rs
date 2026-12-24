@@ -1,7 +1,7 @@
 //! What the player sees.
 
 use crate::choice::Choices;
-use crate::game::Game;
+use crate::game::{self, Game};
 use crate::lock::{self, Locked};
 use crate::manifest::{Origin, Package};
 use crate::package_id::{self, PackageId};
@@ -41,9 +41,10 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
     }
 }
 
-pub fn plan(plan: &Plan) {
+pub fn plan(game: &Game, plan: &Plan) {
     for path in &plan.blocked {
-        say!("  in the way (not modset's, or changed since): {path}");
+        let place = game::place(game, path);
+        say!("  in the way (not modset's, or changed since): {place}");
     }
     if !plan.blocked.is_empty() {
         say!(
@@ -59,6 +60,13 @@ pub fn plan(plan: &Plan) {
     for path in &plan.hiding.put_back {
         say!("  putting the game's {path} back");
     }
+    for path in &plan.stale {
+        if plan.edit.iter().any(|edit| edit.path == *path) {
+            say!("  the game's own {path} is a new one, so changing that instead:");
+        } else {
+            say!("  putting the game's own {path} back");
+        }
+    }
     for edit in &plan.edit {
         for change in &edit.changes {
             say!("  {} {change}", edit.path);
@@ -67,6 +75,7 @@ pub fn plan(plan: &Plan) {
     match (plan.write.len(), plan.remove.len()) {
         (0, 0)
             if plan.edit.is_empty()
+                && plan.stale.is_empty()
                 && plan.hiding.hide.is_empty()
                 && plan.hiding.put_back.is_empty() =>
         {

@@ -19,6 +19,27 @@ pub fn read(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
     contents(file).with_context(|| format!("reading {path}"))
 }
 
+/// Only modset's own, or only the game's under that.
+pub fn read_own(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
+    let own = inside(tree, path)?.own;
+    if tree::is_gone(&own) {
+        return Ok(None);
+    }
+    contents(&own).with_context(|| format!("reading {path}"))
+}
+
+pub fn read_below(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
+    let below = inside(tree, path)?.below;
+    let found = below.as_deref().map(contents).transpose();
+    Ok(found.with_context(|| format!("reading {path}"))?.flatten())
+}
+
+/// Whether modset's own has it, or hides it.
+pub fn has_own(tree: &Tree, path: &RelPath) -> Result<bool> {
+    let place = inside(tree, path)?;
+    Ok(place.below.is_none() || place.own.symlink_metadata().is_ok())
+}
+
 fn contents(file: &Path) -> Result<Option<Vec<u8>>> {
     match std::fs::read(file) {
         Ok(bytes) => Ok(Some(bytes)),
@@ -65,7 +86,8 @@ pub fn is_there(tree: &Tree, path: &RelPath) -> Result<bool> {
 
 pub fn is_aside(tree: &Tree, path: &RelPath) -> Result<bool> {
     let own = inside(tree, path)?.own;
-    Ok(aside(&own).exists() || (tree.below.is_some() && tree::is_gone(&own)))
+    let is_marked = tree::is_gone(&own) || tree::is_opaque(&own);
+    Ok(aside(&own).exists() || (tree.below.is_some() && is_marked))
 }
 
 /// Renames the game's own file or folder, so that the game doesn't find it. What's there is newer
@@ -90,6 +112,9 @@ pub fn put_back(tree: &Tree, path: &RelPath) -> Result<()> {
     let own = inside(tree, path)?.own;
     if tree::is_gone(&own) {
         std::fs::remove_file(&own)?;
+    }
+    if tree::is_opaque(&own) {
+        tree::clear_opaque(&own)?;
     }
     move_all(&aside(&own), &own, false).with_context(|| format!("putting {path} back"))?;
     if tree.below.is_some() {

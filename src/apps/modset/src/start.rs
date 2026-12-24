@@ -6,49 +6,57 @@ use crate::layers;
 use crate::state::{self, State};
 use crate::steam;
 use anyhow::{Context, Result, bail};
+use std::fs::File;
 use std::process::{Command, Stdio};
 
 /// What Steam puts the game's own command in place of.
 const GAME: &str = "%command%";
 
+/// That command in a shell script which has it as its arguments.
+const WHOLE: &str = "\"$@\"";
+
 /// `game` is the game's own command. Only comes back if it couldn't be started.
 pub fn run(game: &[String]) -> Result<()> {
-    let failed = match prepare(game) {
-        Ok(command) => become_it(command),
-        Err(e) => Err(e),
-    };
+    let failed = prepare(game).and_then(|(command, _in_use)| become_it(command));
     failed.inspect_err(|e| show(&format!("modset didn't start the game: {e:#}")))
 }
 
-fn prepare(words: &[String]) -> Result<Command> {
+fn prepare(words: &[String]) -> Result<(Command, Option<File>)> {
     let Some((program, args)) = words.split_first() else {
         bail!("`modset launch` goes in a game's Steam launch options, as: modset launch {GAME}");
     };
     let game = this_game()?;
     let state = state::load(&game)?;
-    let mut command = match (&state.set, state.overlay) {
-        (Some(_), true) => layers::command(&game)?,
-        (Some(_), false) | (None, _) => {
-            let mut plain = Command::new("env");
-            plain.arg("--");
-            plain
-        }
+    let layered = state.set.is_some() && state.overlay;
+    let in_use = layered.then(|| layers::take(&game)).transpose()?;
+    let mut command = if layered {
+        layers::command(&game)?
+    } else {
+        let mut plain = Command::new("env");
+        plain.arg("--");
+        plain
     };
-    match in_shell(&state) {
+    let script = in_shell(&state);
+    let script = if layered {
+        // Steam's own programs let go of `in_use`, so the shell has to stay and keep it.
+        Some(format!("{}\nexit $?", script.as_deref().unwrap_or(WHOLE)))
+    } else {
+        script
+    };
+    match script {
         Some(script) => command.args(["sh", "-c", &script, "modset"]).args(words),
         None => command.arg(program).args(args),
     };
-    Ok(command)
+    Ok((command, in_use))
 }
 
 /// What the mods want run instead of the game's command, which the script gets as its arguments.
 fn in_shell(state: &State) -> Option<String> {
     let wanted = state.command.as_ref()?;
-    let whole = "\"$@\"";
     Some(if wanted.contains(GAME) {
-        wanted.replace(GAME, whole)
+        wanted.replace(GAME, WHOLE)
     } else {
-        format!("{whole} {wanted}") // as Steam does
+        format!("{WHOLE} {wanted}") // as Steam does
     })
 }
 

@@ -8,8 +8,10 @@ use crate::state;
 use crate::steam_client;
 use anyhow::{Context, Result, bail};
 use std::ffi::OsString;
+use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, Instant};
 
 /// Whether a game's mods should be layered, rather than copied into its folder.
 pub fn suit(files: Files, game: &Game) -> bool {
@@ -58,6 +60,49 @@ pub fn command(game: &Game) -> Result<Command> {
         "mods can't be layered over the game, unless it's still running: {}",
         trouble.join("; ")
     )
+}
+
+/// Taken for as long as this program runs, and what it becomes. Two games in the same
+/// layers would spoil them.
+pub fn take(game: &Game) -> Result<File> {
+    let files = folder(game)?;
+    if !files.is_dir() {
+        bail!(
+            "its mods aren't in {} any more, so apply them again",
+            files.display()
+        );
+    }
+    let file = File::create(home(game)?.join("in-use"))?;
+    let since = Instant::now();
+    // The last one can still be closing.
+    while file.try_lock().is_err() {
+        if since.elapsed() > PATIENCE {
+            bail!("it's still running");
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    keep_open(&file)?;
+    Ok(file)
+}
+
+const PATIENCE: Duration = Duration::from_secs(10);
+
+pub fn is_in_use(game: &Game) -> bool {
+    let file = home(game).and_then(|home| Ok(File::open(home.join("in-use"))?));
+    file.is_ok_and(|file| matches!(file.try_lock(), Err(TryLockError::WouldBlock)))
+}
+
+/// Also in the program that this one becomes.
+#[cfg(target_os = "linux")]
+fn keep_open(file: &File) -> Result<()> {
+    use nix::fcntl::{FcntlArg, FdFlag, fcntl};
+    fcntl(file, FcntlArg::F_SETFD(FdFlag::empty()))?;
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn keep_open(_: &File) -> Result<()> {
+    Ok(())
 }
 
 /// The system's bubblewrap, then the ones that Steam brings.

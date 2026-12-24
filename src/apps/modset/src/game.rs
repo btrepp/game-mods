@@ -6,11 +6,12 @@ use crate::choice::{Choices, GamePlace};
 use crate::dest::{Dest, Root};
 use crate::dirs;
 use crate::game_dir;
+use crate::layers;
 use crate::lock::Lock;
 use crate::package_id;
 use crate::resolve::{self, Packages};
 use crate::set_name::SetName;
-use crate::tree::Tree;
+use crate::tree::{self, Tree};
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -81,6 +82,16 @@ pub fn root(game: &Game, root: Root) -> Result<Tree> {
     }
 }
 
+/// How to show where a file is: in full if it's in modset's folder, as nobody would look there.
+pub fn place(game: &Game, file: &Dest) -> String {
+    let own = root(game, file.root)
+        .ok()
+        .filter(|tree| tree.below.is_some());
+    own.map(|tree| tree::find(&tree, &file.path).own)
+        .filter(|own| own.exists())
+        .map_or_else(|| file.to_string(), |own| own.display().to_string())
+}
+
 /// Stops if a folder isn't there yet. Proton makes its own, and has to be first.
 pub fn check_roots<'a>(game: &Game, dests: impl Iterator<Item = &'a Dest>) -> Result<()> {
     let roots: BTreeSet<Root> = dests.map(|dest| dest.root).collect();
@@ -106,6 +117,9 @@ pub fn is_updated(game: &Game, applied: Option<u32>) -> bool {
 pub fn is_running(game: &Game) -> bool {
     if cfg!(target_os = "macos") {
         return runs_on_mac(game);
+    }
+    if layers::is_in_use(game) {
+        return true;
     }
     let Ok(processes) = std::fs::read_dir("/proc") else {
         return false;
