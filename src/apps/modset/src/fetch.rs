@@ -8,7 +8,7 @@ use crate::download;
 use crate::folder;
 use crate::github::{self, Found};
 use crate::lock::{self, Lock, Locked};
-use crate::manifest::{Origin, OwnZip, Package};
+use crate::manifest::{Origin, OwnArchive, Package};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result};
 
@@ -29,12 +29,12 @@ fn download(id: &PackageId, from: Option<&PackageId>, lock: &Lock) -> Result<Pac
         ),
         None => newest(id, from)?,
     };
-    let archive = archive::open(&bytes).with_context(|| locked.url.to_string())?;
+    let opened = archive::open(&bytes).with_context(|| locked.url.to_string())?;
     Ok(Package {
-        manifest: archive.manifest,
+        manifest: opened.manifest,
         origin: Origin::Download {
             locked: Box::new(locked),
-            zip: archive.root.map(|root| OwnZip { root, bytes }),
+            archive: opened.root.map(|root| OwnArchive { root, bytes }),
         },
     })
 }

@@ -3,6 +3,7 @@
 use crate::download;
 use crate::link::Link;
 use crate::package_id::Repo;
+use crate::unpack;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 
@@ -51,7 +52,8 @@ pub fn newest(repo: &Repo) -> Result<Found> {
 
 /// By date, since GitHub doesn't list them in order.
 fn pick(releases: Vec<Release>, package: &str) -> Result<Found> {
-    let files = [format!("{package}.zip"), format!("{package}.toml")];
+    let endings = unpack::ENDINGS.into_iter().chain(["toml"]);
+    let files: Vec<String> = endings.map(|e| format!("{package}.{e}")).collect();
     let published = releases.into_iter().filter(|r| !r.draft && !r.prerelease);
     let with_file = published.filter_map(|r| {
         let asset = r.assets.into_iter().find(|a| files.contains(&a.name))?;
@@ -65,7 +67,7 @@ fn pick(releases: Vec<Release>, package: &str) -> Result<Found> {
     });
     match with_file.max_by(|(a, _), (b, _)| a.cmp(b)) {
         Some((_, found)) => Ok(found),
-        None => bail!("no release has a {package}.zip or {package}.toml"),
+        None => bail!("no release has any of {}", files.join(", ")),
     }
 }
 

@@ -47,6 +47,7 @@ mod resolve;
 mod settings;
 mod state;
 mod steam;
+mod unpack;
 mod write;
 mod written;
 

@@ -43,9 +43,9 @@ There's no central list: a package's name is where it is.
 
 | Name | Is |
 |---|---|
-| `github:owner/repo` | the newest release that has a `<repo>.zip` or `<repo>.toml` |
+| `github:owner/repo` | the newest release that has the package, as `<repo>.zip`, `.7z`, `.tar.gz` or `.toml` |
 | `github:owner/repo#package` | the same for `<package>`, in repos with several |
-| `https://…` | that zip or `modset.toml`, wherever it's hosted |
+| `https://…` | that archive or `modset.toml`, wherever it's hosted |
 | `file:///…` | a file on this computer |
 
 There are no version numbers to choose. A game has one copy of each package, shared by the mods
@@ -125,7 +125,7 @@ on the computer can control Steam. Without it, modset prints the option for you 
 
 ## Making a package
 
-A zip with a `modset.toml`, at the top or in the zip's one folder:
+A zip, 7z or tar.gz with a `modset.toml`, at the top or in its one folder:
 
 ```toml
 description = "One button in the song list jumps to a random song."

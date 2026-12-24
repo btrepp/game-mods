@@ -80,11 +80,14 @@ fn shipped(package: &Package, mirror: Option<&Link>) -> Result<Vec<Picked>> {
         ),
         (None, _) if mirror.is_some() => bail!("it has no separate download to give a source for"),
         (None, Origin::Local(folder)) => folder::pick(folder, files),
-        (None, Origin::Download { zip: Some(zip), .. }) => {
-            archive::pick(&zip.bytes, &zip.root, files)
-        }
-        (None, Origin::Download { zip: None, .. }) if files.is_empty() => Ok(Vec::new()),
-        (None, Origin::Download { zip: None, .. }) => {
+        (
+            None,
+            Origin::Download {
+                archive: Some(own), ..
+            },
+        ) => archive::pick(&own.bytes, &own.root, files),
+        (None, Origin::Download { archive: None, .. }) if files.is_empty() => Ok(Vec::new()),
+        (None, Origin::Download { archive: None, .. }) => {
             bail!("it's only a modset.toml, so it needs a [source] to get its files from")
         }
     }

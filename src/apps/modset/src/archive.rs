@@ -1,49 +1,47 @@
-//! Reads zips: a package's manifest, and the files it wants.
+//! Packages in archives: a package's manifest, and the files it wants.
 
 use crate::manifest::{self, Manifest};
 use crate::rel_path::{RelPath, relocate};
+use crate::unpack;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::{Cursor, Read as _};
 
-/// How every zip starts.
-const ZIP_START: &[u8] = b"PK";
-
-/// A package as downloaded: a zip, or only a `modset.toml`.
+/// A package as downloaded: an archive, or only a `modset.toml`.
 pub struct Opened {
-    /// The folder in the zip that has the manifest: the top, or one below it.
+    /// The folder in the archive that has the manifest: the top, or one below it.
     pub root: Option<RelPath>,
     pub manifest: Manifest,
 }
 
 pub fn open(package: &[u8]) -> Result<Opened> {
-    if package.starts_with(ZIP_START) {
-        return open_zip(package);
+    if unpack::kind(package).is_some() {
+        return open_archive(package);
     }
     let text = std::str::from_utf8(package).ok();
     let manifest = text
         .context("it isn't text")
         .and_then(|text| Ok(toml::from_str(text)?))
-        .with_context(|| format!("neither a zip nor a {}", manifest::FILE))?;
+        .with_context(|| format!("neither a {} file nor a {}", unpack::KINDS, manifest::FILE))?;
     Ok(Opened {
         root: None,
         manifest,
     })
 }
 
-fn open_zip(zip: &[u8]) -> Result<Opened> {
-    let mut zip = zip::ZipArchive::new(Cursor::new(zip)).context("not a zip")?;
-    let names: Vec<String> = zip.file_names().map(str::to_owned).collect();
-    let mut roots = names.iter().filter_map(|name| Some((name, root(name)?)));
-    let (name, root) = roots
+fn open_archive(archive: &[u8]) -> Result<Opened> {
+    let mut manifests = unpack::files(archive, &mut |name| Ok(root(name).is_some()))?.into_iter();
+    let (file, root) = manifests
         .next()
+        .and_then(|file| Some((root(&file.name)?, file)))
+        .map(|(root, file)| (file, root))
         .with_context(|| format!("not a modset package: it has no {}", manifest::FILE))?;
-    if roots.next().is_some() {
+    if manifests.next().is_some() {
         bail!("it has more than one {}", manifest::FILE);
     }
-    let mut text = String::new();
-    zip.by_name(name)?.read_to_string(&mut text)?;
-    let manifest = toml::from_str(&text).with_context(|| format!("its {name}"))?;
+    let manifest = std::str::from_utf8(&file.bytes)
+        .map_err(anyhow::Error::from)
+        .and_then(|text| Ok(toml::from_str(text)?))
+        .with_context(|| format!("its {}", file.name))?;
     Ok(Opened {
         root: Some(root),
         manifest,
@@ -67,48 +65,54 @@ pub struct Picked {
 }
 
 /// The wanted files, given where each goes in the game folder.
-pub fn pick(zip: &[u8], root: &RelPath, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<Picked>> {
-    let mut zip = zip::ZipArchive::new(Cursor::new(zip)).context("not a zip")?;
-    let mut picked = Vec::new();
+pub fn pick(
+    archive: &[u8],
+    root: &RelPath,
+    files: &BTreeMap<RelPath, RelPath>,
+) -> Result<Vec<Picked>> {
     let mut used = BTreeSet::new();
-    for i in 0..zip.len() {
-        let mut entry = zip.by_index(i)?;
-        if entry.is_dir() {
-            continue;
-        }
-        let path = RelPath::try_from(entry.name().to_owned())?;
-        // Paths are relative to `root`; anything outside it isn't part of the package.
-        let Some(path) = relocate(&path, root, &RelPath::folder()) else {
-            continue;
-        };
-        if path.as_str() == manifest::FILE {
-            continue;
-        }
-        let executable = entry.unix_mode().is_some_and(|mode| mode & 0o100 != 0);
-        let mut contents = None;
-        for (from, to) in files {
-            let Some(dest) = relocate(&path, from, to) else {
-                continue;
-            };
-            if dest.as_str().is_empty() {
-                bail!("{from} is a file, so it needs a file name in the game folder");
-            }
-            if contents.is_none() {
-                let mut bytes = Vec::new();
-                entry.read_to_end(&mut bytes)?;
-                contents = Some(bytes);
-            }
-            used.insert(from);
+    let unpacked = unpack::files(archive, &mut |name| {
+        let wanted = destinations(name, root, files)?;
+        used.extend(wanted.iter().map(|(from, _)| *from));
+        Ok(!wanted.is_empty())
+    })?;
+    if let Some(missing) = files.keys().find(|from| !used.contains(from)) {
+        bail!("{missing} isn't in the archive");
+    }
+    let mut picked = Vec::new();
+    for file in unpacked {
+        for (_, path) in destinations(&file.name, root, files)? {
             picked.push(Picked {
-                path: dest,
-                bytes: contents.clone().unwrap_or_default(),
-                executable,
+                path,
+                bytes: file.bytes.clone(),
+                executable: file.executable,
             });
         }
     }
-    match files.keys().find(|from| !used.contains(from)) {
-        Some(missing) => bail!("{missing} isn't in the archive"),
-        None => Ok(picked),
+    Ok(picked)
+}
+
+/// Where a file in the archive goes, by which of `files` says so.
+fn destinations<'a>(
+    name: &str,
+    root: &RelPath,
+    files: &'a BTreeMap<RelPath, RelPath>,
+) -> Result<Vec<(&'a RelPath, RelPath)>> {
+    let path = RelPath::try_from(name.to_owned())?;
+    // Paths are relative to `root`; anything outside it isn't part of the package.
+    let Some(path) = relocate(&path, root, &RelPath::folder()) else {
+        return Ok(Vec::new());
+    };
+    if path.as_str() == manifest::FILE {
+        return Ok(Vec::new());
+    }
+    let found = files
+        .iter()
+        .filter_map(|(from, to)| Some((from, relocate(&path, from, to)?)));
+    let found: Vec<_> = found.collect();
+    match found.iter().find(|(_, dest)| dest.as_str().is_empty()) {
+        Some((from, _)) => bail!("{from} is a file, so it needs a file name in the game folder"),
+        None => Ok(found),
     }
 }
 
@@ -123,6 +127,25 @@ mod tests {
         assert_eq!(opened.manifest.description, "x");
         for bad in [b"<html></html>".as_slice(), b"PK, not really", b"\xff"] {
             assert!(open(bad).is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn picks_from_every_kind() -> Result<()> {
+        let files = BTreeMap::from([(
+            "run.sh".to_owned().try_into()?,
+            "bin/go.sh".to_owned().try_into()?,
+        )]);
+        for archive in unpack::tests::one_of_each()? {
+            let opened = open(&archive)?;
+            let root = opened.root.context("it's an archive")?;
+            let picked = pick(&archive, &root, &files)?;
+            let paths: Vec<_> = picked
+                .iter()
+                .map(|p| (p.path.as_str(), p.executable))
+                .collect();
+            assert_eq!(paths, [("bin/go.sh", true)]);
         }
         Ok(())
     }

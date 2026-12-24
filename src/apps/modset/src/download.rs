@@ -52,5 +52,5 @@ pub fn archive(url: &Link, sha256: &Digest) -> Result<Vec<u8>> {
 }
 
 fn cached(sha256: &Digest) -> Result<PathBuf> {
-    Ok(dirs::cache()?.join(format!("{sha256}.zip")))
+    Ok(dirs::cache()?.join(sha256.to_string()))
 }

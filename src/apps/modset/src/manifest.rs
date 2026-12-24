@@ -25,7 +25,7 @@ pub struct Manifest {
     pub launch: Launch,
     /// Why modset can't install it yet, and what to do instead.
     pub by_hand: Option<String>,
-    /// Someone else's zip that the files are in, if they're not in the package itself.
+    /// Someone else's archive that the files are in, if they're not in the package itself.
     pub source: Option<Source>,
     /// Path in the package → where it goes; folders bring everything in them.
     pub files: BTreeMap<RelPath, RelPath>,
@@ -70,15 +70,15 @@ pub enum Origin {
     Download {
         locked: Box<Locked>,
         /// Only a `modset.toml` when absent.
-        zip: Option<OwnZip>,
+        archive: Option<OwnArchive>,
     },
     /// A folder.
     Local(PathBuf),
 }
 
-/// The zip that a package came in.
+/// The archive that a package came in.
 #[derive(Clone, Debug)]
-pub struct OwnZip {
+pub struct OwnArchive {
     /// The folder in it that has the manifest.
     pub root: RelPath,
     pub bytes: Vec<u8>,

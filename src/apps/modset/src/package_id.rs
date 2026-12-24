@@ -12,12 +12,12 @@ const GITHUB: &str = "github:";
 #[serde(try_from = "String", into = "String")]
 pub enum PackageId {
     GitHub(Repo),
-    /// A zip or a `modset.toml`.
+    /// An archive or a `modset.toml`.
     Link(Link),
 }
 
 /// `github:owner/repo`, or `github:owner/repo#package` for one of several: the newest
-/// release with that `.zip`, or that `.toml` if the package is only a `modset.toml`.
+/// release with that `.zip`, `.7z` or `.tar.gz`, or that `.toml` if the package is only a `modset.toml`.
 ///
 /// Invariant: every part is a plain name, and the owner and repo are lowercase, since
 /// GitHub ignores their case.
