@@ -55,11 +55,12 @@ fn zip(archive: &[u8], wanted: &mut dyn FnMut(&str) -> Result<bool>) -> Result<V
     let mut files = Vec::new();
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i)?;
-        if entry.is_dir() || !wanted(entry.name())? {
+        let name = entry.name()?.into_owned();
+        if entry.is_dir() || !wanted(&name)? {
             continue;
         }
         files.push(Unpacked {
-            name: entry.name().to_owned(),
+            name,
             executable: entry.unix_mode().is_some_and(is_executable),
             bytes: read(&mut entry)?,
         });
