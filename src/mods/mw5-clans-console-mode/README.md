@@ -18,12 +18,11 @@ gyro-to-mouse still aims, and you get the console (throttle) control scheme.
 
 Launch the game once.
 
-With [modset](../../apps/modset/README.md), add it to `~/.config/modset/games/mw5-clans.toml`, then
-quit the game and run `modset apply`:
+With [modset](../../apps/modset/README.md), quit the game and run:
 
-```toml
-[mods]
-"github:btrepp/game-mods#mw5-clans-console-mode" = true
+```
+modset game add mw5-clans github:btrepp/game-mods#mw5-clans-console-mode
+modset apply
 ```
 
 If you installed it with the script before, run `./install.sh 0` first.

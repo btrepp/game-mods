@@ -9,12 +9,11 @@ reads Steam's actions and hands them to the game as Xbox buttons and sticks.
 
 ## Install (Linux / SteamOS)
 
-With [modset](../../apps/modset/README.md), add it to `~/.config/modset/games/pragmata.toml`, then
-quit the game and run `modset apply`:
+With [modset](../../apps/modset/README.md), quit the game and run:
 
-```toml
-[mods]
-"github:btrepp/game-mods#pragmata-steam-input" = true
+```
+modset game add pragmata github:btrepp/game-mods#pragmata-steam-input
+modset apply
 ```
 
 If you installed it with the script before, run `./install.sh --uninstall` first.

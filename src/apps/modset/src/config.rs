@@ -42,13 +42,25 @@ pub fn lock_file(dir: &Path, game: &ListName) -> PathBuf {
     dir.join("games").join(format!("{game}.lock"))
 }
 
+pub fn set_file(dir: &Path, set: &ListName) -> PathBuf {
+    dir.join("sets").join(format!("{set}.toml"))
+}
+
 /// Every game with a list.
 pub fn games(dir: &Path) -> Result<Vec<ListName>> {
-    let dir = dir.join("games");
+    names(&dir.join("games")).context("no mod lists")
+}
+
+/// Every set the player has.
+pub fn sets(dir: &Path) -> Result<Vec<ListName>> {
+    names(&dir.join("sets")).context("no sets")
+}
+
+fn names(dir: &Path) -> Result<Vec<ListName>> {
     let entries = dir
         .read_dir()
-        .with_context(|| format!("no mod lists: reading {}", dir.display()))?;
-    let mut games = Vec::new();
+        .with_context(|| format!("reading {}", dir.display()))?;
+    let mut names = Vec::new();
     for entry in entries {
         let path = entry?.path();
         if path.extension().is_some_and(|e| e == "toml") {
@@ -57,14 +69,14 @@ pub fn games(dir: &Path) -> Result<Vec<ListName>> {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into_owned();
-            games.push(ListName::try_from(name).with_context(|| path.display().to_string())?);
+            names.push(ListName::try_from(name).with_context(|| path.display().to_string())?);
         }
     }
-    if games.is_empty() {
-        bail!("no mod lists in {}", dir.display());
+    if names.is_empty() {
+        bail!("{} has none", dir.display());
     }
-    games.sort();
-    Ok(games)
+    names.sort();
+    Ok(names)
 }
 
 pub fn list(dir: &Path, game: &ListName) -> Result<ModList> {
@@ -75,22 +87,9 @@ pub fn list(dir: &Path, game: &ListName) -> Result<ModList> {
 
 /// One of the player's sets: a package like any other, in a file here.
 pub fn set(dir: &Path, name: &ListName) -> Result<Package> {
-    let (manifest, base) = read(&dir.join("sets").join(format!("{name}.toml")))?;
+    let (manifest, base) = read(&set_file(dir, name))?;
     let origin = Origin::Local(base);
     Ok(Package { origin, manifest })
-}
-
-/// Every set the player has.
-pub fn sets(dir: &Path) -> Vec<String> {
-    let entries = dir.join("sets").read_dir().into_iter().flatten().flatten();
-    let files = entries
-        .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|e| e == "toml"));
-    let mut names: Vec<String> = files
-        .filter_map(|path| Some(path.file_stem()?.to_string_lossy().into_owned()))
-        .collect();
-    names.sort();
-    names
 }
 
 /// A set as the player writes it: one of their own needs only its name.

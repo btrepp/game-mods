@@ -111,6 +111,19 @@ impl fmt::Display for PackageId {
     }
 }
 
+/// A short name for it, to use within a file.
+pub fn short(id: &PackageId) -> String {
+    match id {
+        PackageId::GitHub(repo) => repo.package().to_owned(),
+        PackageId::Set(name) => name.to_string(),
+        PackageId::Link(link) => {
+            let file = link.as_str().rsplit('/').next().unwrap_or_default();
+            let name = file.split('.').next().unwrap_or_default();
+            if is_part(name) { name } else { "mod" }.to_owned()
+        }
+    }
+}
+
 /// Safe as one part of a path or URL.
 pub fn is_part(part: &str) -> bool {
     let ok = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.');

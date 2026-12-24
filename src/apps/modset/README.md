@@ -4,7 +4,15 @@ Makes a game's folder match a list of mods. Working name, first version. It has 
 updated the MechWarrior 5: Clans mods in the real game on Linux; the other mods have only been
 installed in stand-in game folders.
 
-Each game you mod has its own list, called whatever you like:
+To install a mod:
+
+```
+modset game add stage-tour github:btrepp/game-mods#stage-tour-random-song
+modset apply
+```
+
+Each game you mod has its own list, called whatever you like. `add` only puts the mod in there,
+and makes the list if need be. You can also edit it yourself:
 
 ```toml
 # ~/.config/modset/games/stage-tour.toml
@@ -12,15 +20,21 @@ Each game you mod has its own list, called whatever you like:
 "github:btrepp/game-mods#stage-tour-random-song" = true
 ```
 
-```
-modset plan     # show what would change
-modset apply    # change it
-modset update   # pick the newest releases, for the next apply
-```
+| Command | Does |
+|---|---|
+| `modset plan` | shows what would change |
+| `modset apply` | changes it |
+| `modset update` | picks the newest releases, for the next `apply` |
+| `modset game list` | shows your games, and their mods and sets |
+| `modset game add <game> <mod>` | puts a mod in a game's list |
+| `modset game remove <game> <mod>` | takes it out |
+| `modset game use <game> <set>` | switches the game to a [set of mods](#sets-and-modpacks) |
+| `modset set list` | shows your sets, and what's in them |
+| `modset set add <set> <mod>` | puts a mod in a set |
+| `modset set remove <set> <mod>` | takes it out |
 
-There's also `modset use`, to [switch between sets of mods](#sets-and-modpacks).
-
-These do every game with a list, or only the ones you name (`apply stage-tour`).
+The first three do every game with a list, or only the ones you name (`apply stage-tour`), and only
+`apply` touches a game. The rest change your lists and sets, until you `apply`.
 
 To get it, download the newest `modset-…` from the
 [releases page](https://github.com/btrepp/game-mods/releases?q=modset&expanded=true). It's one
@@ -36,9 +50,9 @@ With nix, `nix run github:btrepp/game-mods#modset -- plan` runs it instead. On W
 it's had automatic tests, but no real game yet. macOS stops programs it doesn't know from a
 browser: allow it with `xattr -d com.apple.quarantine modset`.
 
-`apply` also installs what the mods require. To remove a mod, and anything only it needed, set it
-to `false` or delete its line, then apply. An empty list removes everything modset added; a
-deleted list doesn't.
+`apply` also installs what the mods require. To remove a mod, and anything only it needed, use
+`modset game remove`, or set it to `false`, then apply. An empty list removes everything modset
+added; a deleted list doesn't. A game can only have one list.
 
 - `stage-tour.lock`, next to the list, holds exactly what was picked, with checksums, so you get
   the same files until you `update`.
@@ -68,10 +82,13 @@ vr = "github:someone/a-vr-mod"
 Scale = 1.2
 ```
 
+`modset set add mercs-vr <mod>` puts a mod in one, and makes the set if need be. `set remove` takes
+it out again, and `set list` shows the ones you have.
+
 To switch to one:
 
 ```
-modset use mw5-mercs mercs-vr   # leave out the set to see which you have
+modset game use mw5-mercs mercs-vr
 modset apply
 ```
 
@@ -89,7 +106,7 @@ Mods that only the old set had are removed. Each set remembers exactly what was 
 switching back gives you the same files. `update` only updates the set in use.
 
 Because it's a package, a set can go online as a modpack, and be used by its address:
-`modset use mw5-mercs github:someone/their-pack`.
+`modset game use mw5-mercs github:someone/their-pack`.
 
 Sets can require other sets, as deep as you like. One of your own is `set:<name>`:
 
@@ -224,7 +241,8 @@ files."RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 UnityLogListening = false
 ```
 
-Put it on a GitHub release, or anywhere else, and it can be installed.
+Put it on a GitHub release, or anywhere else, and it can be installed. On its page, you can tell
+people to run `modset game add <game> <where it is>` and `modset apply`.
 
 To package someone else's mod, there's nothing to zip or rehost. Put only a `modset.toml` online,
 with a `source` that points at their download. In a GitHub release, call it `<package>.toml`.

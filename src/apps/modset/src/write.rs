@@ -54,6 +54,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State) -> Result<State> {
         files: plan.owned.clone(),
         settings: plan.settings.clone(),
         launch: before.launch.clone(),
+        list: before.list.clone(),
         build: before.build,
     };
     state::save(&game.dir, &after)?;

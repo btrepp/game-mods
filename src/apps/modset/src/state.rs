@@ -2,6 +2,7 @@
 
 use crate::dest::Dest;
 use crate::digest::Digest;
+use crate::list_name::ListName;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -37,6 +38,9 @@ pub struct State {
     pub settings: Vec<Setting>,
     /// The Steam launch option modset set.
     pub launch: Option<String>,
+    /// The list it follows.
+    #[serde(default)]
+    pub list: Option<ListName>,
     /// The game's Steam build when its mods were last applied.
     pub build: Option<u32>,
 }

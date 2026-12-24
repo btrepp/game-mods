@@ -1,0 +1,99 @@
+//! `modset set …`: changes one of the player's sets.
+
+use crate::list_name::ListName;
+use crate::package_id::{self, PackageId};
+use anyhow::{Context, Result, bail};
+use toml_edit::{DocumentMut, Item, Table, TableLike};
+
+pub fn add(set: &mut DocumentMut, name: &ListName, package: &PackageId) -> Result<()> {
+    if !set.contains_key("description") {
+        set.insert("description", Item::Value(name.to_string().into()));
+    }
+    let requires = set
+        .entry("requires")
+        .or_insert_with(|| Item::Table(Table::new()))
+        .as_table_like_mut()
+        .context("requires isn't a table")?;
+    if key_of(requires, package).is_none() {
+        let key = free_key(requires, package);
+        requires.insert(&key, Item::Value(package.to_string().into()));
+    }
+    Ok(())
+}
+
+/// Takes its settings out too, as they'd be for nothing.
+pub fn remove(set: &mut DocumentMut, package: &PackageId) -> Result<()> {
+    let requires = set.get_mut("requires").and_then(Item::as_table_like_mut);
+    let Some((requires, key)) = requires.and_then(|requires| {
+        let key = key_of(requires, package)?;
+        Some((requires, key))
+    }) else {
+        bail!("{package} isn't in it");
+    };
+    if requires.len() == 1 {
+        bail!("that's all it has, so delete the file instead");
+    }
+    requires.remove(&key);
+    let settings = set.get_mut("settings").and_then(Item::as_table_like_mut);
+    settings.and_then(|settings| settings.remove(&key));
+    Ok(())
+}
+
+fn key_of(requires: &dyn TableLike, package: &PackageId) -> Option<String> {
+    let same = |item: &Item| {
+        let id = item.as_str().map(|id| PackageId::try_from(id.to_owned()));
+        id.is_some_and(|id| id.is_ok_and(|id| id == *package))
+    };
+    let mut entries = requires.iter();
+    entries
+        .find(|(_, item)| same(item))
+        .map(|(key, _)| key.to_owned())
+}
+
+/// Something short to call it in the file, that nothing else there is called.
+fn free_key(requires: &dyn TableLike, package: &PackageId) -> String {
+    let name = package_id::short(package);
+    let numbered = (2..).map(|n: u32| format!("{name}-{n}"));
+    std::iter::once(name.clone())
+        .chain(numbered)
+        .find(|key| key != "self" && !requires.contains_key(key))
+        .unwrap_or(name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::edit::text_of;
+    use crate::manifest::Manifest;
+
+    #[test]
+    fn puts_mods_in_and_out() -> Result<()> {
+        let name: ListName = "vr".to_owned().try_into()?;
+        let id = |id: &str| PackageId::try_from(id.to_owned());
+        let add = |text: &str, to: &str| {
+            let to = id(to)?;
+            text_of::<Manifest>(text, |set| add(set, &name, &to))
+        };
+        let remove = |text: &str, it: &str| {
+            let it = id(it)?;
+            text_of::<Manifest>(text, |set| remove(set, &it))
+        };
+        let one = add("", "github:a/b#c")?;
+        assert_eq!(
+            one,
+            "description = \"vr\"\n\n[requires]\nc = \"github:a/b#c\"\n"
+        );
+        assert_eq!(add(&one, "github:A/B#c")?, one);
+        let two = add(&one, "https://x.y/c.tar.gz")?;
+        assert_eq!(two, format!("{one}c-2 = \"https://x.y/c.tar.gz\"\n"));
+        let set = format!("{two}\n[settings.c-2.S]\nk = 1\n");
+        assert_eq!(
+            remove(&set, "https://x.y/c.tar.gz")?.trim_end(),
+            one.trim_end()
+        );
+        assert!(remove(&one, "github:a/b#c").is_err(), "the last one");
+        assert!(remove(&two, "github:a/other").is_err());
+        assert!(add(&one, "set:base")?.contains("base = \"set:base\""));
+        Ok(())
+    }
+}

@@ -29,6 +29,9 @@ mod digest;
 mod dirs;
 mod dll_name;
 mod download;
+mod edit;
+mod edit_game;
+mod edit_set;
 mod fetch;
 mod folder;
 mod game;
@@ -40,6 +43,7 @@ mod launch;
 mod link;
 mod list_name;
 mod lock;
+mod manage;
 mod manifest;
 mod package_id;
 mod plan;
@@ -51,12 +55,11 @@ mod resolve;
 mod settings;
 mod state;
 mod steam;
-mod switch;
 mod unpack;
 mod write;
 mod written;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use args::{Args, Asked, Command};
 use game::Game;
 use list_name::ListName;
@@ -71,7 +74,11 @@ struct Setup {
 fn main() -> Result<()> {
     match args::parse(std::env::args().skip(1))? {
         Asked::Run(args) => run(args),
-        Asked::Use(asked) => switch::run(&asked),
+        Asked::Manage(asked) => manage::run(&asked),
+        Asked::Help => {
+            say!("{}", args::USAGE);
+            Ok(())
+        }
     }
 }
 
@@ -131,13 +138,14 @@ fn run_game(setup: &Setup, id: &ListName) -> Result<Option<std::path::PathBuf>> 
         "which game is this? None of its mods say, so put game = and its package, or game.steam = and its app ID, at the top",
     )?;
     let game = game::locate(id, place, steam)?;
-    update(&setup.args, &game, &list, &packages)?;
+    update(&setup.args, id, &game, &list, &packages)?;
     Ok(Some(game.dir))
 }
 
 /// Makes one game match its list, or for `plan`, says what that would change.
 fn update(
     args: &Args,
+    id: &ListName,
     game: &Game,
     list: &config::ModList,
     packages: &resolve::Packages,
@@ -159,6 +167,7 @@ fn update(
         )
     };
     let state = state::load(&game.dir)?;
+    one_list(args, id, &state)?;
     if game::is_updated(game, state.build) {
         say!(
             "  {} has updated since you last applied, so if a mod misbehaves, that may be why",
@@ -189,11 +198,23 @@ fn update(
     );
     if apply {
         after.launch = ours;
+        after.list = (!packages.is_empty()).then(|| id.clone());
         after.build = game::build(game).filter(|_| !packages.is_empty());
         state::save(&game.dir, &after)?;
         say!("  done");
     }
     Ok(())
+}
+
+/// Two lists for one game would keep removing each other's mods.
+fn one_list(args: &Args, id: &ListName, state: &state::State) -> Result<()> {
+    match &state.list {
+        Some(other) if other != id && config::list_file(&args.config, other).exists() => bail!(
+            "this game already follows your list {other}, and it can only follow one; put the \
+             mods in there, or delete that list"
+        ),
+        Some(_) | None => Ok(()),
+    }
 }
 
 /// Only a warning: another version of the same mod may have other files.
