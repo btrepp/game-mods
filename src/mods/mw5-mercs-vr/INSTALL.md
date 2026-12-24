@@ -1,8 +1,11 @@
 # mw5-mercs-vr by hand
 
-VR for MechWarrior 5: Mercenaries on Linux or SteamOS, with a WiVRn headset. modset can't install this
-one yet, because MechWarriorVR has to come from Nexus and be patched. If you installed an older version
+VR for MechWarrior 5: Mercenaries on Linux or SteamOS, with a WiVRn headset. If you installed an older version
 with its `install.sh`, run that with `--uninstall` first.
+
+[modset](https://btrepp.github.io/game-mods/) installs the other mods here, like
+[mw5-mercs-steam-input](https://github.com/btrepp/game-mods/tree/main/src/mods/mw5-mercs-steam-input), with
+two commands. It can't do this one yet, so these are the steps by hand.
 
 Start the game once if you haven't yet, then quit it.
 

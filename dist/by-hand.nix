@@ -2,8 +2,8 @@
 # modset.toml, so it can't fall behind.
 { lib, writeText, definitions, addresses }:
 let
-  inherit (addresses) nameOf;
-  define = address: definitions.${nameOf address};
+  inherit (addresses) address nameOf;
+  define = to: definitions.${nameOf to};
   needs = p: lib.attrValues (p.requires or { });
 
   # What it requires first, then itself.
@@ -157,11 +157,23 @@ let
       text = lib.concatMapStringsSep "\n" (steps game names) (builds names);
       localData = lib.hasInfix "%LOCALAPPDATA%" text;
     in writeText "INSTALL.md" ''
-      # ${name} by hand
+      # Installing ${name}
 
       ${p.description}
 
-      For ${(define p.game).description}. [modset](https://btrepp.github.io/game-mods/) can do all of this for you.
+      ## The easy way
+
+      [modset](https://btrepp.github.io/game-mods/) installs this mod and what it needs, updates it, and
+      takes it out again:
+
+      ```
+      modset add ${nameOf p.game} ${address name}
+      modset apply ${nameOf p.game}
+      ```
+
+      ## By hand
+
+      For ${(define p.game).description}.
 
       ${if localData then "Start the game once so that it makes its settings folders, then quit it." else "Quit the game first."} To find its folder, right-click it in Steam, then Manage > Browse local files.
       Paths below are in there. If a folder already exists, add to it.
