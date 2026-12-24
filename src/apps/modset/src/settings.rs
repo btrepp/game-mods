@@ -8,7 +8,7 @@ use crate::ini;
 use crate::manifest::Package;
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
-use crate::resolve::Packages;
+use crate::resolve::{self, Packages};
 use crate::state::Setting;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -163,25 +163,35 @@ fn values(
         .get(id)
         .map(|choice| flat(&choice.settings))
         .unwrap_or_default();
-    let mut asked: BTreeMap<(String, String), (Value, &PackageId)> = BTreeMap::new();
+    let mut asked: BTreeMap<(String, String), Vec<(&PackageId, Value)>> = BTreeMap::new();
     for (by, other) in packages {
-        let Some(overrides) = other.manifest.requires.get(id) else {
-            continue;
-        };
-        for (at, value) in flat(overrides) {
-            match asked.get(&at) {
-                Some((before, first)) if *before != value && !listed.contains_key(&at) => {
-                    let (section, key) = at;
-                    bail!(
-                        "{first} and {by} disagree on {id}'s [{section}] {key}; pick one in your list, in its settings"
-                    );
-                }
-                Some(_) | None => asked.insert(at, (value, by)),
-            };
+        for (at, value) in other
+            .manifest
+            .requires
+            .get(id)
+            .map(flat)
+            .unwrap_or_default()
+        {
+            asked.entry(at).or_default().push((by, value));
         }
     }
     let mut values = flat(&package.manifest.settings);
-    values.extend(asked.into_iter().map(|(at, (value, _))| (at, value)));
+    for (at, said) in asked {
+        if listed.contains_key(&at) {
+            continue;
+        }
+        let said = resolve::outermost(packages, said);
+        let Some((first, value)) = said.first() else {
+            continue;
+        };
+        if let Some((by, _)) = said.iter().find(|(_, other)| other != value) {
+            let (section, key) = at;
+            bail!(
+                "{first} and {by} disagree on {id}'s [{section}] {key}; pick one in your list, in its settings"
+            );
+        }
+        values.insert(at, value.clone());
+    }
     values.extend(listed);
     Ok(values)
 }
@@ -269,6 +279,20 @@ mod tests {
             "a mod that requires it"
         );
         assert!(merged(&[one, two], "").is_err(), "mods disagree");
+        let pack = "requires = { x = 'github:t/p0', a = 'github:t/p1', b = 'github:t/p2' }
+                    settings.x.S.k = 4";
+        let outer = "requires = { pack = 'github:t/p3', x = 'github:t/p0' }\nsettings.x.S.k = 5";
+        let around = "requires.pack = 'github:t/p3'";
+        assert_eq!(
+            merged(&[one, two, pack], "")?,
+            Some(Value::Whole(4)),
+            "a set of them settles it"
+        );
+        assert_eq!(
+            merged(&[one, two, pack, around, outer], "")?,
+            Some(Value::Whole(5)),
+            "and a set of sets settles that"
+        );
         let listed = "'github:t/p0'.settings.S.k = 3";
         assert_eq!(
             merged(&[one, two], listed)?,

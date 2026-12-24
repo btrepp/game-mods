@@ -3,6 +3,7 @@
 
 use crate::archive;
 use crate::choice::PackagePlace;
+use crate::config;
 use crate::digest;
 use crate::download;
 use crate::folder;
@@ -10,13 +11,24 @@ use crate::github::{self, Found};
 use crate::lock::{self, Locked};
 use crate::manifest::{Origin, OwnArchive, Package};
 use crate::package_id::PackageId;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
+use std::path::Path;
 
-pub fn package(id: &PackageId, place: Option<&PackagePlace>, picks: &[Locked]) -> Result<Package> {
-    match place {
-        Some(PackagePlace::Folder(path)) => folder::package(path),
-        Some(PackagePlace::Package(from)) => download(id, Some(from), picks),
-        None => download(id, None, picks),
+/// `config` is the folder with the player's files.
+pub fn package(
+    id: &PackageId,
+    place: Option<&PackagePlace>,
+    picks: &[Locked],
+    config: &Path,
+) -> Result<Package> {
+    let from = match place {
+        Some(PackagePlace::Folder(path)) => return folder::package(path),
+        Some(PackagePlace::Package(from)) => Some(from),
+        None => None,
+    };
+    match from.unwrap_or(id) {
+        PackageId::Set(name) => config::set(config, name),
+        PackageId::GitHub(_) | PackageId::Link(_) => download(id, from, picks),
     }
 }
 
@@ -46,6 +58,7 @@ fn newest(id: &PackageId, from: Option<&PackageId>) -> Result<(Locked, Vec<u8>)>
             (Some(release), url)
         }
         PackageId::Link(url) => (None, url.clone()),
+        PackageId::Set(name) => bail!("{name} is a set here, not a download"),
     };
     let zip = download::newest(&url)?;
     Ok((

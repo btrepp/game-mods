@@ -18,6 +18,8 @@ modset apply    # change it
 modset update   # pick the newest releases, for the next apply
 ```
 
+There's also `modset use`, to [switch between sets of mods](#sets-and-modpacks).
+
 These do every game with a list, or only the ones you name (`apply stage-tour`).
 
 To get it, download the newest `modset-…` from the
@@ -49,7 +51,7 @@ deleted list doesn't.
 - Packages are data: nothing in one runs at install time. The mods themselves still run in the
   game, so only list ones you trust.
 
-## Sets you can switch between
+## Sets and modpacks
 
 To have more than one line-up for a game, put each in a file in `sets/`, next to `games/`. A set
 is written like any other [package](#making-a-package), but only has mods and settings for them:
@@ -66,7 +68,14 @@ vr = "github:someone/a-vr-mod"
 Scale = 1.2
 ```
 
-Then the game's list says which one to use:
+To switch to one:
+
+```
+modset use mw5-mercs mercs-vr   # leave out the set to see which you have
+modset apply
+```
+
+`use` only writes the name in the game's list, making one if need be. You can do that yourself:
 
 ```toml
 # ~/.config/modset/games/mw5-mercs.toml
@@ -76,11 +85,22 @@ set = "mercs-vr"
 "github:someone/another-mod" = true
 ```
 
-To switch, change that name and apply: mods that only the old set had are removed. Each set
-remembers exactly what was picked for it, so switching back gives you the same files. `update`
-only updates the set in use.
+Mods that only the old set had are removed. Each set remembers exactly what was picked for it, so
+switching back gives you the same files. `update` only updates the set in use.
 
-Because it's a package, you can also put a set online, and others can list it like a mod.
+Because it's a package, a set can go online as a modpack, and be used by its address:
+`modset use mw5-mercs github:someone/their-pack`.
+
+Sets can require other sets, as deep as you like. One of your own is `set:<name>`:
+
+```toml
+[requires]
+base = "set:mercs-base"
+pack = "github:someone/their-pack"
+```
+
+If the mods in a set disagree on a setting or a launch command, the set can settle it, and a set
+around that one can change it again: whichever is further out wins.
 
 ## Where packages come from
 
@@ -92,6 +112,7 @@ There's no central list: a package's name is where it is.
 | `github:owner/repo#package` | the same for `<package>`, in repos with several |
 | `https://…` | that archive or `modset.toml`, wherever it's hosted |
 | `file:///…` | a file on this computer |
+| `set:name` | your own set, in `sets/name.toml` |
 
 There are no version numbers to choose. A game has one copy of each package, shared by the mods
 that require it.
@@ -164,8 +185,8 @@ enabled = false # only while a mod requires it
 settings.Logging.UnityLogListening = false
 ```
 
-Your list wins over the mods that require a package, and those win over the package itself. If two
-mods disagree, modset stops until you pick.
+Your list wins over the mods and sets that require a package, and those win over the package itself.
+If two mods disagree and no set around them settles it, modset stops until you pick.
 
 `plan` shows any that have drifted, and `apply` sets them again. Everything else in the file is
 left alone. When nothing asks for a setting any more, its old value comes back, unless it was
@@ -208,7 +229,8 @@ Put it on a GitHub release, or anywhere else, and it can be installed.
 To package someone else's mod, there's nothing to zip or rehost. Put only a `modset.toml` online,
 with a `source` that points at their download. In a GitHub release, call it `<package>.toml`.
 
-Every mod says which builds of the game it's for, with one section for each:
+Every mod says which builds of the game it's for, with one section for each. Only a set, with no
+files or settings of its own, can leave them out.
 
 - `[platform.any]` is for everything without a section of its own. Use it for scripts, settings,
   textures, most .NET mods and anything else that isn't tied to a build.

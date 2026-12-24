@@ -3,7 +3,6 @@
 use crate::choice::GamePlace;
 use crate::digest::Digest;
 use crate::link::Link;
-use crate::list_name::ListName;
 use crate::manifest::Origin;
 use crate::package_id::PackageId;
 use crate::resolve::Packages;
@@ -24,7 +23,7 @@ pub struct Lock {
     pub packages: Vec<Locked>,
     /// With each set that's been used.
     #[serde(default, rename = "set")]
-    pub sets: BTreeMap<ListName, Vec<Locked>>,
+    pub sets: BTreeMap<PackageId, Vec<Locked>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -54,7 +53,7 @@ pub fn save(path: &Path, lock: &Lock) -> Result<()> {
 /// The lock after picking these packages. Other sets keep theirs, to switch back to.
 pub fn with(
     lock: &Lock,
-    set: Option<&ListName>,
+    set: Option<&PackageId>,
     game: Option<GamePlace>,
     packages: &Packages,
 ) -> Lock {
@@ -82,7 +81,7 @@ fn locked(packages: &Packages) -> Vec<Locked> {
 }
 
 /// What was picked for a set, or for the game's list on its own.
-pub fn picks<'a>(lock: &'a Lock, set: Option<&ListName>) -> &'a [Locked] {
+pub fn picks<'a>(lock: &'a Lock, set: Option<&PackageId>) -> &'a [Locked] {
     match set {
         None => &lock.packages,
         Some(set) => lock.sets.get(set).map_or(&[], Vec::as_slice),
@@ -99,13 +98,16 @@ mod tests {
 
     #[test]
     fn sets_keep_their_own_picks() -> Result<()> {
-        let (vr, tv) = ("vr".to_owned().try_into()?, "tv".to_owned().try_into()?);
+        let (vr, tv) = (
+            "set:vr".to_owned().try_into()?,
+            "github:t/tv".to_owned().try_into()?,
+        );
         let a: Locked = toml::from_str(&format!(
             "name = 'github:t/a'\nurl = 'https://a.b/a.zip'\nsha256 = '{}'",
             "0".repeat(64)
         ))?;
         let lock = Lock {
-            sets: BTreeMap::from([(ListName::clone(&vr), vec![a.clone()])]),
+            sets: BTreeMap::from([(PackageId::clone(&vr), vec![a.clone()])]),
             ..Lock::default()
         };
         let lock = with(&lock, Some(&tv), None, &Packages::new());

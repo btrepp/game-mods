@@ -12,6 +12,7 @@ serde_json.workspace = true
 steam-input = { path = "../steam-input" }
 sha2 = "0.10"
 toml = "0.8"
+toml_edit = "0.22"
 ureq = { workspace = true, features = ["tls"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 sevenz-rust2 = { version = "0.30", default-features = false, features = ["bzip2", "ppmd", "deflate"] }

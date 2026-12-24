@@ -51,12 +51,13 @@ mod resolve;
 mod settings;
 mod state;
 mod steam;
+mod switch;
 mod unpack;
 mod write;
 mod written;
 
 use anyhow::{Context, Result};
-use args::{Args, Command};
+use args::{Args, Asked, Command};
 use game::Game;
 use list_name::ListName;
 use std::collections::BTreeMap;
@@ -68,7 +69,13 @@ struct Setup {
 }
 
 fn main() -> Result<()> {
-    let args = args::parse(std::env::args().skip(1))?;
+    match args::parse(std::env::args().skip(1))? {
+        Asked::Run(args) => run(args),
+        Asked::Use(asked) => switch::run(&asked),
+    }
+}
+
+fn run(args: Args) -> Result<()> {
     let listed = config::games(&args.config)?;
     let games = if args.games.is_empty() {
         listed
@@ -105,15 +112,12 @@ fn run_game(setup: &Setup, id: &ListName) -> Result<Option<std::path::PathBuf>> 
         Command::Update => &[],
         Command::Plan | Command::Apply => picks,
     };
-    let used = config::set(&args.config, &list)?;
-    let mods = config::enabled(&list).chain(used.as_ref().map(|(id, _)| id));
-    let packages = resolve::packages(mods, list.game.package.as_ref(), |id| {
-        if let Some((_, package)) = used.as_ref().filter(|(set, _)| set == id) {
-            return Ok(package.clone());
-        }
-        let choice = list.mods.get(id);
-        fetch::package(id, choice.and_then(|c| c.place.as_ref()), keep)
-    })?;
+    let package = |id: &package_id::PackageId| {
+        let place = list.mods.get(id).and_then(|choice| choice.place.as_ref());
+        fetch::package(id, place, keep, &args.config)
+    };
+    let game = list.game.package.as_ref();
+    let packages = resolve::packages(config::enabled(&list), game, package)?;
     let place = game::which(&list, &lock, &packages);
     let picked = lock::with(&lock, set, place.clone(), &packages);
     if args.command != Command::Plan && picked != lock {
@@ -169,7 +173,7 @@ fn update(
         game_dir::read(game::root(game, dest.root)?, &dest.path)
     })?;
     report::plan(&plan);
-    let launch = launch::wanted(launch, &chosen);
+    let launch = launch::wanted(launch, &chosen, packages);
     let apply = args.command == Command::Apply;
     let mut after = if apply {
         write::apply(game, &plan, &state)?

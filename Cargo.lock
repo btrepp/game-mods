@@ -458,6 +458,7 @@ dependencies = [
  "steam-input",
  "tar",
  "toml",
+ "toml_edit",
  "ureq",
  "zip",
 ]

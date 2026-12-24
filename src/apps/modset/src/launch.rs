@@ -5,6 +5,7 @@ use crate::app_id::AppId;
 use crate::dll_name::DllName;
 use crate::game::Game;
 use crate::platform::AllChosen;
+use crate::resolve::{self, Packages};
 use anyhow::{Context, Result};
 use std::collections::BTreeSet;
 use steam_input::endpoint::Endpoint;
@@ -30,13 +31,18 @@ enum Step {
     Conflict(String),
 }
 
-pub fn wanted(listed: Option<&String>, packages: &AllChosen) -> Wanted {
+/// `all` has the packages with nothing of their own too.
+pub fn wanted(listed: Option<&String>, packages: &AllChosen, all: &Packages) -> Wanted {
     if let Some(listed) = listed {
         return Wanted::Listed(listed.clone());
     }
-    let mut needed: BTreeSet<String> = packages
-        .values()
-        .filter_map(|p| p.variant.launch.command.clone())
+    let said = packages
+        .iter()
+        .filter_map(|(id, p)| Some((*id, p.variant.launch.command.clone()?)))
+        .collect();
+    let mut needed: BTreeSet<String> = resolve::outermost(all, said)
+        .into_iter()
+        .map(|(_, command)| command)
         .collect();
     let env = overrides(packages);
     if needed.is_empty() && env.is_some() {
@@ -248,8 +254,7 @@ mod tests {
         let wanted = |manifests: &[&str]| -> Result<Wanted> {
             let mut packages = crate::resolve::Packages::new();
             for (i, text) in manifests.iter().enumerate() {
-                let manifest =
-                    toml::from_str(&format!("description = ''\nplatform.any = {{ {text} }}"))?;
+                let manifest = toml::from_str(&format!("description = ''\nplatform.any.{text}"))?;
                 let origin = Origin::Local("".into());
                 packages.insert(
                     format!("github:t/p{i}").try_into()?,
@@ -257,7 +262,7 @@ mod tests {
                 );
             }
             let chosen = platform::choose(&packages, &Choices::new(), None)?;
-            Ok(super::wanted(None, &chosen))
+            Ok(super::wanted(None, &chosen, &packages))
         };
         let (a, b) = (
             "launch.dll-overrides = ['dwmapi']",
@@ -276,7 +281,13 @@ mod tests {
             wanted(&["launch.command = 'x'", "launch.command = 'y'"])?,
             Wanted::Several(vec!["x".into(), "y".into()])
         );
-        assert_eq!(wanted(&[""])?, Wanted::Nothing);
+        let pack = "launch.command = 'z'\nrequires = { a = 'github:t/p0', b = 'github:t/p1' }";
+        assert_eq!(
+            wanted(&["launch.command = 'x'", "launch.command = 'y'", pack])?,
+            Wanted::Needed("z".into()),
+            "a set of them settles it"
+        );
+        assert_eq!(wanted(&["files = {}"])?, Wanted::Nothing);
         Ok(())
     }
 }

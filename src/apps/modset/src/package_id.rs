@@ -2,11 +2,13 @@
 //! is assumed.
 
 use crate::link::Link;
+use crate::list_name::ListName;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
 const GITHUB: &str = "github:";
+const SET: &str = "set:";
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
@@ -14,6 +16,8 @@ pub enum PackageId {
     GitHub(Repo),
     /// An archive or a `modset.toml`.
     Link(Link),
+    /// `set:<name>`: the player's own, in `sets/<name>.toml`.
+    Set(ListName),
 }
 
 /// `github:owner/repo`, or `github:owner/repo#package` for one of several: the newest
@@ -49,6 +53,9 @@ impl TryFrom<String> for PackageId {
             return Ok(Self::GitHub(
                 repo(rest).with_context(|| format!("{text:?}"))?,
             ));
+        }
+        if let Some(name) = text.strip_prefix(SET) {
+            return Ok(Self::Set(name.to_owned().try_into()?));
         }
         match Link::try_from(text.clone()) {
             Ok(link) => Ok(Self::Link(link)),
@@ -87,6 +94,7 @@ impl fmt::Display for PackageId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Link(link) => link.fmt(f),
+            Self::Set(name) => write!(f, "{SET}{name}"),
             Self::GitHub(Repo {
                 owner,
                 repo,
@@ -128,6 +136,7 @@ mod tests {
             "name",
             "owner/repo",
             "github:a",
+            "set:../x",
             "github:a/b/c",
             "github:../x",
             "github:a/b#",

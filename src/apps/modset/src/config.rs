@@ -7,8 +7,8 @@ use crate::list_name::ListName;
 use crate::manifest::{Origin, Package};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
-use serde::Deserialize;
-use serde::de::DeserializeOwned;
+use serde::de::{DeserializeOwned, Error as _};
+use serde::{Deserialize, Deserializer};
 use std::path::{Path, PathBuf};
 
 /// One game's list of mods: the desired state of its folder.
@@ -18,8 +18,9 @@ pub struct ModList {
     /// For a game that no mod says, or that they get wrong here.
     #[serde(default)]
     pub game: GameChoice,
-    /// The set to use, on top of the mods here.
-    pub set: Option<ListName>,
+    /// The set to use, on top of the mods here: any package, but usually one of the player's.
+    #[serde(default, deserialize_with = "listed_set")]
+    pub set: Option<PackageId>,
     #[serde(default)]
     pub launch: LaunchChoice,
     #[serde(default)]
@@ -72,17 +73,39 @@ pub fn list(dir: &Path, game: &ListName) -> Result<ModList> {
     Ok(list)
 }
 
-/// The set that a game's list uses: a package like any other, in a file here.
-pub fn set(dir: &Path, list: &ModList) -> Result<Option<(PackageId, Package)>> {
-    let Some(name) = &list.set else {
-        return Ok(None);
-    };
-    let file = std::path::absolute(dir.join("sets").join(format!("{name}.toml")))?;
-    let (manifest, base) = read(&file)?;
-    let path = file.to_string_lossy().replace('\\', "/");
-    let id = PackageId::try_from(format!("file:///{}", path.trim_start_matches('/')))?;
+/// One of the player's sets: a package like any other, in a file here.
+pub fn set(dir: &Path, name: &ListName) -> Result<Package> {
+    let (manifest, base) = read(&dir.join("sets").join(format!("{name}.toml")))?;
     let origin = Origin::Local(base);
-    Ok(Some((id, Package { origin, manifest })))
+    Ok(Package { origin, manifest })
+}
+
+/// Every set the player has.
+pub fn sets(dir: &Path) -> Vec<String> {
+    let entries = dir.join("sets").read_dir().into_iter().flatten().flatten();
+    let files = entries
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|e| e == "toml"));
+    let mut names: Vec<String> = files
+        .filter_map(|path| Some(path.file_stem()?.to_string_lossy().into_owned()))
+        .collect();
+    names.sort();
+    names
+}
+
+/// A set as the player writes it: one of their own needs only its name.
+pub fn set_id(text: String) -> Result<PackageId> {
+    if text.contains(':') {
+        text.try_into()
+    } else {
+        Ok(PackageId::Set(text.try_into()?))
+    }
+}
+
+fn listed_set<'de, D: Deserializer<'de>>(from: D) -> Result<Option<PackageId>, D::Error> {
+    set_id(String::deserialize(from)?)
+        .map(Some)
+        .map_err(D::Error::custom)
 }
 
 /// A file, and the folder that paths in it start from.
@@ -95,12 +118,14 @@ fn read<T: DeserializeOwned>(file: &Path) -> Result<(T, PathBuf)> {
     Ok((read, base.to_owned()))
 }
 
-/// The mods that are on.
+/// The mods that are on, and the set.
 pub fn enabled(list: &ModList) -> impl Iterator<Item = &PackageId> {
-    list.mods
+    let mods = list
+        .mods
         .iter()
         .filter(|(_, choice)| choice.enabled)
-        .map(|(id, _)| id)
+        .map(|(id, _)| id);
+    mods.chain(&list.set)
 }
 
 #[cfg(test)]
@@ -125,7 +150,12 @@ mod tests {
         let on: Vec<String> = enabled(&list).map(ToString::to_string).collect();
         assert_eq!(
             on,
-            ["github:a/on", "github:a/set", "https://example.com/on.zip"]
+            [
+                "github:a/on",
+                "github:a/set",
+                "https://example.com/on.zip",
+                "set:couch"
+            ]
         );
         Ok(())
     }

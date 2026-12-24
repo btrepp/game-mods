@@ -3,7 +3,7 @@
 use crate::manifest::{Game, GameFacts, Package, game_facts};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// By name, so a game gets one of each and mods share it.
 pub type Packages = BTreeMap<PackageId, Package>;
@@ -75,6 +75,38 @@ fn one_game(packages: &Packages) -> Result<()> {
 /// What's known about the game, if any of them says which it is.
 pub fn game(packages: &Packages) -> Option<&GameFacts> {
     packages.values().find_map(|p| game_facts(&p.manifest))
+}
+
+/// Those that no other here outranks. What a package says outranks what it requires says, however
+/// many layers down, so a set of mods can settle what they disagree on.
+pub fn outermost<'a, T>(
+    packages: &Packages,
+    said: Vec<(&'a PackageId, T)>,
+) -> Vec<(&'a PackageId, T)> {
+    let ids: Vec<&PackageId> = said.iter().map(|(id, _)| *id).collect();
+    let outranked = |id: &PackageId| {
+        ids.iter()
+            .any(|by| needs(packages, by, id) && !needs(packages, id, by))
+    };
+    said.into_iter().filter(|(id, _)| !outranked(id)).collect()
+}
+
+/// Whether `id` requires `other`, or requires something that does.
+fn needs(packages: &Packages, id: &PackageId, other: &PackageId) -> bool {
+    let requires = |id: &PackageId| packages.get(id).map(|p| &p.manifest.requires);
+    let mut seen = BTreeSet::new();
+    let mut todo = vec![id];
+    while let Some(next) = todo.pop() {
+        for dep in requires(next).into_iter().flat_map(|deps| deps.keys()) {
+            if dep == other {
+                return true;
+            }
+            if seen.insert(dep) {
+                todo.push(dep);
+            }
+        }
+    }
+    false
 }
 
 /// Whether every mod is off.
