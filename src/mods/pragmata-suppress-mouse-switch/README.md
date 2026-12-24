@@ -11,7 +11,7 @@ functions, so a game update can break it.
 
 ## Install (Linux / SteamOS)
 
-With [modset](../../apps/modset/README.md), quit the game and run:
+With [modset](../../apps/modset/README.md), run:
 
 ```
 modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch

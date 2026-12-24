@@ -1,6 +1,6 @@
 # Install
 
-Download the newest one. It's a single program, with nothing else to install.
+It's a single program. Download it:
 
 | For | Download |
 |---|---|
@@ -19,10 +19,9 @@ mv modset ~/.local/bin/
 ~/.local/bin/modset help
 ```
 
-On most systems `~/.local/bin` is on your `PATH`, so from a new terminal it's just `modset`. If it
-isn't found, use the full path.
+In a new terminal, `modset` is usually enough. If it isn't found, use the full path.
 
-With nix, you can run it without downloading anything:
+Or with nix:
 
 ```sh
 nix run github:btrepp/game-mods#modset -- help
@@ -37,7 +36,7 @@ Expand-Archive modset-windows-x64.zip -DestinationPath $HOME\modset
 & $HOME\modset\modset.exe help
 ```
 
-To type only `modset`, add that folder to your `PATH`. This does it for the open window:
+To type only `modset`, add that folder to your `PATH`. For the open window:
 
 ```powershell
 $env:Path += ";$HOME\modset"
@@ -45,8 +44,7 @@ $env:Path += ";$HOME\modset"
 
 ## macOS
 
-macOS stops programs it doesn't know from a browser. The `xattr` line allows this one. If it says
-`No such xattr`, there was nothing to allow.
+The `xattr` line lets macOS run a downloaded program. If it says `No such xattr`, carry on.
 
 ```sh
 tar -xzf modset-macos.tar.gz

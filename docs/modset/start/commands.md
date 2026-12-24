@@ -2,18 +2,18 @@
 
 | Command | Does |
 |---|---|
-| `modset list [GAME]` | shows your sets by game, and which are applied. With part of a game's name, only shows that game's |
-| `modset add SET MOD` | puts a mod in a set, and makes the set if need be |
-| `modset remove SET MOD` | takes it out of the set |
+| `modset list [GAME]` | shows your sets and which are applied, for all games or one |
+| `modset add SET MOD` | puts a mod in a set, or in a new one |
+| `modset remove SET MOD` | takes a mod out of a set |
 | `modset plan SET` | shows what `apply` would change |
-| `modset apply SET` | makes the game match the set, instead of any other |
-| `modset unapply SET` | takes its mods out of the game, but keeps the set |
-| `modset update SET` | picks the newest releases, for the next `apply` |
+| `modset apply SET` | makes the game match the set |
+| `modset unapply SET` | takes the set's mods out of the game |
+| `modset update SET` | picks the newest versions, for the next `apply` |
 
-Only `apply` and `unapply` change a game. A mod is given by [where it is](../format/addresses.md), like
+Only `apply` and `unapply` change a game. `MOD` is an [address](../format/addresses.md), like
 `github:owner/repo`.
 
-These can go with any command:
+With any command:
 
 | Option | Is |
 |---|---|

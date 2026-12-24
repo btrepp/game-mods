@@ -18,7 +18,7 @@ it isn't likely to break.
 
 Launch the game once.
 
-With [modset](../../apps/modset/README.md), quit the game and run:
+With [modset](../../apps/modset/README.md), run:
 
 ```
 modset add mw5-clans git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-console-mode

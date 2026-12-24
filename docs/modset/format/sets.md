@@ -1,10 +1,7 @@
 # What only sets have
 
-A set is a mod in your `sets` folder, usually with only `[requires]`, `[platform.any]`, and
-`[values.<name>.<file>]` for the mods in it. It can have a
-[`launch.command`](../sets/launch-options.md) in its `[platform.any]` too.
-
-`[override]` has an entry for each package to change, by its address:
+A set can have anything a mod can, and `[override]`. That has an entry for each package to change, by its
+address:
 
 | Key | Is |
 |---|---|
@@ -27,4 +24,4 @@ A relative `path` or `game-path` starts from the folder the set is in. These two
 "github:someone/their-mod".external = true
 ```
 
-[Overrides](../overrides/README.md) has an example of each. `plan` says if one isn't used by anything.
+[Overrides](../overrides/README.md) has examples. `plan` says if one isn't used.

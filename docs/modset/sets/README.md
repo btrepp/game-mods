@@ -1,6 +1,6 @@
 # Sets
 
-A set is a list of mods for one game, in a file of yours. Every command except `list` takes one.
+A set is a file with the mods you want for one game.
 
 ## Where sets are
 
@@ -9,13 +9,12 @@ A set is a list of mods for one game, in a file of yours. Every command except `
 | Linux, macOS | `~/.config/modset/sets/` |
 | Windows | `%APPDATA%\modset\sets\` |
 
-A set called `mercs-vr` is `mercs-vr.toml` in there. Names can have letters, digits, `-`, `_` and
-`.`, but can't start with a `.`.
+The set `mercs` is `mercs.toml` in there. Names can have letters, digits, `-`, `_` and `.`, but can't
+start with a `.`.
 
 ## Changing a set
 
-`modset add` and `modset remove` change it for you, and keep the rest of the file as it was. Or edit
-it yourself:
+Use `modset add` and `modset remove`, or edit the file:
 
 ```toml
 # ~/.config/modset/sets/mercs.toml
@@ -27,19 +26,17 @@ input = "github:btrepp/game-mods#mw5-mercs-steam-input"
 [platform.any]
 ```
 
-Either way, nothing happens to the game until you apply it:
+Then see what would change, and do it:
 
 ```
 modset plan mercs
 modset apply mercs
 ```
 
-You only list the mods you want. modset gets what they require, and removes it once nothing requires
-it any more.
+Only list the mods you want. modset gets what they require, and removes it when nothing needs it.
 
-A set is a mod without files of its own, so it needs what every mod does: a `description` and a
-`[platform.any]`. That says it's for any build of the game; the mods in it say which builds they have
-files for. The [format reference](../format/sets.md) has everything else that can go in it.
+Every set needs a `description` and `[platform.any]`. The [format reference](../format/sets.md) has the
+rest.
 
 ## More
 

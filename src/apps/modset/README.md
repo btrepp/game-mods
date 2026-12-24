@@ -1,8 +1,7 @@
 # modset
 
-Makes a game's folder match a set of mods: it downloads them and whatever they require, changes the
-settings they need, and can take it all out again. It's one program for Linux, Windows and macOS.
-Working name, first version.
+A command-line mod manager. It downloads the mods in a set and what they require, changes the settings
+they need, and can undo all of it. First version, for Linux, Windows and macOS.
 
 ```
 modset add stage-tour github:btrepp/game-mods#stage-tour-random-song

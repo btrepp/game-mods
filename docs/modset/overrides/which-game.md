@@ -1,9 +1,7 @@
 # Which game
 
-You don't have to say: the mods name their game. All the mods in a set have to come to the same one.
-
-If two mods name the same game by different addresses, put the one to use in your set, before
-`[requires]`:
+The mods name their game, so usually you don't have to. If two mods have different addresses for the
+same game, pick one in your set:
 
 ```toml
 description = "Two mods that name the game differently."

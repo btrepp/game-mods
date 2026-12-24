@@ -1,10 +1,14 @@
 # Overrides
 
-`[override]` changes how packages are installed. It covers everything your set brings in, including
-what other mods require, and is by [address](../format/addresses.md) instead of short name. It doesn't
-add any mods.
+`[override]` in your set changes how a package is installed, even one that another mod brought in. It
+goes by [address](../format/addresses.md), not short name:
 
-Only the set you apply has a say. An `[override]` in a set inside it, or in a modpack, does nothing.
+```toml
+[override]
+"github:someone/their-mod" = { from = "https://my.host/their-mod.zip" }
+```
+
+Only the set you apply can override. modset ignores an `[override]` in a modpack or a set inside yours.
 
 ## More
 

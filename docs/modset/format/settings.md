@@ -13,10 +13,7 @@ format = "ini"
 | `path` | [where it is](paths.md) |
 | `format` | `"ini"`, which is `key = value` lines and `[section]` headings, or `"json"` |
 
-A loader has its own files, and a game's package has the game's.
-
-Any mod or set can then set values in them, without knowing where they are.
-`[values.<name>.<file>.<section>]` has the keys for one section:
+Any mod or set can then set values in them, with `[values.<name>.<file>.<section>]`:
 
 ```toml
 [values.loader.config.Logging]
@@ -29,14 +26,10 @@ bSmoothFrameRate = "True"
 
 - `<name>` is from `[requires]`, or `game` for the package that `game` names, or `self`.
 - `<file>` is the name that package gave the file.
-- For keys that are before any section in the file, or in a file without them, put them straight in
-  `[values.<name>.<file>]`.
-- JSON can have names in names, so there can be more after the file's name, like
-  `[values.game.modlist.modStatus.SomeMod]`. An ini file only has sections. Values in a JSON list can't be
-  set.
+- Keys outside any section go in `[values.<name>.<file>]`.
+- JSON can go deeper, like `[values.game.modlist.modStatus.SomeMod]`. Values in a JSON list can't be set.
 - Names with a `.` or `/` need quotes.
-- Values are text, numbers or `true` and `false`. An ini file gets them as they are here, so use
-  text like `"True"` if the game wants a capital.
-- If the file isn't there, modset makes it. It has to be UTF-8 text.
+- Values are text, numbers, `true` or `false`. If an ini file needs `True` with a capital, use `"True"`.
+- If the file doesn't exist, modset makes it. It has to be UTF-8.
 
 See [who wins](../sets/settings.md) if several packages set the same thing.

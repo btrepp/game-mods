@@ -7,8 +7,8 @@
 "github:someone/their-mod" = { from = "https://my.host/their-mod.zip" }
 ```
 
-`source` is for a package that points at someone else's download. It gets only that download from
-elsewhere, and its checksum still has to match:
+If a package points at someone else's download, `source` replaces only that. The checksum still has to
+match:
 
 ```toml
 [override]

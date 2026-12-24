@@ -1,12 +1,11 @@
 # Archives
 
-A zip, 7z or tar.gz. `modset.toml` is at the top, or in a folder at the top, and there's only one.
-Anything outside that folder isn't part of the package. modset ignores files that aren't in `files`.
+A zip, 7z or tar.gz with one `modset.toml`, at the top or in a folder at the top. modset only uses files
+in the same folder as that, and only installs what's in `files`.
 
-A tar.gz can't have links to other files among those it installs. Programs keep being executable on
-Linux and macOS, if the archive says they are.
+- Symlinks and hard links in a tar.gz can't be installed.
+- Programs stay executable on Linux and macOS.
 
-A package without files of its own needn't be in an archive, or in a release. Loaders that point at
-someone else's download, games and modpacks are like that: only a `modset.toml`, which modset can read
-from a git repo. That works with GitHub, GitLab, Codeberg and any other host whose server can send part
-of a repo over `https://`. You don't need git.
+A package without files, like a game or a modpack, only needs a `modset.toml` in a git repo. GitHub, GitLab
+and Codeberg work. SourceHut doesn't, because its server can't send part of a repo. You don't need git
+installed.

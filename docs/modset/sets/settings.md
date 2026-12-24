@@ -1,7 +1,6 @@
 # Settings
 
-Mods come with the settings they need. Your set can change those, or make others, for anything in its
-`[requires]`:
+Your set can change the settings of anything in its `[requires]`:
 
 ```toml
 description = "Random songs, with a console window."
@@ -16,12 +15,10 @@ bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
 Enabled = true
 ```
 
-BepInEx would be installed anyway, as the mod requires it. It's listed here so that it has a name to
-use in `[values]`. `config` is what BepInEx's package calls its settings file. The
-[catalogue](../catalogue/README.md) says which files each package has.
+BepInEx is only listed to give it a name for `[values]`. `config` is what its package calls its settings
+file. The [catalogue](../catalogue/README.md) has each package's files.
 
-A game's own settings work the same way, if its package has the file. Say which game it is, and use
-`game` as the name:
+For the game's own settings, set `game` and use that as the name:
 
 ```toml
 description = "Clans, without motion blur."
@@ -36,18 +33,11 @@ input = "github:btrepp/game-mods#mw5-clans-steam-input"
 "r.MotionBlurQuality" = 0
 ```
 
-Who wins, from last to first:
+Your set wins over the mods in it, and a mod wins over what it requires. If two mods disagree, modset
+stops and names the setting. Pick a value in your set.
 
-1. what a package says about its own settings
-2. what a package that requires it says
-3. what a set around that one says, and so on outwards
+modset leaves the rest of the file alone. When nothing sets a value any more, the old one comes back,
+unless you changed it since.
 
-So your set always has the last word. If two mods next to each other disagree, modset stops and says
-which setting it is. Require that package in your set and pick a value there.
-
-`plan` shows settings that have changed since, and `apply` makes them again. The rest of the file
-stays as it is. When nothing asks for a setting any more, its old value comes back, unless it was
-changed since.
-
-You can also edit a settings file that came with a mod, like UE4SS's `UE4SS-settings.ini`. From then
-on it's yours: updates to the mod don't replace it, and uninstalling leaves it.
+You can also edit a settings file that came with a mod. From then on it's yours: updates don't replace
+it, and uninstalling leaves it.

@@ -1,11 +1,11 @@
 # Making a package
 
-A package is a `modset.toml` that says what goes where. It's either in an archive with the mod's
-files, or on its own if the files are someone else's download. Put it online, and anyone can add it by
-its address. An archive goes in a release, and a lone
-`modset.toml` only has to be in a git repo. There's nowhere to register it.
+A package is a `modset.toml` that says what goes where:
 
-The [format reference](../format/README.md) has every key.
+- **With files:** put both in an archive, in a GitHub release or at any link.
+- **Without files,** like a loader that someone else hosts: put the `modset.toml` in a git repo.
+
+People add it by its address. There's nowhere to register it.
 
 ## More
 

@@ -137,8 +137,7 @@ let
       ++ lib.optional (sets != [ ]) ''
         ### Settings
 
-        Note the old values first, if you may want them back. If the file or the section isn't there yet,
-        make it.
+        Note the old values first, to put them back later. If the file or section doesn't exist, make it.
       ''
       ++ sets
       ++ map (l: "### Launch options\n\n" + l) (launch game build names));
@@ -154,14 +153,13 @@ let
 
       ${p.description}
 
-      [modset](https://btrepp.github.io/game-mods/) does all of this for you, and can take it out again.
-      If you'd rather not use it, these are the same steps, for ${(define p.game).description}.
+      For ${(define p.game).description}. [modset](https://btrepp.github.io/game-mods/) can do all of this for you.
 
-      ${lib.optionalString localData "Start the game once if you haven't yet, so that it has its settings folders. "}Quit the game before you start. To find its folder, right-click it in Steam, then Manage > Browse local files.
-      Paths below are in there. If a folder is already there, add to it.
+      ${if localData then "Start the game once so that it makes its settings folders, then quit it." else "Quit the game first."} To find its folder, right-click it in Steam, then Manage > Browse local files.
+      Paths below are in there. If a folder already exists, add to it.
       ${lib.optionalString localData ''
 
-        `%LOCALAPPDATA%` is a folder that Windows' Explorer opens if you type that. For Proton, it's
+        On Windows, type `%LOCALAPPDATA%` in Explorer to open it. With Proton, it's
         `compatdata/${toString game.steam}/pfx/drive_c/users/steamuser/AppData/Local`, in the `steamapps` folder that has the game.
       ''}
       ${text}

@@ -1,12 +1,11 @@
 # A mod loader
 
-A loader is a mod like any other, that other mods require. Two things tend to be different:
+A loader is a mod that other mods require. If it works with several games:
 
-- If it works with several games, it has no `game`. The mods that require it say which.
-- If the loader goes next to the game's program instead of at the top of its folder, use
-  `%EXE_DIR%`. The game's package says where that is, so one loader works for all of them.
+- leave out `game`
+- use `%EXE_DIR%` for files that go next to the game's program. Each game's package says where that is
 
-[ue4ss](https://github.com/btrepp/game-mods/blob/main/src/mods/ue4ss/modset.toml) does both:
+For example, [ue4ss](https://github.com/btrepp/game-mods/blob/main/src/mods/ue4ss/modset.toml):
 
 ```toml
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
@@ -24,8 +23,7 @@ path = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
 format = "ini"
 ```
 
-`[settings.config]` lets mods set values in its settings file by name, without knowing where it is.
+With `[settings.config]`, mods can change its settings file by name.
 
-A game gets one copy of each package, shared by the mods that require it. That goes by address, so
-use the address other mods use for a loader if there is one. Two addresses are two packages, and
-modset stops if both install the same file.
+If a loader already has a package, use the same address as other mods. The same loader from two addresses
+counts as two mods with the same files, and modset stops.

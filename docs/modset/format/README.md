@@ -1,19 +1,15 @@
 # Format reference
 
-Packages and sets are both [TOML](https://toml.io) files with the same format. A key that isn't here
-is an error, so a typo won't go unnoticed.
+Packages and sets are [TOML](https://toml.io) files with the same format. Unknown keys are errors.
 
 ## Mods and games
 
-There are only two kinds of package:
+There are two kinds of package:
 
-- A **mod** has a `description` and at least one `[platform.<build>]`, even if that's empty. The rest is
-  optional.
-- A **game** has a `description` and `[game]`, and can have `[settings.<file>]`. Nothing else.
+- A **mod** has a `description` and at least one `[platform.<build>]`, which can be empty.
+- A **game** has a `description` and `[game]`, and can have `[settings.<file>]`.
 
-A mod loader is a mod that other mods require. A set or a modpack is a mod that requires others and has
-no files of its own, so it usually has an empty `[platform.any]`. Those are only ways to use a mod, and
-follow the same rules.
+Loaders, sets and modpacks are all mods.
 
 ## More
 

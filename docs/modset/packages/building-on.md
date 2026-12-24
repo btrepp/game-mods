@@ -1,7 +1,7 @@
 # Building on someone else's mod
 
-If a mod is nearly what you want, you don't have to fork it, or share its files. Wrap it in one of your
-own, which requires it and has only what's different. If you write programs, it's the decorator pattern.
+If a mod is nearly what you want, wrap it instead of forking it. Your package requires theirs, and only
+has what's different. It's the decorator pattern, for mods.
 
 ```toml
 description = "big-notes, but bigger, and working on the newest version."
@@ -18,22 +18,19 @@ patches."BepInEx/plugins/big-notes/BigNotes.dll" = "BigNotes.bps" # change one o
 Size = 3
 ```
 
-People add yours, and get theirs with it. Your values win over the ones it comes with. When their mod
-has an update, `modset update` gets that too, and yours still goes on top. Somebody else can wrap yours in
-the same way, and a player's set has the last word over all of them.
+People add yours and get both. Your values win over theirs, and a player's set wins over yours. When
+their mod updates, your changes go on top of the new version.
 
 ## Patches
 
-The patch is a BPS file, which works for any kind of file. [Flips](https://github.com/Alcaro/Flips) makes
-one from the file before and after:
+Patches are BPS files, and work on any file. Make one with [Flips](https://github.com/Alcaro/Flips):
 
 ```sh
 flips --create --bps BigNotes.dll BigNotes.fixed.dll BigNotes.bps
 ```
 
-A patch is only for the exact file that it was made from. If big-notes has an update that changes that
-file, modset says that the patch is for another version, and changes nothing. Then make a new patch, or
-leave it out if they've fixed it.
-
-A file can only be patched by one mod. modset doesn't patch the game's own files, or those of a mod that
-the player [installed themselves](../overrides/installed-yourself.md).
+- A patch only fits the exact file it was made from. If an update changes that file, modset stops until you
+  make a new patch or remove it.
+- Only one mod can patch a file.
+- modset doesn't patch the game's own files, or a mod the player
+  [installed themselves](../overrides/installed-yourself.md).

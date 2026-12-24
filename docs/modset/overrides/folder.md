@@ -1,7 +1,6 @@
 # A folder on your computer
 
-`path` uses a folder with a `modset.toml` in it. It's for
-[trying a package before you publish it](../packages/try-it.md):
+To [try a package before you publish it](../packages/try-it.md), use the folder its `modset.toml` is in:
 
 ```toml
 [override]

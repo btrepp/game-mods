@@ -1,6 +1,6 @@
 # A mod with several builds
 
-If a mod has compiled code, each build of the game needs its own files. Give each a section:
+If the builds of the game need different files, give each a section:
 
 ```toml
 description = "Smoother frame pacing."
@@ -17,9 +17,8 @@ files."windows/winmm.dll" = "winmm.dll"
 
 It goes by the game's build, not the computer. A Windows game on Proton gets `windows-x64`.
 
-Only one section is used. If there's an `any` as well, it's for builds without a section of their own,
-and nothing in it is added to theirs. If there's nothing for a player's build, modset says so instead
-of installing.
+modset uses one section. `any` is for builds that don't have their own. Without a section that fits, it
+stops.
 
 Each section can have its own `source`, like [bepinex-il2cpp](https://github.com/btrepp/game-mods/blob/main/src/mods/bepinex-il2cpp/modset.toml)
-does. The files all come from there then, not from your package.
+does.

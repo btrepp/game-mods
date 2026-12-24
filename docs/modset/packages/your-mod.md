@@ -31,18 +31,14 @@ Corner = "top-left"
 UnityLogListening = false
 ```
 
-- `game` is the address of a package that describes the game. The [catalogue](../catalogue/README.md) has
-  some, and you can [make one](game.md).
-- `[requires]` is what your mod needs to work, like its loader. The
-  [catalogue](../catalogue/README.md) has some loaders.
-- `[platform.any]` says that it works with every build of the game. Every mod has to say which builds
-  it's for. Use `any` for scripts, settings, textures, most .NET mods and anything else that isn't
-  tied to a build.
-- `files` is only what's listed. A folder brings everything in it. Give a file its full new name, not
-  only the folder.
-- `[settings.<file>]` is for a file that players or other mods may want to set something in.
-- `[values]` is only for what the mod can't work without. Leave the rest to the player.
-- Leave out either if there's nothing.
+- `game` is the address of the game's package. Look in the [catalogue](../catalogue/README.md), or
+  [make one](game.md).
+- `[requires]` is what your mod needs, like its loader.
+- `[platform.any]` means every build of the game. If builds need different files, see
+  [A mod with several builds](several-builds.md).
+- `files` lists what to install. A folder brings everything in it. For a file, give the full new name.
+- `[settings.<file>]` is a settings file that players or other mods can change. Optional.
+- `[values]` is for settings the mod needs to work. Optional.
 
-A mod that only changes settings has no `files`, but still needs the empty `[platform.any]`. See
+A mod that only changes settings still needs an empty `[platform.any]`, like
 [mw5-clans-console-mode](https://github.com/btrepp/game-mods/blob/main/src/mods/mw5-clans-console-mode/modset.toml).
