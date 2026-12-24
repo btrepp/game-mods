@@ -26,10 +26,10 @@ modset apply pragmata
 
 It's one program for Linux, Windows or macOS. [Its documentation](docs/modset/README.md) says how to
 get it, and how to make packages for it. Each mod's README has the line to run, and the
-[catalogue](https://btrepp.github.io/game-mods/catalogue.html) is about all of them.
+[catalogue](https://btrepp.github.io/game-mods/catalogue/) is about all of them.
 
 If you'd rather not use modset, each mod's zip on the releases page has an `INSTALL.md` with the same
-steps by hand. They're on [the site](https://btrepp.github.io/game-mods/catalogue.html) too.
+steps by hand. They're on [the site](https://btrepp.github.io/game-mods/catalogue/) too.
 
 ## Also here
 

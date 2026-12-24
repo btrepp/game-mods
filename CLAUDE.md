@@ -30,7 +30,7 @@ Rules:
   Steam IDs. Which device has what installed is private state and lives elsewhere.
 - Don't commit third-party binaries or other people's work (REFramework, UE4SS,
   community layouts): modset.toml points at pinned, checksum-verified releases.
-- Every mod that modset can install has a modset.toml (format: docs/modset/format.md), in this order: description,
+- Every mod that modset can install has a modset.toml (format: docs/modset/format/), in this order: description,
   game, requires, platform, settings, values. A game is its own package, with only description,
   `[game]` and its settings files; mods name it as `game`. Each platform is one
   block, without sub-headings: `launch.…`, `source.…`, then `files.…` lines.

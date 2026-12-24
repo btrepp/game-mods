@@ -1,17 +1,24 @@
-# modset's docs as a website, with the catalogue's entries filled in. A link to a search for a
+# modset's docs as a website, with the catalogue filled in. A link to a search for a
 # package's releases, which works when the pages are read on GitHub, becomes the exact file in
 # its newest release.
 { lib, runCommand, mdbook, releases, catalogue, by-hand }:
 runCommand "modset-docs" { nativeBuildInputs = [ mdbook ]; } ''
   cp -r --no-preserve=mode ${./modset} src
-  grep -qxF "<!-- packages -->" src/catalogue.md || { echo "nowhere to put the catalogue"; exit 1; }
-  sed -i '/^<!-- packages -->$/,$d' src/catalogue.md # what's below is for reading it on GitHub
-  cat ${catalogue} >> src/catalogue.md
+  grep -qxF "<!-- packages -->" src/catalogue/README.md || { echo "nowhere to put the catalogue"; exit 1; }
+  sed -i '/^<!-- packages -->$/,$d' src/catalogue/README.md # what's below is for reading it on GitHub
+  cat ${catalogue}/index.md >> src/catalogue/README.md
+  cat ${catalogue}/summary.md >> src/SUMMARY.md
+  for page in ${catalogue}/*.md; do
+    case $page in */index.md | */summary.md) ;; *) cp "$page" src/catalogue/ ;; esac
+  done
   mkdir src/by-hand
   ${lib.concatStrings (lib.mapAttrsToList (name: guide: ''
     cp ${guide} src/by-hand/${name}.md
-    echo "  - [${name} by hand](by-hand/${name}.md)" >> src/SUMMARY.md
   '') by-hand)}
+
+  # GitHub shows a folder's README.md, and a website its index.html
+  find src -name README.md -execdir mv {} index.md \;
+  find src -name "*.md" -exec sed -i 's|\](\([^):]*/\)\?README\.md|](\1index.md|g' {} +
 
   repo=https://github.com/btrepp/game-mods/releases
   while read -r file tag; do
@@ -29,6 +36,13 @@ runCommand "modset-docs" { nativeBuildInputs = [ mdbook ]; } ''
   src = "src"
   [output.html]
   git-repository-url = "https://github.com/btrepp/game-mods"
+  [output.html.fold]
+  enable = true
+  [output.html.redirect] # where these were when each was one long page
+  "/catalogue.html" = "catalogue/index.html"
+  "/sets.html" = "sets/index.html"
+  "/packages.html" = "packages/index.html"
+  "/format.html" = "format/index.html"
   END
   mdbook build -d $out
 ''

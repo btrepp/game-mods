@@ -1,5 +1,6 @@
-# The catalogue's entries, as Markdown, from the modset.toml of everything in src/mods.
-{ lib, writeText, definitions, addresses, by-hand }:
+# The catalogue as Markdown, from the modset.toml of everything in src/mods: a page for each, a
+# list of them (index.md) and their part of the sidebar (summary.md).
+{ lib, linkFarm, writeText, definitions, addresses, by-hand }:
 let
   repo = "https://github.com/btrepp/game-mods";
   inherit (addresses) address nameOf isReleased;
@@ -8,8 +9,8 @@ let
   isGame = _: p: builtins.isAttrs (p.game or null);
   isMod = name: p: !isGame name p;
 
-  # Ours has an entry to link to; anyone else's is only an address.
-  link = to: if packages ? ${nameOf to} then "[${nameOf to}](#${nameOf to})" else "`${to}`";
+  # Ours has a page to link to; anyone else's is only an address.
+  link = to: if packages ? ${nameOf to} then "[${nameOf to}](${nameOf to}.md)" else "`${to}`";
   links = to: lib.concatMapStringsSep ", " link to;
   usedBy = test: links (map address (lib.attrNames (lib.filterAttrs (_: test) packages)));
   needs = p: lib.attrValues (p.requires or { });
@@ -21,7 +22,7 @@ let
   files = name: lib.concatStringsSep ", " (
     lib.optional (isReleased name) "[download](${repo}/releases?q=${name}-&expanded=true)"
     ++ [ "[modset.toml](${repo}/blob/main/src/mods/${name}/modset.toml)" ]
-    ++ lib.optional (by-hand ? ${name}) "[installing it by hand](by-hand/${name}.md)"
+    ++ lib.optional (by-hand ? ${name}) "[installing it by hand](../by-hand/${name}.md)"
     ++ lib.optional (hasReadme name) "[README](${repo}/blob/main/src/mods/${name}/README.md)");
 
   settingsFiles = p: lib.concatStringsSep ", "
@@ -36,8 +37,8 @@ let
       "modset apply ${nameOf p.game}"
       "```"
     ];
-  entry = body: name: p: lib.concatStringsSep "\n" (
-    [ "### ${name}" "" p.description "" ] ++ body name p ++ row "Files" (files name) ++ [ "" ]);
+  page = body: name: p: lib.concatStringsSep "\n" (
+    [ "# ${name}" "" p.description "" ] ++ body name p ++ row "Files" (files name) ++ [ "" ]);
 
   mod = name: p:
     install name p ++ [ "" ]
@@ -53,11 +54,16 @@ let
     ++ row "Settings files" (settingsFiles p)
     ++ row "Mods" (usedBy (other: (other.game or null) == address name));
 
-  section = title: test: body:
-    "## ${title}\n\n" + lib.concatStringsSep "\n"
-      (lib.mapAttrsToList (entry body) (lib.filterAttrs test packages));
+  list = title: test: "## ${title}\n\n" + lib.concatStrings
+    (lib.mapAttrsToList (name: p: "- [${name}](${name}.md): ${p.description}\n") (lib.filterAttrs test packages));
+  sidebar = name: _: "  - [${name}](catalogue/${name}.md)\n"
+    + lib.optionalString (by-hand ? ${name}) "    - [By hand](by-hand/${name}.md)\n";
+  inSidebar = test: lib.concatStrings (lib.mapAttrsToList sidebar (lib.filterAttrs test packages));
+
+  pages = lib.mapAttrs' (name: p: lib.nameValuePair "${name}.md"
+    (page (if isGame name p then game else mod) name p)) packages;
 in
-writeText "catalogue.md" (lib.concatStringsSep "\n" [
-  (section "Mods" isMod mod)
-  (section "Games" isGame game)
-])
+linkFarm "catalogue" (lib.mapAttrs writeText (pages // {
+  "index.md" = list "Mods" isMod + "\n" + list "Games" isGame;
+  "summary.md" = inSidebar isMod + inSidebar isGame;
+}))
