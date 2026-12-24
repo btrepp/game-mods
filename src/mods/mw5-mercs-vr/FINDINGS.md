@@ -34,6 +34,11 @@ once or indirectly, [unverified] believed.
   `-nohmd`, it attaches without that prompt. [verified]
 - OpenVR (xrizer) is the runtime used; Proton finds it while WiVRn's headset is connected.
   `~/.config/openxr/1/active_runtime.json` exists only then. [verified]
+- With WiVRn's two variables set and no headset, xrizer 0.6 (in WiVRn 26.11's Flatpak) aborts: its Init
+  fails, then `GetGenericInterface` unwraps a `None` (its issue #480). Commit d01051e fixes that, but isn't in
+  a release yet. [verified, outside Proton]
+- Even with that fix, a flat start may not follow: xrizer's `BIsHmdPresent` always says yes, so uevr-loader
+  could think there's a headset. [unverified]
 
 ## The HUD is unreadable on bright maps
 
