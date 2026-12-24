@@ -69,6 +69,7 @@ mod menu;
 #[cfg(target_os = "linux")]
 mod menu_look;
 mod moving;
+mod old_locks;
 mod over;
 mod package_id;
 #[cfg(target_os = "linux")]
@@ -93,6 +94,7 @@ mod steam;
 mod steam_client;
 mod tag;
 mod tree;
+mod undo;
 mod unpack;
 mod vdf;
 #[cfg(target_os = "linux")]
@@ -153,10 +155,14 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
     let lock = lock::load(&lock_file)?;
     let keep: &[lock::Locked] = match args.command {
         Command::Unapply => return unapply(args, lock.game, steam),
+        Command::Undo => return undo::run(&args.config, &args.set, &lock),
         Command::Update => &[],
         Command::Plan | Command::Apply => &lock.packages,
     };
     let picked = pick::set(&args.config, &args.set, &lock, keep)?;
+    if args.command == Command::Update && picked.lock.packages != lock.packages {
+        old_locks::keep(&args.config, &args.set, &lock)?;
+    }
     if args.command != Command::Plan && picked.lock != lock {
         lock::save(&lock_file, &picked.lock)?;
     }
@@ -170,7 +176,7 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
     let game = game::locate(&args.set, place, steam)?;
     let how = match args.command {
         Command::Plan => How::Plan,
-        Command::Apply | Command::Unapply | Command::Update => How::Apply,
+        Command::Apply | Command::Unapply | Command::Update | Command::Undo => How::Apply,
     };
     let (config, set) = (&args.config, &args.set);
     update(config, set, how, &game, &picked.overrides, &picked.packages)

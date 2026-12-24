@@ -15,6 +15,7 @@ pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR]
   apply SET         make the game match the set, instead of any other
   unapply SET       take its mods out of the game, but keep the set
   update SET        pick the newest releases, for the next apply
+  undo SET          go back to before its last update, for the next apply
   self-update       get the newest modset
   launch %command%  start the game with its mods; for its Steam launch options
 
@@ -26,6 +27,7 @@ pub enum Command {
     Apply,
     Unapply,
     Update,
+    Undo,
 }
 
 pub enum Asked {
@@ -77,6 +79,7 @@ pub fn parse(argv: impl Iterator<Item = String>) -> Result<Asked> {
         ["apply", set] => (Command::Apply, name(set)?),
         ["unapply", set] => (Command::Unapply, name(set)?),
         ["update", set] => (Command::Update, name(set)?),
+        ["undo", set] => (Command::Undo, name(set)?),
         words => {
             let task = task(words)?;
             let steam = options.steam;
@@ -104,7 +107,7 @@ fn task(words: &[&str]) -> Result<Task> {
         ["self-update"] => Task::SelfUpdate,
         ["remove", set, package] => Task::Remove(name(set)?, id(package)?),
         [] => bail!(USAGE),
-        [only @ ("plan" | "apply" | "unapply" | "update")] => {
+        [only @ ("plan" | "apply" | "unapply" | "update" | "undo")] => {
             bail!("{only} which set? See `modset list`")
         }
         words => bail!("there's no `modset {}`\n\n{USAGE}", words.join(" ")),
@@ -159,12 +162,14 @@ mod tests {
             "add a set:base",
             "remove a https://a.b/c.zip",
             "unapply a",
+            "undo a",
             "launch proton --what game",
         ] {
             assert!(parse(good).is_ok(), "{good}");
         }
         for bad in [
             "plan",
+            "undo",
             "apply a b",
             "use a b",
             "add a",

@@ -13,7 +13,8 @@ All the set's mods:
 modset unapply mercs
 ```
 
-You can then delete the set's `.toml` and `.lock`, or keep them for later.
+You can then delete the set's `.toml` and `.lock`, and its folder in `old-locks` if it has one. Or keep them
+for later.
 
 modset leaves files that it didn't write, and ones you changed since. On Linux it says
 [where they are](where-files-go.md).

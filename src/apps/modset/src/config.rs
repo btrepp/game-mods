@@ -14,6 +14,11 @@ pub fn lock_file(dir: &Path, set: &SetName) -> PathBuf {
     dir.join("sets").join(format!("{set}.lock"))
 }
 
+/// Its locks from before each update.
+pub fn old_locks(dir: &Path, set: &SetName) -> PathBuf {
+    dir.join("old-locks").join(set.to_string())
+}
+
 pub fn set_file(dir: &Path, set: &SetName) -> PathBuf {
     dir.join("sets").join(format!("{set}.toml"))
 }
