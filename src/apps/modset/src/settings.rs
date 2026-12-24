@@ -1,6 +1,5 @@
-//! Settings that packages and the player's list fix in ini-style files.
+//! Settings that packages fix in ini-style files.
 
-use crate::choice::Choices;
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::dest::{self, Dest};
 use crate::digest;
@@ -127,10 +126,10 @@ fn text(bytes: &[u8]) -> Result<String> {
 }
 
 /// Every package's settings, in the file it keeps them in.
-pub fn merge(choices: &Choices, packages: &Packages, exe_dir: Option<&RelPath>) -> Result<Fixed> {
+pub fn merge(packages: &Packages, exe_dir: Option<&RelPath>) -> Result<Fixed> {
     let mut all = Fixed::new();
     for (id, package) in packages {
-        let values = values(id, package, choices, packages)?;
+        let values = values(id, package, packages)?;
         if values.is_empty() {
             continue;
         }
@@ -144,7 +143,7 @@ pub fn merge(choices: &Choices, packages: &Packages, exe_dir: Option<&RelPath>) 
             if before.is_some_and(|before| before != value) {
                 let (section, key) = at;
                 bail!(
-                    "{id} and another mod disagree on [{section}] {key} in {dest}; pick one in the game's file, for both"
+                    "{id} and another mod disagree on [{section}] {key} in {dest}; to pick one, require both in your set and put it in their settings there"
                 );
             }
         }
@@ -152,17 +151,8 @@ pub fn merge(choices: &Choices, packages: &Packages, exe_dir: Option<&RelPath>) 
     Ok(all)
 }
 
-/// A package's own settings, overridden by mods that require it, overridden by the player.
-fn values(
-    id: &PackageId,
-    package: &Package,
-    choices: &Choices,
-    packages: &Packages,
-) -> Result<Values> {
-    let listed = choices
-        .get(id)
-        .map(|choice| flat(&choice.settings))
-        .unwrap_or_default();
+/// A package's own settings, overridden by what requires it.
+fn values(id: &PackageId, package: &Package, packages: &Packages) -> Result<Values> {
     let mut asked: BTreeMap<(String, String), Vec<(&PackageId, Value)>> = BTreeMap::new();
     for (by, other) in packages {
         for (at, value) in other
@@ -177,9 +167,6 @@ fn values(
     }
     let mut values = flat(&package.manifest.settings);
     for (at, said) in asked {
-        if listed.contains_key(&at) {
-            continue;
-        }
         let said = resolve::outermost(packages, said);
         let Some((first, value)) = said.first() else {
             continue;
@@ -187,12 +174,11 @@ fn values(
         if let Some((by, _)) = said.iter().find(|(_, other)| other != value) {
             let (section, key) = at;
             bail!(
-                "{first} and {by} disagree on {id}'s [{section}] {key}; pick one in the game's file, in its settings"
+                "{first} and {by} disagree on {id}'s [{section}] {key}; to pick one, require {id} in your set and put it in its settings there"
             );
         }
         values.insert(at, value.clone());
     }
-    values.extend(listed);
     Ok(values)
 }
 
@@ -247,8 +233,8 @@ mod tests {
         Ok(())
     }
 
-    /// The loader's `k`, with these packages and list.
-    fn merged(others: &[&str], list: &str) -> Result<Option<Value>> {
+    /// The loader's `k`, with these packages.
+    fn merged(others: &[&str]) -> Result<Option<Value>> {
         let loader = "settings-file = 'a.cfg'\nsettings.self.S.k = 0";
         let mut packages = Packages::new();
         for (i, text) in std::iter::once(&loader).chain(others).enumerate() {
@@ -260,7 +246,7 @@ mod tests {
                 Package { origin, manifest },
             );
         }
-        let all = merge(&toml::from_str(list)?, &packages, None)?;
+        let all = merge(&packages, None)?;
         Ok(all.values().flat_map(BTreeMap::values).next().cloned())
     }
 
@@ -268,43 +254,37 @@ mod tests {
     fn overrides_in_order() -> Result<()> {
         let one = "requires.x = 'github:t/p0'\nsettings.x.S.k = 1";
         let two = "requires.y = 'github:t/p0'\nsettings.y.S.k = 2";
-        assert_eq!(merged(&[], "")?, Some(Value::Whole(0)), "its own");
+        assert_eq!(merged(&[])?, Some(Value::Whole(0)), "its own");
         assert_eq!(
-            merged(&["requires.x = 'github:t/p0'"], "")?,
+            merged(&["requires.x = 'github:t/p0'"])?,
             Some(Value::Whole(0))
         );
         assert_eq!(
-            merged(&[one, one], "")?,
+            merged(&[one, one])?,
             Some(Value::Whole(1)),
             "a mod that requires it"
         );
-        assert!(merged(&[one, two], "").is_err(), "mods disagree");
+        assert!(merged(&[one, two]).is_err(), "mods disagree");
         let pack = "requires = { x = 'github:t/p0', a = 'github:t/p1', b = 'github:t/p2' }
                     settings.x.S.k = 4";
         let outer = "requires = { pack = 'github:t/p3', x = 'github:t/p0' }\nsettings.x.S.k = 5";
         let around = "requires.pack = 'github:t/p3'";
         assert_eq!(
-            merged(&[one, two, pack], "")?,
+            merged(&[one, two, pack])?,
             Some(Value::Whole(4)),
             "a set of them settles it"
         );
         assert_eq!(
-            merged(&[one, two, pack, around, outer], "")?,
+            merged(&[one, two, pack, around, outer])?,
             Some(Value::Whole(5)),
             "and a set of sets settles that"
         );
-        let listed = "'github:t/p0'.settings.S.k = 3";
-        assert_eq!(
-            merged(&[one, two], listed)?,
-            Some(Value::Whole(3)),
-            "the player's"
-        );
         assert!(
-            merged(&["settings.self.k = 1"], "").is_err(),
+            merged(&["settings.self.k = 1"]).is_err(),
             "nowhere to put it"
         );
         assert!(
-            merged(&["settings-file = 'a.cfg'\nsettings.self.S.k = 5"], "").is_err(),
+            merged(&["settings-file = 'a.cfg'\nsettings.self.S.k = 5"]).is_err(),
             "same file, other value"
         );
         Ok(())

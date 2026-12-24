@@ -1,125 +1,113 @@
-//! The player's games and sets, without touching any game.
+//! The player's sets, without touching any game.
 
+use crate::app_id::AppId;
 use crate::args::{Manage, Task};
-use crate::config::{self, ModList};
+use crate::choice::GamePlace;
+use crate::config;
 use crate::edit;
-use crate::list_name::ListName;
+use crate::edit_set;
+use crate::game::{self, Game};
+use crate::lock;
 use crate::manifest::Manifest;
 use crate::package_id::PackageId;
-use crate::{edit_game, edit_set};
-use anyhow::{Result, bail};
+use crate::pick;
+use crate::set_name::SetName;
+use crate::state;
+use crate::steam;
+use anyhow::Result;
+use std::collections::BTreeMap;
 use std::path::Path;
 
-pub fn run(Manage { task, config }: &Manage) -> Result<()> {
+pub fn run(asked: &Manage) -> Result<()> {
+    let Manage { task, config, .. } = asked;
     match task {
-        Task::Add(game, package) => {
-            let set = match own_set(config, game)? {
-                Some(set) => set,
-                None => {
-                    let set = PackageId::Set(game.clone());
-                    if !config::set_file(config, game).exists() {
-                        start(config, &set)?;
-                    }
-                    switch(config, game, &set)?;
-                    game.clone()
-                }
-            };
-            set_add(config, &set, package)?;
-            say!("run `modset apply {game}` to install it");
+        Task::List(game) => {
+            let steam = steam::installed(asked.steam.as_deref()).unwrap_or_default();
+            list(config, game.as_deref(), &steam)
         }
-        Task::Remove(game, package) => {
-            let Some(set) = own_set(config, game)? else {
-                bail!("you have no game {game}");
-            };
-            set_remove(config, &set, package)?;
-            say!("run `modset apply {game}` to uninstall it");
+        Task::Add(set, package) => add(config, set, package),
+        Task::Remove(set, package) => {
+            config::set(config, set)?; // before making one
+            edit::file::<Manifest>(&config::set_file(config, set), |text| {
+                edit_set::remove(text, package)
+            })?;
+            say!("{set} doesn't have {package} now; run `modset apply {set}` to uninstall it");
+            Ok(())
         }
-        Task::List => list(config)?,
-        Task::Use { game, set, new } => {
-            if *new {
-                start(config, set)?;
-            }
-            switch(config, game, set)?;
-            say!("run `modset apply {game}` to switch");
-        }
-    }
-    Ok(())
-}
-
-/// The set that a game uses, if there's such a game. It has to be one to change.
-fn own_set(config: &Path, game: &ListName) -> Result<Option<ListName>> {
-    if !config::list_file(config, game).exists() {
-        return Ok(None);
-    }
-    match config::list(config, game)?.set {
-        PackageId::Set(set) => Ok(Some(set)),
-        pack @ (PackageId::GitHub(_) | PackageId::Link(_)) => bail!(
-            "{game} uses {pack}, which isn't yours to change; put it in a set of yours first:\n  \
-             modset use {game} my-{game} --new\n  modset add {game} {pack}"
-        ),
     }
 }
 
-/// Makes an empty set.
-fn start(config: &Path, set: &PackageId) -> Result<()> {
-    let PackageId::Set(name) = set else {
-        bail!("{set} can't be a new set of yours; give it a plain name");
-    };
-    let file = config::set_file(config, name);
-    if file.exists() {
-        bail!("you already have a set {name}; leave out --new to use it");
-    }
-    edit::file::<Manifest>(&file, |set| {
-        edit_set::start(set, name);
-        Ok(())
-    })
-}
-
-fn switch(config: &Path, game: &ListName, set: &PackageId) -> Result<()> {
-    if let PackageId::Set(name) = set {
-        if !config::set_file(config, name).exists() {
-            bail!("you have no set {name}; to start one, add --new");
-        }
-        config::set(config, name)?; // before naming one that can't be used
-    }
-    edit::file::<ModList>(&config::list_file(config, game), |list| {
-        edit_game::use_set(list, set);
-        Ok(())
-    })?;
-    say!("game {game} uses set {}", edit_game::set_name(set));
-    Ok(())
-}
-
-fn set_add(config: &Path, set: &ListName, package: &PackageId) -> Result<()> {
-    edit::file::<Manifest>(&config::set_file(config, set), |text| {
+/// Looks it up too, so that a wrong address is noticed here.
+fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
+    let file = config::set_file(config, set);
+    let before = std::fs::read(&file).ok();
+    edit::file::<Manifest>(&file, |text| {
+        edit_set::start(text, set);
         edit_set::add(text, package)
     })?;
-    say!("set {set} has {package}");
+    let lock_file = config::lock_file(config, set);
+    let picked =
+        lock::load(&lock_file).and_then(|lock| pick::set(config, set, &lock, &lock.packages));
+    match picked {
+        Ok(picked) => lock::save(&lock_file, &picked.lock)?,
+        Err(e) => {
+            match before {
+                Some(before) => std::fs::write(&file, before)?,
+                None => std::fs::remove_file(&file)?,
+            }
+            return Err(e.context(format!("{package} wasn't added")));
+        }
+    }
+    say!("{set} has {package}; run `modset apply {set}` to install it");
     Ok(())
 }
 
-fn set_remove(config: &Path, set: &ListName, package: &PackageId) -> Result<()> {
-    edit::file::<Manifest>(&config::set_file(config, set), |text| {
-        edit_set::remove(text, package)
-    })?;
-    say!("set {set} doesn't have {package} any more");
-    Ok(())
-}
-
-fn list(config: &Path) -> Result<()> {
-    let games = config::games(config)?;
+/// By game, which their mods say. `only` is part of a game's name.
+fn list(config: &Path, only: Option<&str>, steam: &BTreeMap<AppId, Game>) -> Result<()> {
+    let mut games: BTreeMap<String, Vec<(SetName, bool)>> = BTreeMap::new();
+    for set in config::sets(config)? {
+        let place = lock::load(&config::lock_file(config, &set))?.game;
+        let applied = place
+            .as_ref()
+            .is_some_and(|place| is_applied(&set, place, steam));
+        games
+            .entry(name(place, steam))
+            .or_default()
+            .push((set, applied));
+    }
     if games.is_empty() {
-        say!("no games yet; `modset add GAME MOD` starts one");
+        say!("no sets of mods yet; `modset add SET MOD` starts one");
     }
-    for game in games {
-        let list = config::list(config, &game)?;
-        say!("game {game} uses set {}", edit_game::set_name(&list.set));
-    }
-    for name in config::sets(config)? {
-        say!("set {name}");
-        for id in config::set(config, &name)?.manifest.requires.keys() {
-            say!("  {id}");
+    let only = only.unwrap_or_default().to_lowercase();
+    for (game, sets) in games
+        .iter()
+        .filter(|(game, _)| game.to_lowercase().contains(&only))
+    {
+        say!("{game}");
+        for (set, applied) in sets {
+            say!("  {set}{}", if *applied { " (applied)" } else { "" });
+            for id in config::set(config, set)?.manifest.requires.keys() {
+                say!("    {id}");
+            }
         }
     }
     Ok(())
+}
+
+fn name(place: Option<GamePlace>, steam: &BTreeMap<AppId, Game>) -> String {
+    match place {
+        Some(GamePlace::Steam(app)) => match steam.get(&app) {
+            Some(game) => game.name.clone(),
+            None => format!("{app} (not installed)"),
+        },
+        Some(GamePlace::Path(path)) => path.display().to_string(),
+        None => "Not for a game yet".to_owned(),
+    }
+}
+
+/// Whether it's the last set applied to its game.
+fn is_applied(set: &SetName, place: &GamePlace, steam: &BTreeMap<AppId, Game>) -> bool {
+    let game = game::locate(set, place.clone(), steam);
+    let state = game.and_then(|game| state::load(&game.dir));
+    state.is_ok_and(|state| state.set.as_ref() == Some(set))
 }

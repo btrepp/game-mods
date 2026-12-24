@@ -14,17 +14,15 @@ enum Role {
     Game,
 }
 
-/// `game` is the list's own word on that, over what the mods say. Loops are fine: order doesn't
-/// matter, because packages never overwrite each other's files.
-pub fn packages<'a>(
-    mods: impl Iterator<Item = &'a PackageId>,
-    game: Option<&PackageId>,
+/// The applied set, and everything it brings in. If it names a game, that goes over what its mods
+/// say. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
+pub fn packages(
+    set: &PackageId,
     package: impl Fn(&PackageId) -> Result<Package>,
 ) -> Result<Packages> {
     let mut found = Packages::new();
-    let listed = |role| move |id: &PackageId| (id.clone(), role, "the game's file".to_owned());
-    let mut todo: Vec<(PackageId, Role, String)> = mods.map(listed(Role::Mod)).collect();
-    todo.extend(game.map(listed(Role::Game)));
+    let mut settled = false;
+    let mut todo = vec![(set.clone(), Role::Mod, "you".to_owned())];
     while let Some((id, role, wanted_by)) = todo.pop() {
         if let Some(p) = found.get(&id) {
             check_role(&id, p, role, &wanted_by)?;
@@ -34,9 +32,10 @@ pub fn packages<'a>(
         check_role(&id, &p, role, &wanted_by)?;
         let requires = p.manifest.requires.keys().map(|dep| (dep, Role::Mod));
         let named = match &p.manifest.game {
-            Some(Game::For(named)) if game.is_none() => Some((named, Role::Game)),
+            Some(Game::For(named)) if !settled => Some((named, Role::Game)),
             Some(Game::For(_) | Game::Is(_)) | None => None,
         };
+        settled |= id == *set && named.is_some();
         todo.extend(
             requires
                 .chain(named)
@@ -66,15 +65,16 @@ fn one_game(packages: &Packages) -> Result<()> {
     if let (Some(one), Some(other)) = (games.next(), games.next()) {
         bail!(
             "these mods are for different games: {one} and {other}; if that's the same game, \
-             put game = and one of those at the top of the game's file"
+             put game = and one of those in your set"
         );
     }
     Ok(())
 }
 
 /// What's known about the game, if any of them says which it is.
-pub fn game(packages: &Packages) -> Option<&GameFacts> {
-    packages.values().find_map(|p| game_facts(&p.manifest))
+pub fn game(packages: &Packages) -> Option<(&PackageId, &GameFacts)> {
+    let mut packages = packages.iter();
+    packages.find_map(|(id, p)| Some((id, game_facts(&p.manifest)?)))
 }
 
 /// Those that no other here outranks. What a package says outranks what it requires says, however
@@ -124,6 +124,7 @@ mod tests {
             "github:t/song" => "menu loader",
             "github:t/menu" => "loader",
             "github:t/mixed" => "menu",
+            "github:t/unsettled" => "mixed menu",
             "github:t/ping" => "pong",
             "github:t/pong" => "ping",
             "github:t/loader" | "github:t/wrong" | "github:t/one" | "github:t/two" => "",
@@ -149,20 +150,15 @@ mod tests {
         })
     }
 
-    fn resolve(name: &str, game: Option<&str>) -> Result<Packages> {
-        let game = game.map(|id| id.to_owned().try_into()).transpose()?;
-        packages(
-            [&PackageId::try_from(name.to_owned())?].into_iter(),
-            game.as_ref(),
-            fake,
-        )
+    fn resolve(name: &str) -> Result<Packages> {
+        packages(&name.to_owned().try_into()?, fake)
     }
 
     #[test]
     fn follows_mods_that_need_mods_once() -> Result<()> {
         let names = |p: &Packages| p.keys().map(ToString::to_string).collect::<Vec<_>>();
         assert_eq!(
-            names(&resolve("github:t/song", None)?),
+            names(&resolve("github:t/song")?),
             [
                 "github:t/loader",
                 "github:t/menu",
@@ -171,26 +167,25 @@ mod tests {
             ]
         );
         assert_eq!(
-            names(&resolve("github:t/ping", None)?),
+            names(&resolve("github:t/ping")?),
             ["github:t/ping", "github:t/pong"]
         );
-        assert!(resolve("github:t/missing", None).is_err());
+        assert!(resolve("github:t/missing").is_err());
         Ok(())
     }
 
     #[test]
     fn one_game_in_all() -> Result<()> {
-        let steam = |name: &str, listed: Option<&str>| {
-            let packages = resolve(name, listed)?;
-            anyhow::Ok(game(&packages).and_then(|facts| facts.steam.map(|app| app.0)))
+        let steam = |name: &str| {
+            let packages = resolve(name)?;
+            anyhow::Ok(game(&packages).and_then(|(_, facts)| facts.steam.map(|app| app.0)))
         };
-        assert_eq!(steam("github:t/song", None)?, Some(1));
-        assert_eq!(steam("github:t/loader", None)?, None);
-        assert_eq!(steam("github:t/loader", Some("github:t/two"))?, Some(2));
-        assert_eq!(steam("github:t/mixed", Some("github:t/one"))?, Some(1));
-        assert!(steam("github:t/mixed", None).is_err());
-        assert!(steam("github:t/wrong", None).is_err(), "a mod as its game");
-        assert!(steam("github:t/one", None).is_err(), "a game as a mod");
+        assert_eq!(steam("github:t/song")?, Some(1));
+        assert_eq!(steam("github:t/loader")?, None);
+        assert_eq!(steam("github:t/mixed")?, Some(2), "the set's own word");
+        assert!(steam("github:t/unsettled").is_err());
+        assert!(steam("github:t/wrong").is_err(), "a mod as its game");
+        assert!(steam("github:t/one").is_err(), "a game as a mod");
         Ok(())
     }
 }

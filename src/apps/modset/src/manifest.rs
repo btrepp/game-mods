@@ -1,6 +1,7 @@
 //! What a package is (`modset.toml`): data only, nothing in it runs at install time.
 
 use crate::app_id::AppId;
+use crate::choice::Choices;
 use crate::digest::Digest;
 use crate::dll_name::DllName;
 use crate::link::Link;
@@ -29,9 +30,12 @@ pub struct Manifest {
     /// What it has for which builds of the game. Empty for a game, or a
     /// set of mods that has nothing of its own.
     pub platforms: BTreeMap<Platform, Variant>,
+    /// Changes to the packages it brings in. Only for a set, and only the one that's applied has
+    /// a say.
+    pub overrides: Choices,
     /// Its settings file, which is ini-style.
     pub settings_file: Option<RelPath>,
-    /// Values for that file, unless a mod that requires this or the player's list says otherwise.
+    /// Values for that file, unless something that requires this says otherwise.
     pub settings: Settings,
 }
 

@@ -1,4 +1,4 @@
-//! `<name>.lock`, next to the game's list: exactly what was last picked.
+//! `<name>.lock`, next to the set: exactly what was last picked.
 
 use crate::choice::GamePlace;
 use crate::digest::Digest;
@@ -8,7 +8,6 @@ use crate::package_id::PackageId;
 use crate::resolve::Packages;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::path::Path;
 
@@ -18,15 +17,14 @@ const HEADER: &str = "# Written by modset. Run `modset update` to pick the newes
 pub struct Lock {
     /// The game the mods were for, to find it again once none are listed.
     pub game: Option<GamePlace>,
-    /// With each set that's been used.
-    #[serde(default, rename = "set")]
-    pub sets: BTreeMap<PackageId, Vec<Locked>>,
+    #[serde(default, rename = "package")]
+    pub packages: Vec<Locked>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Locked {
     pub name: PackageId,
-    /// Where the list says to get it instead.
+    /// Where the set says to get it instead.
     pub from: Option<PackageId>,
     /// Its GitHub release, for people to read.
     pub release: Option<String>,
@@ -47,57 +45,20 @@ pub fn save(path: &Path, lock: &Lock) -> Result<()> {
     std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 
-/// The lock after picking these packages. Other sets keep theirs, to switch back to.
-pub fn with(lock: &Lock, set: &PackageId, game: Option<GamePlace>, packages: &Packages) -> Lock {
-    let picked = locked(packages);
-    let mut lock = lock.clone();
-    lock.game = game;
-    lock.sets.insert(set.clone(), picked);
-    lock
-}
-
 /// Packages from folders aren't locked: they're whatever is in there.
-fn locked(packages: &Packages) -> Vec<Locked> {
+pub fn of(game: Option<GamePlace>, packages: &Packages) -> Lock {
     let locked = packages
         .values()
         .filter_map(|package| match &package.origin {
             Origin::Download { locked, .. } => Some((**locked).clone()),
             Origin::Local(_) => None,
         });
-    locked.collect()
-}
-
-/// What was picked for a set.
-pub fn picks<'a>(lock: &'a Lock, set: &PackageId) -> &'a [Locked] {
-    lock.sets.get(set).map_or(&[], Vec::as_slice)
+    Lock {
+        game,
+        packages: locked.collect(),
+    }
 }
 
 pub fn get<'a>(picks: &'a [Locked], name: &PackageId) -> Option<&'a Locked> {
     picks.iter().find(|p| p.name == *name)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sets_keep_their_own_picks() -> Result<()> {
-        let (vr, tv) = (
-            "set:vr".to_owned().try_into()?,
-            "github:t/tv".to_owned().try_into()?,
-        );
-        let a: Locked = toml::from_str(&format!(
-            "name = 'github:t/a'\nurl = 'https://a.b/a.zip'\nsha256 = '{}'",
-            "0".repeat(64)
-        ))?;
-        let lock = Lock {
-            sets: BTreeMap::from([(PackageId::clone(&vr), vec![a.clone()])]),
-            ..Lock::default()
-        };
-        let lock = with(&lock, &tv, None, &Packages::new());
-        let lock: Lock = toml::from_str(&toml::to_string(&lock)?)?;
-        assert_eq!(picks(&lock, &vr), [a]);
-        assert!(picks(&lock, &tv).is_empty());
-        Ok(())
-    }
 }

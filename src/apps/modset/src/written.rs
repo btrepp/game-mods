@@ -1,5 +1,6 @@
 //! `modset.toml` as it's written, where requirements have short names.
 
+use crate::choice::Choices;
 use crate::manifest::{Game, Manifest, Variant};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
@@ -28,11 +29,16 @@ pub struct Written {
     /// By a name from `requires`, or `self`.
     #[serde(default)]
     settings: BTreeMap<String, Settings>,
+    #[serde(default, rename = "override")]
+    overrides: Choices,
 }
 
 impl TryFrom<Written> for Manifest {
     type Error = anyhow::Error;
     fn try_from(mut written: Written) -> Result<Self> {
+        if !written.overrides.is_empty() && !is_set(&written) {
+            bail!("only a set of mods can have an [override]");
+        }
         if matches!(written.game, Some(Game::Is(_))) {
             check_game(&written)?;
         } else if written.platform.is_empty() && !is_set(&written) {
@@ -47,6 +53,7 @@ impl TryFrom<Written> for Manifest {
             requires: by_package(written.requires.unwrap_or_default(), written.settings)?,
             by_hand: written.by_hand,
             platforms: written.platform,
+            overrides: written.overrides,
             settings_file: written.settings_file,
             settings,
         })
@@ -135,6 +142,7 @@ mod tests {
             "requires.self = 'github:t/a'",
             "requires = { x = 'github:t/a', y = 'github:T/A' }",
             "requires.x = 'a'",
+            "settings-file = 'a'\noverride.'github:t/a'.external = true",
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }
@@ -146,6 +154,7 @@ mod tests {
         for good in [
             "game.steam = 1",
             "[requires]",
+            "[requires]\n[override]\n'github:t/a'.external = true",
             "game = 'github:t/g'\nrequires.x = 'github:t/a'\nsettings.x.k = 1",
         ] {
             let text = format!("description = ''\n{good}");

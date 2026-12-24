@@ -1,14 +1,14 @@
 //! What the player sees.
 
-use crate::config::ModList;
+use crate::choice::Choices;
 use crate::game::Game;
-use crate::list_name::ListName;
 use crate::lock::{self, Locked};
 use crate::manifest::{Origin, Package};
 use crate::plan::Plan;
 use crate::resolve::Packages;
+use crate::set_name::SetName;
 
-pub fn game(game: &Game, packages: &Packages, list: &ModList) {
+pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
     say!("{} ({})", game.name, game.dir.display());
     for (id, Package { origin, manifest }) in packages {
         let from = match origin {
@@ -19,15 +19,11 @@ pub fn game(game: &Game, packages: &Packages, list: &ModList) {
                 .map(|from| format!(" (from {from})"))
                 .unwrap_or_default(),
         };
-        let external = list.overrides.get(id).is_some_and(|choice| choice.external);
+        let external = overrides.get(id).is_some_and(|choice| choice.external);
         let external = if external { " (installed by you)" } else { "" };
         say!("  {id}{from}{external}: {}", manifest.description);
     }
-    for id in list
-        .overrides
-        .keys()
-        .filter(|id| !packages.contains_key(id))
-    {
+    for id in overrides.keys().filter(|id| !packages.contains_key(id)) {
         say!("  (override for {id} not used: nothing here has it)");
     }
 }
@@ -37,7 +33,9 @@ pub fn plan(plan: &Plan) {
         say!("  in the way (not modset's, or changed since): {path}");
     }
     if !plan.blocked.is_empty() {
-        say!("  if you installed that mod yourself, give it external = true in the game's file");
+        say!(
+            "  if you installed that mod yourself, give it external = true in your set's [override]"
+        );
     }
     for path in &plan.left_behind {
         say!("  leaving {path}: changed since modset wrote it");
@@ -54,12 +52,12 @@ pub fn plan(plan: &Plan) {
     }
 }
 
-pub fn updated(game: &ListName, old: &[Locked], new: &[Locked]) {
+pub fn updated(set: &SetName, old: &[Locked], new: &[Locked]) {
     if old == new {
-        say!("{game}: up to date");
+        say!("{set}: up to date");
         return;
     }
-    say!("{game}: changed; run `modset apply {game}` to install");
+    say!("{set}: changed; run `modset apply {set}` to install");
     for p in new.iter().filter(|p| !old.contains(p)) {
         match lock::get(old, &p.name) {
             Some(was) => say!("  {}: {} -> {}", p.name, version(was), version(p)),

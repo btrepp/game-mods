@@ -1,4 +1,4 @@
-//! The player's own name for a list of mods: a game's, like `stage-tour`, or a set's.
+//! The player's own name for a set of mods, like `stage-tour`.
 
 use crate::package_id::is_part;
 use anyhow::{Result, bail};
@@ -8,26 +8,26 @@ use std::fmt;
 /// Invariant: something that could be one part of a package name, so it's a safe file name.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct ListName(String);
+pub struct SetName(String);
 
-impl TryFrom<String> for ListName {
+impl TryFrom<String> for SetName {
     type Error = anyhow::Error;
     fn try_from(text: String) -> Result<Self> {
         if is_part(&text) {
             Ok(Self(text))
         } else {
-            bail!("{text:?} can't name a list; use something like stage-tour")
+            bail!("{text:?} can't name a set of mods; use something like stage-tour")
         }
     }
 }
 
-impl From<ListName> for String {
-    fn from(name: ListName) -> Self {
+impl From<SetName> for String {
+    fn from(name: SetName) -> Self {
         name.0
     }
 }
 
-impl fmt::Display for ListName {
+impl fmt::Display for SetName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)
     }

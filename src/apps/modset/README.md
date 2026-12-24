@@ -11,40 +11,39 @@ modset add stage-tour github:btrepp/game-mods#stage-tour-random-song
 modset apply stage-tour
 ```
 
-Call the game whatever you like, but always the same. Each game uses one set of mods at a time.
-`add` puts the mod in that set, and starts one if there isn't any; `apply` makes the game match it.
+`stage-tour` is a set of mods, which you can call what you like. `add` puts the mod in it, and makes
+it if there isn't one. `apply` makes the game match it; the mods know which game they're for.
 
 | Command | Does |
 |---|---|
-| `modset list` | shows your games, and the sets of mods they can use |
-| `modset use <game> <set>` | switches a game to another [set](#sets-and-modpacks), or with `--new`, to a new one |
-| `modset add <game> <mod>` | puts a mod in the set the game uses |
-| `modset remove <game> <mod>` | takes it out |
-| `modset plan <game>` | shows what `apply` would change |
-| `modset apply <game>` | makes the game match its set |
-| `modset update <game>` | picks the newest releases, for the next `apply` |
+| `modset list` | shows your sets by game, and which are applied; `list <game>` only shows that game's |
+| `modset add <set> <mod>` | puts a mod in a set |
+| `modset remove <set> <mod>` | takes it out |
+| `modset plan <set>` | shows what `apply` would change |
+| `modset apply <set>` | makes the game match the set, instead of any other |
+| `modset unapply <set>` | takes its mods out of the game, but keeps the set |
+| `modset update <set>` | picks the newest releases, for the next `apply` |
 
-Only `apply` touches a game.
+Only `apply` and `unapply` touch a game.
 
 To get it, download the newest `modset-…` from the
 [releases page](https://github.com/btrepp/game-mods/releases?q=modset&expanded=true). It's one
 program, with nothing to install:
 
-| For | File | Your files are in |
+| For | File | Your sets are in |
 |---|---|---|
-| Linux, SteamOS included | `modset-linux-x64.tar.gz` | `~/.config/modset/` |
-| Windows | `modset-windows-x64.zip` | `%APPDATA%\modset\` |
-| macOS, both kinds | `modset-macos.tar.gz` | `~/.config/modset/` |
+| Linux, SteamOS included | `modset-linux-x64.tar.gz` | `~/.config/modset/sets/` |
+| Windows | `modset-windows-x64.zip` | `%APPDATA%\modset\sets\` |
+| macOS, both kinds | `modset-macos.tar.gz` | `~/.config/modset/sets/` |
 
 With nix, `nix run github:btrepp/game-mods#modset -- help` runs it instead. On Windows and macOS
 it's had automatic tests, but no real game yet. macOS stops programs it doesn't know from a
 browser: allow it with `xattr -d com.apple.quarantine modset`.
 
-`apply` also installs what the mods require, and removes what nothing requires any more. To remove
-everything, empty the set and apply. Deleting its files only makes modset forget the game.
+`apply` also installs what the mods require, and removes what nothing requires any more.
 
-- `games/stage-tour.lock` holds exactly what was picked, with checksums, so you get the same files
-  until you `update`.
+- `stage-tour.lock`, next to the set, holds exactly what was picked, with checksums, so you get the
+  same files until you `update`.
 - It only touches files it wrote (listed in `.modset.json` in the game folder). If a file is in
   the way, it changes nothing and says which. Files you edited are left alone.
 - If Steam has updated the game since your last `apply`, `plan` and `apply` say so, in case a mod
@@ -56,7 +55,11 @@ everything, empty the set and apply. Deleting its files only makes modset forget
 
 ## Sets and modpacks
 
-A set is a file you can also edit yourself:
+A game can have several sets. To switch, `apply` another one: it removes the mods that only the
+old set had. Each set remembers exactly what was picked for it, so going back gives you the same
+files.
+
+A set is a file, which you can also edit yourself:
 
 ```toml
 # ~/.config/modset/sets/mercs-vr.toml
@@ -71,25 +74,18 @@ Scale = 1.2
 ```
 
 It's written like any other [package](#making-a-package), but only has mods and settings for them.
-A game's own file says which set it uses:
+So it can go online as a modpack, for others to add to a set of theirs:
 
-```toml
-# ~/.config/modset/games/mw5-mercs.toml
-set = "mercs-vr"
 ```
-
-After `modset use`, `apply` removes the mods that only the old set had. Each set remembers
-exactly what was picked for it, so switching back gives you the same files. `update` only updates
-the set in use.
-
-Because it's a package, a set can go online as a modpack, and be used by its address:
-`modset use mw5-mercs github:someone/their-pack`.
+modset add mercs github:someone/their-pack
+modset apply mercs
+```
 
 Sets can require other sets, as deep as you like. One of your own is `set:<name>`:
 
 ```toml
 [requires]
-base = "set:mercs-base"
+base = "set:mercs-base" # or: modset add mercs-vr set:mercs-base
 pack = "github:someone/their-pack"
 ```
 
@@ -113,8 +109,8 @@ that require it.
 
 ## Getting something from elsewhere
 
-A game's file can also have an `[override]` section. It adds no mods, but changes how the ones in its
-sets, or anything they require, are installed. For example, where to get them from:
+A set can also have an `[override]` section. It adds no mods, but changes how the ones it brings in,
+and anything they require, are installed. For example, where to get them from:
 
 ```toml
 [override]
@@ -125,6 +121,9 @@ sets, or anything they require, are installed. For example, where to get them fr
 # a mirror of the download a package points at; its checksum still has to match
 "github:btrepp/game-mods#bepinex-il2cpp" = { source = "https://my.host/bepinex.zip" }
 ```
+
+Paths can be relative to the set's folder. Only the set you apply has a say in this, not ones inside
+it.
 
 ## Which build of the game
 
@@ -139,7 +138,7 @@ Proton gets the Windows files. To use another, say so. This works for required p
 
 ## Something you installed yourself
 
-If you already have a mod, or a loader that mods require, say so in the game's file instead of
+If you already have a mod, or a loader that mods require, say so in the set instead of
 installing it twice. This also works for ones it can't install itself:
 
 ```toml
@@ -153,33 +152,34 @@ If modset had installed it before, it removes its own copy first, so apply befor
 
 ## Which game
 
-Mods name their game's package, which knows its Steam ID and where its program is. All the mods in
-a set have to name the same one. You can override it at the top of the game's file, such as for a
-copy that isn't Steam's:
+Mods name their game's package, which knows its Steam ID and where its program is. All the mods in a
+set have to name the same one, unless the set names one itself, with `game = "github:…"` under its
+description.
+
+For a copy that isn't Steam's, say where it is:
 
 ```toml
-game.path = "/home/me/Games/STAGE TOUR"
+[override]
+"github:btrepp/game-mods#stage-tour" = { game-path = "/home/me/Games/STAGE TOUR" }
 ```
 
-`game.steam` and `game.exe-dir` work too. `game = "github:…"` uses that package instead of the one
-the mods name.
-
-Before moving to another copy, apply with an empty set, or the old one keeps its files. Paths
-can be relative to the file's folder.
+Before moving to another copy, `unapply` the set, or the old one keeps its files.
 
 ## Settings
 
-Packages say where their settings file is and what they need in it. Your set can override that, as
-above, and so can the game's file, for every set:
+Packages say where their settings file is and what they need in it. A set can change that for
+anything it requires, loaders included:
 
 ```toml
-[override."github:btrepp/game-mods#bepinex-il2cpp"]
-settings.Logging.UnityLogListening = false
+[requires]
+bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
+
+[settings.bepinex.Logging]
+UnityLogListening = false
 ```
 
-The game's file wins over the sets and mods that require a package, and those win over the package
-itself.
-If two mods disagree and no set around them settles it, modset stops until you pick.
+What a package says about another's settings wins over what that one says itself. If two mods
+disagree, and no set around them settles it, modset stops until yours does.
 
 `plan` shows any that have drifted, and `apply` sets them again. Everything else in the file is
 left alone. When nothing asks for a setting any more, its old value comes back, unless it was
@@ -187,11 +187,12 @@ changed since.
 
 ## Launch options
 
-If the mods need a Steam launch option, `apply` sets it and clears it again when they're gone. It
-never replaces one you set yourself: to combine them, put the result in the game's file.
+If the mods need a Steam launch option, `apply` sets it, and clears it again when they're gone. It
+never replaces one you set yourself, unless the set has one that does both:
 
 ```toml
-launch.command = "mangohud ./run_bepinex.sh %command%" # at the top, above [override]
+[platform.any]
+launch.command = "mangohud ./run_bepinex.sh %command%"
 ```
 
 This asks the running Steam through its debug interface, which is off until you create
@@ -218,7 +219,7 @@ UnityLogListening = false
 ```
 
 Put it on a GitHub release, or anywhere else, and it can be installed. On its page, you can tell
-people to run `modset add <game> <where it is>` and `modset apply <game>`.
+people to run `modset add <set> <where it is>` and `modset apply <set>`.
 
 To package someone else's mod, there's nothing to zip or rehost. Put only a `modset.toml` online,
 with a `source` that points at their download. In a GitHub release, call it `<package>.toml`.

@@ -88,11 +88,11 @@ pub fn choose<'a>(
                 (Some(platform), _) => bail!("{id} has nothing for {platform}, only for {has}"),
                 (None, Some(game)) => bail!(
                     "{id} has nothing for this build of the game, which is {game}, only for {has}; \
-                     to use one anyway, give it platform = \"…\" in the game's file"
+                     to use one anyway, give it platform = \"…\" in your set's [override]"
                 ),
                 (None, None) => bail!(
                     "modset can't tell which build of the game this is, and {id} is only for \
-                     {has}; give it platform = \"…\" in the game's file"
+                     {has}; give it platform = \"…\" in your set's [override]"
                 ),
             }
         };

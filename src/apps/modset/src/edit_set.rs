@@ -1,12 +1,12 @@
 //! Changes to one of the player's sets.
 
-use crate::list_name::ListName;
 use crate::package_id::{self, PackageId};
+use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
 use toml_edit::{DocumentMut, Item, Table, TableLike};
 
 /// Gives a new one what every set has.
-pub fn start(set: &mut DocumentMut, name: &ListName) {
+pub fn start(set: &mut DocumentMut, name: &SetName) {
     if set.is_empty() {
         set.insert("description", Item::Value(name.to_string().into()));
         set.insert("requires", Item::Table(Table::new()));
@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn puts_mods_in_and_out() -> Result<()> {
-        let name: ListName = "vr".to_owned().try_into()?;
+        let name: SetName = "vr".to_owned().try_into()?;
         let id = |id: &str| PackageId::try_from(id.to_owned());
         let add = |text: &str, to: &str| {
             let to = id(to)?;

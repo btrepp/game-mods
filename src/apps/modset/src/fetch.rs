@@ -1,5 +1,5 @@
 //! Gets a package: the locked download if there is one, else the newest; or what the
-//! list says to use instead.
+//! set says to use instead.
 
 use crate::archive;
 use crate::choice::PackagePlace;
@@ -32,7 +32,7 @@ pub fn package(
     }
 }
 
-/// `from` is what the list says to use instead.
+/// `from` is what the set says to use instead.
 fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Result<Package> {
     let (locked, bytes) = match lock::get(picks, id).filter(|l| l.from.as_ref() == from) {
         Some(locked) => (

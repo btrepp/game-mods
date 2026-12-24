@@ -1,10 +1,9 @@
-//! What a game's file changes about each package, and about where the game is.
+//! What a set changes about the packages it brings in: its `[override]`.
 
 use crate::app_id::AppId;
 use crate::link::Link;
 use crate::package_id::PackageId;
 use crate::platform::Platform;
-use crate::settings::Settings;
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -24,8 +23,8 @@ pub struct Choice {
     pub external: bool,
     /// Which of its builds to use, instead of the one for the game that's there.
     pub platform: Option<Platform>,
-    /// Overrides for its settings file.
-    pub settings: Settings,
+    /// Where a game is, if that's not Steam's copy. Only for a game's package.
+    pub game_path: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -35,7 +34,7 @@ pub enum PackagePlace {
     Folder(PathBuf),
 }
 
-/// `{ steam = 4452700 }`, or `{ path = "…" }` for a copy that isn't Steam's.
+/// Where a game is: Steam's copy, or another.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GamePlace {
@@ -44,7 +43,7 @@ pub enum GamePlace {
 }
 
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
 struct Written {
     path: Option<PathBuf>,
     from: Option<PackageId>,
@@ -52,8 +51,7 @@ struct Written {
     #[serde(default)]
     external: bool,
     platform: Option<Platform>,
-    #[serde(default)]
-    settings: Settings,
+    game_path: Option<PathBuf>,
 }
 
 impl TryFrom<Written> for Choice {
@@ -73,20 +71,20 @@ impl TryFrom<Written> for Choice {
             source: written.source,
             external: written.external,
             platform: written.platform,
-            settings: written.settings,
+            game_path: written.game_path,
         })
     }
 }
 
-/// Makes relative paths relative to the list's folder.
-pub fn anchor(choices: &mut Choices, game: Option<&mut GamePlace>, base: &Path) {
+/// Makes relative paths relative to the set's folder.
+pub fn anchor(choices: &mut Choices, base: &Path) {
     for choice in choices.values_mut() {
         if let Some(PackagePlace::Folder(path)) = &mut choice.place {
             *path = base.join(&path);
         }
-    }
-    if let Some(GamePlace::Path(path)) = game {
-        *path = base.join(&path);
+        if let Some(path) = &mut choice.game_path {
+            *path = base.join(&path);
+        }
     }
 }
 
@@ -103,7 +101,7 @@ mod tests {
             "github:a/other" = { source = "https://my.host/x.zip" }
             "#,
         )?;
-        anchor(&mut choices, None, Path::new("/lists"));
+        anchor(&mut choices, Path::new("/lists"));
         let get =
             |name: &str| Ok::<_, anyhow::Error>(choices.get(&name.to_owned().try_into()?).cloned());
         let song = Choice {
@@ -111,7 +109,7 @@ mod tests {
             source: None,
             external: false,
             platform: None,
-            settings: Settings::new(),
+            game_path: None,
         };
         assert_eq!(get("github:a/song")?, Some(song));
         assert_eq!(

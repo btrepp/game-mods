@@ -4,6 +4,7 @@
 use crate::app_id::AppId;
 use crate::dll_name::DllName;
 use crate::game::Game;
+use crate::package_id::PackageId;
 use crate::platform::AllChosen;
 use crate::resolve::{self, Packages};
 use anyhow::{Context, Result};
@@ -16,7 +17,7 @@ pub enum Wanted {
     Nothing,
     /// What the packages need.
     Needed(String),
-    /// What the player's list says, which goes over anything.
+    /// What the applied set itself says, which goes over the player's own.
     Listed(String),
     /// Packages that each need a different one.
     Several(Vec<String>),
@@ -32,10 +33,9 @@ enum Step {
 }
 
 /// `all` has the packages with nothing of their own too.
-pub fn wanted(listed: Option<&String>, packages: &AllChosen, all: &Packages) -> Wanted {
-    if let Some(listed) = listed {
-        return Wanted::Listed(listed.clone());
-    }
+pub fn wanted(set: &PackageId, packages: &AllChosen, all: &Packages) -> Wanted {
+    let listed = packages.get(set);
+    let listed = listed.is_some_and(|set| set.variant.launch.command.is_some());
     let said = packages
         .iter()
         .filter_map(|(id, p)| Some((*id, p.variant.launch.command.clone()?)))
@@ -55,6 +55,7 @@ pub fn wanted(listed: Option<&String>, packages: &AllChosen, all: &Packages) -> 
     let mut needed: Vec<String> = needed.into_iter().map(with_env).collect();
     match (needed.pop(), needed.is_empty()) {
         (None, _) => Wanted::Nothing,
+        (Some(only), true) if listed => Wanted::Listed(only),
         (Some(only), true) => Wanted::Needed(only),
         (Some(last), false) => {
             needed.push(last);
@@ -97,7 +98,7 @@ pub fn update(
             say!("  your Steam launch option is in the way: {now}");
             say!("    these mods need: {needs}");
             say!(
-                "    put one that does both at the top of the game's file, as launch.command = '…'"
+                "    put one that does both in your set, under [platform.any], as launch.command = '…'"
             );
             return None;
         }
@@ -264,7 +265,11 @@ mod tests {
                 );
             }
             let chosen = platform::choose(&packages, &Choices::new(), None)?;
-            Ok(super::wanted(None, &chosen, &packages))
+            Ok(super::wanted(
+                &"github:t/p9".to_owned().try_into()?,
+                &chosen,
+                &packages,
+            ))
         };
         let (a, b) = (
             "launch.dll-overrides = ['dwmapi']",

@@ -30,28 +30,27 @@ mod dirs;
 mod dll_name;
 mod download;
 mod edit;
-mod edit_game;
 mod edit_set;
 mod fetch;
 mod folder;
 mod game;
-mod game_choice;
 mod game_dir;
 mod github;
 mod ini;
 mod launch;
 mod link;
-mod list_name;
 mod lock;
 mod manage;
 mod manifest;
 mod package_id;
+mod pick;
 mod plan;
 mod platform;
 mod program;
 mod rel_path;
 mod report;
 mod resolve;
+mod set_name;
 mod settings;
 mod state;
 mod steam;
@@ -61,7 +60,10 @@ mod written;
 
 use anyhow::{Context, Result, bail};
 use args::{Args, Asked, Command};
+use choice::{Choices, GamePlace};
 use game::Game;
+use package_id::PackageId;
+use resolve::Packages;
 use std::collections::BTreeMap;
 
 fn main() -> Result<()> {
@@ -77,86 +79,75 @@ fn main() -> Result<()> {
 
 fn run(args: Args) -> Result<()> {
     let steam = steam::installed(args.steam.as_deref())?;
-    run_game(&args, &steam).with_context(|| args.game.to_string())
+    run_set(&args, &steam).with_context(|| args.set.to_string())
 }
 
-fn run_game(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
-    let id = &args.game;
-    let list = config::list(&args.config, id)?;
-    let lock_file = config::lock_file(&args.config, id);
+fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
+    let lock_file = config::lock_file(&args.config, &args.set);
     let lock = lock::load(&lock_file)?;
-    let set = &list.set;
-    let picks = lock::picks(&lock, set);
-    let keep = match args.command {
+    let keep: &[lock::Locked] = match args.command {
+        Command::Unapply => return unapply(args, lock.game, steam),
         Command::Update => &[],
-        Command::Plan | Command::Apply => picks,
+        Command::Plan | Command::Apply => &lock.packages,
     };
-    let package = |id: &package_id::PackageId| {
-        let place = list
-            .overrides
-            .get(id)
-            .and_then(|choice| choice.place.as_ref());
-        fetch::package(id, place, keep, &args.config)
-    };
-    let game = list.game.package.as_ref();
-    let packages = resolve::packages(std::iter::once(set), game, package)?;
-    let place = game::which(&list, &lock, &packages);
-    let picked = lock::with(&lock, set, place.clone(), &packages);
-    if args.command != Command::Plan && picked != lock {
-        lock::save(&lock_file, &picked)?;
+    let picked = pick::set(&args.config, &args.set, &lock, keep)?;
+    if args.command != Command::Plan && picked.lock != lock {
+        lock::save(&lock_file, &picked.lock)?;
     }
     if args.command == Command::Update {
-        report::updated(id, picks, lock::picks(&picked, set));
+        report::updated(&args.set, &lock.packages, &picked.lock.packages);
         return Ok(());
     }
-    let place = place.context(
-        "which game is this? None of its mods say, so put game = and its package, or game.steam = and its app ID, at the top",
+    let place = picked.lock.game.context(
+        "which game is it for? None of its mods say, so put game = and its package in it",
     )?;
-    let game = game::locate(id, place, steam)?;
-    update(args, &game, &list, &packages)
+    let game = game::locate(&args.set, place, steam)?;
+    update(args, &game, &picked.overrides, &picked.packages)
 }
 
-/// Makes one game match its list, or for `plan`, says what that would change.
-fn update(
+/// The same as applying a set with nothing in it.
+fn unapply(
     args: &Args,
-    game: &Game,
-    list: &config::ModList,
-    packages: &resolve::Packages,
+    place: Option<GamePlace>,
+    steam: &BTreeMap<app_id::AppId, Game>,
 ) -> Result<()> {
-    report::game(game, packages, list);
-    let exe_dir = match &list.game.exe_dir {
-        Some(dir) => Some(dir),
-        None => resolve::game(packages).and_then(|facts| facts.exe_dir.as_ref()),
-    };
+    let place = place.context("it hasn't been applied")?;
+    let game = game::locate(&args.set, place, steam)?;
+    match state::load(&game.dir)?.set {
+        Some(set) if set == args.set => {}
+        Some(other) => bail!("{} has {other} applied instead", game.name),
+        None => bail!("{} has no set applied", game.name),
+    }
+    update(args, &game, &Choices::new(), &Packages::new())
+}
+
+/// Makes a game match a set, or for `plan`, says what that would change.
+fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) -> Result<()> {
+    report::game(game, packages, overrides);
+    let exe_dir = resolve::game(packages).and_then(|(_, facts)| facts.exe_dir.as_ref());
     let platform = detect::platform(&game.dir, exe_dir);
-    let chosen = platform::choose(packages, &list.overrides, platform)?;
-    // With every mod off, their settings and launch option go too.
-    let (settings, launch) = if resolve::no_mods(packages) {
-        (settings::Fixed::new(), None)
-    } else {
-        (
-            settings::merge(&list.overrides, packages, exe_dir)?,
-            list.launch.command.as_ref(),
-        )
-    };
+    let chosen = platform::choose(packages, overrides, platform)?;
+    let settings = settings::merge(packages, exe_dir)?;
     let state = state::load(&game.dir)?;
-    one_list(args, &state)?;
+    if let Some(other) = state.set.as_ref().filter(|other| **other != args.set) {
+        say!("  instead of {other}");
+    }
     if game::is_updated(game, state.build) {
         say!(
             "  {} has updated since you last applied, so if a mod misbehaves, that may be why",
             game.name
         );
     }
-    warn_missing(game, &list.overrides, &chosen, exe_dir)?;
-    let mut wanted = collect::files(&chosen, exe_dir, &list.overrides)?;
+    warn_missing(game, overrides, &chosen, exe_dir)?;
+    let mut wanted = collect::files(&chosen, exe_dir, overrides)?;
     settings::overlay(&settings, &mut wanted)?;
     game::check_roots(game, wanted.keys())?;
     let plan = plan::make(wanted, &settings, &state, |dest| {
         game_dir::read(game::root(game, dest.root)?, &dest.path)
     })?;
     report::plan(&plan);
-    let launch = launch::wanted(launch, &chosen, packages);
-    let apply = args.command == Command::Apply;
+    let launch = launch::wanted(&PackageId::Set(args.set.clone()), &chosen, packages);
+    let apply = args.command != Command::Plan;
     let mut after = if apply {
         write::apply(game, &plan, &state)?
     } else {
@@ -171,7 +162,7 @@ fn update(
     );
     if apply {
         after.launch = ours;
-        after.list = (!resolve::no_mods(packages)).then(|| args.game.clone());
+        after.set = (!resolve::no_mods(packages)).then(|| args.set.clone());
         after.build = game::build(game).filter(|_| !resolve::no_mods(packages));
         state::save(&game.dir, &after)?;
         say!("  done");
@@ -179,22 +170,10 @@ fn update(
     Ok(())
 }
 
-/// Two lists for one game would keep removing each other's mods.
-fn one_list(args: &Args, state: &state::State) -> Result<()> {
-    match &state.list {
-        Some(other) if *other != args.game && config::list_file(&args.config, other).exists() => {
-            bail!(
-                "this game is already your {other}, so use that name instead, or delete its file in games"
-            )
-        }
-        Some(_) | None => Ok(()),
-    }
-}
-
 /// Only a warning: another version of the same mod may have other files.
 fn warn_missing(
     game: &Game,
-    choices: &choice::Choices,
+    choices: &Choices,
     packages: &platform::AllChosen,
     exe_dir: Option<&rel_path::RelPath>,
 ) -> Result<()> {
@@ -204,9 +183,7 @@ fn warn_missing(
     for (id, chosen) in packages {
         if choices.get(id).is_some_and(|choice| choice.external) {
             for dest in collect::missing(chosen.variant, exe_dir, exists)? {
-                say!(
-                    "  warning: the game's file says {id} is already installed, but {dest} isn't there"
-                );
+                say!("  warning: your set says {id} is already installed, but {dest} isn't there");
             }
         }
     }

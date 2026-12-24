@@ -1,13 +1,12 @@
 //! A game's folder, and whether packages can go in it.
 
 use crate::app_id::AppId;
-use crate::choice::GamePlace;
-use crate::config::ModList;
+use crate::choice::{Choices, GamePlace};
 use crate::dest::{Dest, Root};
 use crate::dirs;
-use crate::list_name::ListName;
 use crate::lock::Lock;
 use crate::resolve::{self, Packages};
+use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -28,20 +27,22 @@ pub struct InSteam {
     pub build: u32,
 }
 
-/// Which game the mods are for. The list has the last word; an emptied one falls back on the
-/// lock.
-pub fn which(list: &ModList, lock: &Lock, packages: &Packages) -> Option<GamePlace> {
-    match &list.game.place {
-        Some(place) => Some(place.clone()),
-        None => match resolve::game(packages) {
-            Some(facts) => facts.steam.map(GamePlace::Steam),
-            None if resolve::no_mods(packages) => lock.game.clone(),
-            None => None,
-        },
+/// Which game the mods are for. An emptied set falls back on the lock.
+pub fn which(overrides: &Choices, lock: &Lock, packages: &Packages) -> Option<GamePlace> {
+    match resolve::game(packages) {
+        Some((id, facts)) => {
+            let path = overrides
+                .get(id)
+                .and_then(|choice| choice.game_path.clone());
+            path.map(GamePlace::Path)
+                .or(facts.steam.map(GamePlace::Steam))
+        }
+        None if resolve::no_mods(packages) => lock.game.clone(),
+        None => None,
     }
 }
 
-pub fn locate(id: &ListName, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {
+pub fn locate(id: &SetName, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {
     match place {
         GamePlace::Path(path) => {
             let dir = dirs::full(&path).with_context(|| path.display().to_string())?;
@@ -49,7 +50,7 @@ pub fn locate(id: &ListName, place: GamePlace, steam: &BTreeMap<AppId, Game>) ->
             Ok(Game { name: id.to_string(), dir, local_app_data, steam: None })
         }
         GamePlace::Steam(app) => steam.get(&app).cloned().with_context(|| {
-            format!("Steam doesn't have {app} installed; if it's elsewhere, put game = {{ path = \"…\" }} at the top")
+            format!("Steam doesn't have {app} installed; if it's elsewhere, give its package a game-path in your set's [override]")
         }),
     }
 }

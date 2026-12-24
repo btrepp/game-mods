@@ -207,7 +207,6 @@ fn ownership(file: &Wanted) -> Owned {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::choice::Choices;
     use crate::manifest::{Origin, Package};
     use crate::resolve::Packages;
 
@@ -222,7 +221,7 @@ mod tests {
             manifest,
         };
         let id = "github:t/mod".to_owned().try_into()?;
-        settings::merge(&Choices::new(), &Packages::from([(id, package)]), None)
+        settings::merge(&Packages::from([(id, package)]), None)
     }
 
     fn path() -> Result<Dest> {
@@ -390,7 +389,7 @@ mod tests {
                 files,
                 settings: plan.settings,
                 launch: None,
-                list: None,
+                set: None,
                 build: None,
             };
             Ok((text.unwrap_or_else(|| disk.to_owned()), after))

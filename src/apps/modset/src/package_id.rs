@@ -2,7 +2,7 @@
 //! is assumed.
 
 use crate::link::Link;
-use crate::list_name::ListName;
+use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -17,7 +17,7 @@ pub enum PackageId {
     /// An archive or a `modset.toml`.
     Link(Link),
     /// `set:<name>`: the player's own, in `sets/<name>.toml`.
-    Set(ListName),
+    Set(SetName),
 }
 
 /// `github:owner/repo`, or `github:owner/repo#package` for one of several: the newest
