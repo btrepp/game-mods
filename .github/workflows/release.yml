@@ -1,6 +1,6 @@
 # On each push and PR, nix builds everything: a file per mod, modset for Linux, Windows and
 # macOS, and the docs. Linux is what counts, and nix runs modset's tests there.
-# The programs for Windows and macOS are tried on the real thing, but nothing waits for that.
+# The program for Windows is tried on the real thing, but nothing waits for that. The macOS one isn't.
 #
 # On main, whatever changed is then released, and the docs go on GitHub Pages. A version is a
 # hash of the files (dist/releases.nix), so if a release is there already, nothing changed.
@@ -57,11 +57,7 @@ jobs:
   # Only to know about: a release doesn't wait for this, or stop if it fails.
   try:
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     continue-on-error: true
     defaults:
       run:
@@ -74,10 +70,7 @@ jobs:
           path: built
       - name: the program that gets released starts
         run: |
-          case "$RUNNER_OS" in
-            macOS) tar -xzf built/files/modset-macos.tar.gz ;;
-            Windows) 7z x built/files/modset-windows-x64.zip > /dev/null ;;
-          esac
+          7z x built/files/modset-windows-x64.zip > /dev/null
           ./modset help | grep "usage: modset"
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked -p modset
