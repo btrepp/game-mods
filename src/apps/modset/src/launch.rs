@@ -76,7 +76,7 @@ fn overrides(packages: &AllChosen) -> Option<String> {
 }
 
 /// Sees to the launch option (or only says so, with `apply` off). `ours` is what modset last
-/// set; returns the same for afterwards.
+/// set, or said to set; returns the same for afterwards.
 pub fn update(
     game: &Game,
     wanted: &Wanted,
@@ -88,8 +88,7 @@ pub fn update(
         .zip(game.steam.as_ref())
         .and_then(|(at, game)| Some((at, game.app, get(at, game.app).ok()?)));
     let Some((at, app, now)) = reached else {
-        by_hand(wanted, ours);
-        return ours.cloned();
+        return by_hand(wanted, ours);
     };
     let (step, option) = (decide(wanted, ours, &now), option(wanted));
     match step {
@@ -123,8 +122,7 @@ pub fn update(
         }
         Err(e) => {
             say!("  couldn't set the Steam launch option: {e:#}");
-            by_hand(wanted, ours);
-            ours.cloned()
+            by_hand(wanted, ours)
         }
     }
 }
@@ -149,19 +147,25 @@ fn option(wanted: &Wanted) -> &str {
     }
 }
 
-fn by_hand(wanted: &Wanted, ours: Option<&String>) {
+/// Tells the player, and gives what they were told to set, so it can say to clear it later.
+fn by_hand(wanted: &Wanted, ours: Option<&String>) -> Option<String> {
     match (wanted, ours) {
         (Wanted::Listed(option) | Wanted::Needed(option), _) => {
             say!("  set this Steam launch option yourself: {}", shown(option));
+            Some(option.clone())
         }
         (Wanted::Several(options), _) => {
             say!(
                 "  these mods need several Steam launch options, to combine yourself: {}",
                 options.join("  and  ")
             );
+            ours.cloned()
         }
-        (Wanted::Nothing, Some(ours)) => say!("  clear this Steam launch option yourself: {ours}"),
-        (Wanted::Nothing, None) => {}
+        (Wanted::Nothing, Some(ours)) => {
+            say!("  clear this Steam launch option yourself, if it's still set: {ours}");
+            None
+        }
+        (Wanted::Nothing, None) => None,
     }
 }
 

@@ -38,7 +38,12 @@ pub fn newest(repo: &Repo) -> Result<Found> {
     let mut all: Vec<Release> = Vec::new();
     for page in 1..=MAX_PAGES {
         let url = format!("{}?per_page={PER_PAGE}&page={page}", repo.releases_url()).try_into()?;
-        let reply = download::get(&url, MAX_REPLY).context("asking GitHub for releases")?;
+        let reply = download::get(&url, MAX_REPLY).with_context(|| {
+            format!(
+                "asking GitHub for the releases of {}: is it there, and public?",
+                repo.path()
+            )
+        })?;
         let releases: Vec<Release> =
             serde_json::from_slice(&reply).context("GitHub's list of releases")?;
         let last = releases.len() < PER_PAGE;
@@ -56,7 +61,10 @@ fn pick(releases: Vec<Release>, package: &str) -> Result<Found> {
     let files: Vec<String> = endings.map(|e| format!("{package}.{e}")).collect();
     let published = releases.into_iter().filter(|r| !r.draft && !r.prerelease);
     let with_file = published.filter_map(|r| {
-        let asset = r.assets.into_iter().find(|a| files.contains(&a.name))?;
+        let asset = r
+            .assets
+            .into_iter()
+            .find(|a| files.contains(&a.name.to_lowercase()))?;
         Some((
             r.published_at?,
             Found {
@@ -87,7 +95,7 @@ mod tests {
             release("other-1", "2026-12-25T00:00:00Z", false, "other-song.zip"),
             release("loader-1", "2026-12-20T00:00:00Z", false, "loader.toml"),
             release("song-1", "2026-12-21T00:00:00Z", false, "song.zip"),
-            release("song-3", "2026-12-23T00:00:00Z", false, "song.zip"),
+            release("song-3", "2026-12-23T00:00:00Z", false, "Song.zip"),
             release("song-2", "2026-12-22T00:00:00Z", false, "song.zip"),
             release("song-4", "2026-12-24T00:00:00Z", true, "song.zip"),
         ];

@@ -36,7 +36,7 @@ pub struct State {
     pub files: OwnedFiles,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings: Vec<Setting>,
-    /// The Steam launch option modset set.
+    /// The Steam launch option modset set, or told the player to.
     pub launch: Option<String>,
     /// The set that was applied.
     #[serde(default)]

@@ -23,8 +23,8 @@ pub enum PackageId {
 /// `github:owner/repo`, or `github:owner/repo#package` for one of several: the newest
 /// release with that `.zip`, `.7z` or `.tar.gz`, or that `.toml` if the package is only a `modset.toml`.
 ///
-/// Invariant: every part is a plain name, and the owner and repo are lowercase, since
-/// GitHub ignores their case.
+/// Invariant: every part is a plain name in lowercase. GitHub ignores the case of the owner and
+/// repo, and we do for the package.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Repo {
     owner: String,
@@ -38,6 +38,10 @@ impl Repo {
             "https://api.github.com/repos/{}/{}/releases",
             self.owner, self.repo
         )
+    }
+
+    pub fn path(&self) -> String {
+        format!("{}/{}", self.owner, self.repo)
     }
 
     /// The package's name, which its file in a release goes by.
@@ -80,7 +84,7 @@ fn repo(text: &str) -> Result<Repo> {
     Ok(Repo {
         owner: owner.to_lowercase(),
         repo: repo.to_lowercase(),
-        package: package.map(str::to_owned),
+        package: package.map(str::to_lowercase),
     })
 }
 
@@ -139,7 +143,7 @@ mod tests {
         let name = |s: &str| PackageId::try_from(s.to_owned());
         assert_eq!(
             name("github:BTrepp/Game-Mods#Song")?.to_string(),
-            "github:btrepp/game-mods#Song"
+            "github:btrepp/game-mods#song"
         );
         assert_eq!(
             name("https://example.com/a.zip")?.to_string(),

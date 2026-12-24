@@ -210,6 +210,23 @@ pub fn overlay(settings: &Fixed, wanted: &mut WantedFiles) -> Result<()> {
     Ok(())
 }
 
+/// Marks the settings files that packages ship, as players may edit those.
+pub fn mark(
+    packages: &Packages,
+    exe_dir: Option<&RelPath>,
+    wanted: &mut WantedFiles,
+) -> Result<()> {
+    for (id, package) in packages {
+        if let Some(file) = &package.manifest.settings_file {
+            let dest = dest::resolve(file, exe_dir).with_context(|| format!("package {id}"))?;
+            if let Some(file) = wanted.get_mut(&dest).filter(|f| f.kind == Kind::Shipped) {
+                file.kind = Kind::ShippedSettings;
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

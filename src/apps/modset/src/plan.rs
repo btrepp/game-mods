@@ -161,13 +161,12 @@ fn remember(path: &Dest, settings: &Fixed, edit: Option<&Edit>, made: &[Setting]
 
 fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdict {
     match (on_disk.map(digest::of), file.kind) {
-        (None, Kind::Shipped | Kind::Default) => Verdict::Write,
+        (None, _) => Verdict::Write,
         (Some(_), Kind::Default) => Verdict::Settings,
-        (Some(now), Kind::Shipped) if now == file.sha256 => {
-            Verdict::Keep(owned.map(|_| ownership(file)))
-        }
-        (Some(now), Kind::Shipped) if owned.is_some_and(|o| o.sha256 == now) => Verdict::Write,
-        (Some(_), Kind::Shipped) => Verdict::Blocked,
+        (Some(now), _) if now == file.sha256 => Verdict::Keep(owned.map(|_| ownership(file))),
+        (Some(now), _) if owned.is_some_and(|o| o.sha256 == now) => Verdict::Write,
+        (Some(_), Kind::ShippedSettings) if owned.is_some() => Verdict::Settings,
+        (Some(_), Kind::Shipped | Kind::ShippedSettings) => Verdict::Blocked,
     }
 }
 
@@ -313,6 +312,27 @@ mod tests {
             (0, 0, 0, 0, 1)
         );
         assert_eq!(counts(&plan(new, None, Some("theirs"))?), (0, 0, 0, 0, 0));
+        Ok(())
+    }
+
+    #[test]
+    fn shipped_settings_keep_the_players_edits() -> Result<()> {
+        let new = Some(("new", Kind::ShippedSettings));
+        assert_eq!(
+            counts(&plan(new, Some("old"), Some("old"))?),
+            (1, 0, 0, 0, 1),
+            "update"
+        );
+        assert_eq!(
+            counts(&plan(new, Some("old"), Some("edited"))?),
+            (0, 0, 0, 0, 1),
+            "edited"
+        );
+        assert_eq!(
+            counts(&plan(new, None, Some("theirs"))?),
+            (0, 0, 0, 1, 0),
+            "someone else's file"
+        );
         Ok(())
     }
 

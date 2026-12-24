@@ -49,7 +49,10 @@ fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
     let picked =
         lock::load(&lock_file).and_then(|lock| pick::set(config, set, &lock, &lock.packages));
     match picked {
-        Ok(picked) => lock::save(&lock_file, &picked.lock)?,
+        Ok(picked) => {
+            lock::save(&lock_file, &picked.lock)?;
+            by_hand(&picked);
+        }
         Err(e) => {
             match before {
                 Some(before) => std::fs::write(&file, before)?,
@@ -60,6 +63,17 @@ fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
     }
     say!("{set} has {package}; run `modset apply {set}` to install it");
     Ok(())
+}
+
+/// Says which packages the player has to see to, as the set can't be applied until then.
+fn by_hand(picked: &pick::Picked) {
+    for (id, package) in &picked.packages {
+        let external = picked.overrides.get(id).is_some_and(|c| c.external);
+        if let Some(why) = package.manifest.by_hand.as_ref().filter(|_| !external) {
+            say!("modset can't install {id} yet: {why}");
+            say!("  then give it external = true in the set's [override]");
+        }
+    }
 }
 
 /// By game, which their mods say. `only` is part of a game's name.
@@ -100,7 +114,7 @@ fn name(place: Option<GamePlace>, steam: &BTreeMap<AppId, Game>) -> String {
             Some(game) => game.name.clone(),
             None => format!("{app} (not installed)"),
         },
-        Some(GamePlace::Path(path)) => path.display().to_string(),
+        Some(GamePlace::Path(path)) => path.canonicalize().unwrap_or(path).display().to_string(),
         None => "Not for a game yet".to_owned(),
     }
 }

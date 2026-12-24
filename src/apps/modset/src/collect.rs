@@ -18,6 +18,8 @@ use std::collections::BTreeMap;
 pub enum Kind {
     /// The package's own file: kept exactly as shipped.
     Shipped,
+    /// A settings file from a package: the player's once they've edited it.
+    ShippedSettings,
     /// Only settings: the rest of it is the player's.
     Default,
 }

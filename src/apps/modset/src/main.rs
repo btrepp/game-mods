@@ -1,11 +1,12 @@
-//! modset: make a game's folder match a list of mods.
+//! modset: make a game's folder match a set of mods.
 //!
-//!     modset plan   [GAME…]   # show what would change
-//!     modset apply  [GAME…]   # change it
-//!     modset update [GAME…]   # pick the newest releases
+//!     modset add    SET MOD   # put a mod in a set
+//!     modset plan   SET       # show what would change
+//!     modset apply  SET       # change it
+//!     modset update SET       # pick the newest releases
 //!
-//! Each game has a list, `~/.config/modset/games/<name>.toml`, and a `.lock` beside it with
-//! exactly what was picked. Packages come from wherever their names say. See README.md.
+//! A set is `~/.config/modset/sets/<name>.toml`, with a `.lock` beside it with exactly what was
+//! picked. Packages come from wherever their names say. See docs/modset/ in the repo.
 
 /// `println!` that ends quietly when stdout closes instead of panicking.
 macro_rules! say {
@@ -141,6 +142,7 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     warn_missing(game, overrides, &chosen, exe_dir)?;
     let mut wanted = collect::files(&chosen, exe_dir, overrides)?;
     settings::overlay(&settings, &mut wanted)?;
+    settings::mark(packages, exe_dir, &mut wanted)?;
     game::check_roots(game, wanted.keys())?;
     let plan = plan::make(wanted, &settings, &state, |dest| {
         game_dir::read(game::root(game, dest.root)?, &dest.path)
