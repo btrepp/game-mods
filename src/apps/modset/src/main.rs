@@ -24,6 +24,7 @@ mod app_id;
 mod archive;
 mod args;
 mod ask;
+mod auto_update;
 mod bps;
 #[cfg(target_os = "linux")]
 mod canvas;
@@ -124,7 +125,14 @@ enum How {
 
 fn main() -> Result<()> {
     match args::parse(std::env::args().skip(1))? {
-        Asked::Run(args) => run(args),
+        Asked::Run(args) => {
+            let (config, applied) = (args.config.clone(), args.command == Command::Apply);
+            run(args)?;
+            if applied {
+                auto_update::start(&config);
+            }
+            Ok(())
+        }
         Asked::Manage(asked) => manage::run(&asked),
         Asked::Launch(game) => start::run(&game),
         Asked::Help => {

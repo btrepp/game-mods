@@ -25,6 +25,12 @@ pub fn run(channel: &Channel) -> Result<()> {
     Ok(())
 }
 
+/// Whether it's the player's own copy, and not in a place like nix's, which only nix changes.
+pub fn can_replace(own: &Path) -> bool {
+    let coming = beside(own, "new");
+    std::fs::write(&coming, "").is_ok() && std::fs::remove_file(&coming).is_ok()
+}
+
 fn program(archive: &[u8]) -> Result<Vec<u8>> {
     let name = if cfg!(windows) {
         "modset.exe"

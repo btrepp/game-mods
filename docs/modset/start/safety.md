@@ -9,5 +9,6 @@
   and puts it back later. That includes Steam's file for
   [launch options](../sets/launch-options.md), which you can turn off.
 - If another file is in the way, it stops and names it.
-- Every download is checked against its checksum.
+- modset [updates itself](updating-modset.md) from its GitHub releases, unless you turn that off.
+- Every mod you download is checked against its checksum.
 - It won't touch a game that's running. On Windows it can't tell, so quit the game yourself there.

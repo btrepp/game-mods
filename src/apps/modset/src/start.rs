@@ -1,6 +1,8 @@
 //! `modset launch`, which Steam runs in place of the game: starts it with the mods that were applied.
 
 use crate::app_id::AppId;
+use crate::auto_update;
+use crate::dirs;
 use crate::game::Game;
 use crate::layers;
 #[cfg(target_os = "linux")]
@@ -33,6 +35,8 @@ fn prepare(words: &[String]) -> Result<Option<(Command, File)>> {
         bail!("`modset launch` goes in a game's Steam launch options, as: modset launch {GAME}");
     };
     let game = this_game()?;
+    // Before `in_use`, which it would keep.
+    auto_update::start(&dirs::config()?);
     let in_use = layers::take(&game)?;
     let Some(state) = picked(&game)? else {
         return Ok(None);

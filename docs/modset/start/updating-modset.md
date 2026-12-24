@@ -1,16 +1,29 @@
 # Updating modset
 
+modset updates itself. It looks for a newer version once a day at most, in the background, when you start a game through
+it or apply a set. It checks that the new one runs before it replaces the old one.
+
+This only updates modset. Your mods stay as they are until you [update them](../sets/updating.md).
+
+If you installed it with nix or a system package, it leaves updates to that.
+
+To update now:
+
 ```
 modset self-update
 ```
 
-This replaces modset with the newest one, after checking that it runs. Your sets and games stay as they are. It never
-updates by itself. If you installed it with nix, use that to update it.
+## Turning it off
+
+Put this in `config.toml`, next to your [`sets` folder](../sets/README.md#where-sets-are):
+
+```toml
+auto-update = false
+```
 
 ## Another channel
 
-A channel is where new versions come from. To use somebody else's, or your own, put it in `config.toml`, next to your
-[`sets` folder](../sets/README.md#where-sets-are):
+A channel is where new versions come from. To use somebody else's, or your own, put it in `config.toml`:
 
 ```toml
 channel = "github:someone/their-fork"

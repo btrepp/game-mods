@@ -19,12 +19,25 @@ pub fn set_file(dir: &Path, set: &SetName) -> PathBuf {
 }
 
 /// The player's `config.toml`, which is about modset itself.
-#[derive(Default, Deserialize)]
+#[derive(Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Preferences {
     pub launch_options: Control,
     pub files: Files,
     pub channel: Channel,
+    /// Whether modset gets newer versions of itself without being asked.
+    pub auto_update: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            launch_options: Control::default(),
+            files: Files::default(),
+            channel: Channel::default(),
+            auto_update: true,
+        }
+    }
 }
 
 pub fn preferences(dir: &Path) -> Result<Preferences> {
