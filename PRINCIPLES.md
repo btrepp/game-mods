@@ -10,9 +10,11 @@ What to go by when it isn't obvious how to do something.
 - **You can override anything.** Nobody should have to fork a mod to change a setting or a download.
 - **There's no central list.** A package's name is where it is. Ours have no special place in modset.
 - **One way to do each thing.** A mod, a loader and a modpack are the same kind of thing, used differently.
-- **Work out what can be worked out**, instead of asking for it twice. Docs, links, versions and steps by hand
-  all come from the packages.
+- **Work out what can be worked out**, instead of asking for it twice. Docs, links and versions all come from the
+  packages.
 - **Leave no trace.** Uninstalling puts back what was there before.
+- **modset does it all.** Steps by hand and scripts are temporary, for what it can't do yet. Fix that by teaching
+  modset, not by writing more steps.
 
 ## Code
 

@@ -20,9 +20,12 @@ needs the other.
 
 ## Install
 
-Follow [INSTALL.md](INSTALL.md), which is also in the release zip. modset can't do it yet:
-MechWarriorVR's author doesn't allow re-uploading it, and Nexus needs an account. Their separate "UEVR
-Plugins" file isn't needed: the plugins are built here from their MIT source.
+For now, follow [INSTALL.md](INSTALL.md), which is also in the release zip. That's temporary, until modset can:
+
+- put files in the roaming app data folder, where UEVR's profile goes
+- move the game's own Oculus and OpenVR folders out of the way, and back
+- add a line to UE4SS's `mods.txt`
+- install `launch.sh`, which goes outside the game folder
 
 Then start WiVRn, connect the headset, and start the game from WiVRn's app list (or Steam).
 

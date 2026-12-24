@@ -6,5 +6,5 @@
 
 - Which device has what installed is private, and lives elsewhere.
 - In docs/steam-input-layouts.md, tag every fact verified/seen/exists/unverified.
-- Mods have no install scripts: modset installs them, and dist/by-hand.nix writes the steps by hand.
+- Don't add install scripts or steps by hand to a mod. If modset can't do something, say so and add it to modset.
 - The build in a FINDINGS.md is a note, not something to keep current.
