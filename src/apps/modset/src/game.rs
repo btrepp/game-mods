@@ -35,7 +35,7 @@ pub fn which(list: &ModList, lock: &Lock, packages: &Packages) -> Option<GamePla
         Some(place) => Some(place.clone()),
         None => match resolve::game(packages) {
             Some(facts) => facts.steam.map(GamePlace::Steam),
-            None if packages.is_empty() => lock.game.clone(),
+            None if resolve::no_mods(packages) => lock.game.clone(),
             None => None,
         },
     }

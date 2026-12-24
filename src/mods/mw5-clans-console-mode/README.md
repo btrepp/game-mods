@@ -21,8 +21,8 @@ Launch the game once.
 With [modset](../../apps/modset/README.md), quit the game and run:
 
 ```
-modset game add mw5-clans github:btrepp/game-mods#mw5-clans-console-mode
-modset apply
+modset add mw5-clans github:btrepp/game-mods#mw5-clans-console-mode
+modset apply mw5-clans
 ```
 
 If you installed it with the script before, run `./install.sh 0` first.

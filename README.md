@@ -17,12 +17,11 @@ mod hooks in.
 | [pragmata-steam-input](src/mods/pragmata-steam-input/) | PRAGMATA | Native Steam Input: the game's own actions and a default layout in Steam (via an XInput bridge) |
 | [stage-tour-random-song](src/mods/stage-tour-random-song/) | STAGE TOUR | One button in the song list jumps to a random song (native Linux build, BepInEx 6) |
 
-[modset](src/apps/modset/) installs them all except mw5-mercs-vr. Add the ones you want to a
-game's list, and apply it:
+[modset](src/apps/modset/) installs them all except mw5-mercs-vr. For example:
 
 ```
-modset game add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
-modset apply
+modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
+modset apply pragmata
 ```
 
 It's one program for Linux, Windows or macOS: [get it here](src/apps/modset/README.md).

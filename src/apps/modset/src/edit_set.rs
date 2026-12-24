@@ -5,10 +5,15 @@ use crate::package_id::{self, PackageId};
 use anyhow::{Context, Result, bail};
 use toml_edit::{DocumentMut, Item, Table, TableLike};
 
-pub fn add(set: &mut DocumentMut, name: &ListName, package: &PackageId) -> Result<()> {
-    if !set.contains_key("description") {
+/// Gives a new one what every set has.
+pub fn start(set: &mut DocumentMut, name: &ListName) {
+    if set.is_empty() {
         set.insert("description", Item::Value(name.to_string().into()));
+        set.insert("requires", Item::Table(Table::new()));
     }
+}
+
+pub fn add(set: &mut DocumentMut, package: &PackageId) -> Result<()> {
     let requires = set
         .entry("requires")
         .or_insert_with(|| Item::Table(Table::new()))
@@ -28,11 +33,8 @@ pub fn remove(set: &mut DocumentMut, package: &PackageId) -> Result<()> {
         let key = key_of(requires, package)?;
         Some((requires, key))
     }) else {
-        bail!("{package} isn't in it");
+        bail!("{package} isn't in there itself; `modset set list` shows what is");
     };
-    if requires.len() == 1 {
-        bail!("that's all it has, so delete the file instead");
-    }
     requires.remove(&key);
     let settings = set.get_mut("settings").and_then(Item::as_table_like_mut);
     settings.and_then(|settings| settings.remove(&key));
@@ -72,7 +74,10 @@ mod tests {
         let id = |id: &str| PackageId::try_from(id.to_owned());
         let add = |text: &str, to: &str| {
             let to = id(to)?;
-            text_of::<Manifest>(text, |set| add(set, &name, &to))
+            text_of::<Manifest>(text, |set| {
+                start(set, &name);
+                add(set, &to)
+            })
         };
         let remove = |text: &str, it: &str| {
             let it = id(it)?;
@@ -91,7 +96,10 @@ mod tests {
             remove(&set, "https://x.y/c.tar.gz")?.trim_end(),
             one.trim_end()
         );
-        assert!(remove(&one, "github:a/b#c").is_err(), "the last one");
+        assert!(
+            remove(&one, "github:a/b#c")?.contains("[requires]"),
+            "empty"
+        );
         assert!(remove(&two, "github:a/other").is_err());
         assert!(add(&one, "set:base")?.contains("base = \"set:base\""));
         Ok(())

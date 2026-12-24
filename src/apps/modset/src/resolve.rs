@@ -22,7 +22,7 @@ pub fn packages<'a>(
     package: impl Fn(&PackageId) -> Result<Package>,
 ) -> Result<Packages> {
     let mut found = Packages::new();
-    let listed = |role| move |id: &PackageId| (id.clone(), role, "your list".to_owned());
+    let listed = |role| move |id: &PackageId| (id.clone(), role, "the game's file".to_owned());
     let mut todo: Vec<(PackageId, Role, String)> = mods.map(listed(Role::Mod)).collect();
     todo.extend(game.map(listed(Role::Game)));
     while let Some((id, role, wanted_by)) = todo.pop() {
@@ -66,7 +66,7 @@ fn one_game(packages: &Packages) -> Result<()> {
     if let (Some(one), Some(other)) = (games.next(), games.next()) {
         bail!(
             "these mods are for different games: {one} and {other}; if that's the same game, \
-             put game = and one of those at the top of your list"
+             put game = and one of those at the top of the game's file"
         );
     }
     Ok(())
@@ -109,9 +109,9 @@ fn needs(packages: &Packages, id: &PackageId, other: &PackageId) -> bool {
     false
 }
 
-/// Whether every mod is off.
+/// Whether there are none, only the game or sets with nothing in them.
 pub fn no_mods(packages: &Packages) -> bool {
-    packages.values().all(|p| game_facts(&p.manifest).is_some())
+    packages.values().all(|p| p.manifest.platforms.is_empty())
 }
 
 #[cfg(test)]

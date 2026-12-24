@@ -144,7 +144,7 @@ pub fn merge(choices: &Choices, packages: &Packages, exe_dir: Option<&RelPath>) 
             if before.is_some_and(|before| before != value) {
                 let (section, key) = at;
                 bail!(
-                    "{id} and another mod disagree on [{section}] {key} in {dest}; pick one in your list, for both"
+                    "{id} and another mod disagree on [{section}] {key} in {dest}; pick one in the game's file, for both"
                 );
             }
         }
@@ -187,7 +187,7 @@ fn values(
         if let Some((by, _)) = said.iter().find(|(_, other)| other != value) {
             let (section, key) = at;
             bail!(
-                "{first} and {by} disagree on {id}'s [{section}] {key}; pick one in your list, in its settings"
+                "{first} and {by} disagree on {id}'s [{section}] {key}; pick one in the game's file, in its settings"
             );
         }
         values.insert(at, value.clone());

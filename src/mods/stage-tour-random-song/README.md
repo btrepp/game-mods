@@ -18,8 +18,8 @@ Made for the **native Linux build**, so don't switch the game to Proton for this
 With [modset](../../apps/modset/README.md), quit the game and run:
 
 ```
-modset game add stage-tour github:btrepp/game-mods#stage-tour-random-song
-modset apply
+modset add stage-tour github:btrepp/game-mods#stage-tour-random-song
+modset apply stage-tour
 ```
 
 If you installed it with the script before, run `./install.sh --uninstall --all` first.

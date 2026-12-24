@@ -12,8 +12,8 @@ reads Steam's actions and hands them to the game as Xbox buttons and sticks.
 With [modset](../../apps/modset/README.md), quit the game and run:
 
 ```
-modset game add pragmata github:btrepp/game-mods#pragmata-steam-input
-modset apply
+modset add pragmata github:btrepp/game-mods#pragmata-steam-input
+modset apply pragmata
 ```
 
 If you installed it with the script before, run `./install.sh --uninstall` first.

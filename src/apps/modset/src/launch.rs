@@ -96,7 +96,9 @@ pub fn update(
         Step::Conflict(needs) => {
             say!("  your Steam launch option is in the way: {now}");
             say!("    these mods need: {needs}");
-            say!("    put one that does both at the top of your list, as launch.command = '…'");
+            say!(
+                "    put one that does both at the top of the game's file, as launch.command = '…'"
+            );
             return None;
         }
         Step::Set(_) | Step::Clear if !apply => {

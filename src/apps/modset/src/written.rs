@@ -20,8 +20,7 @@ pub struct Written {
     by_hand: Option<String>,
     game: Option<Game>,
     /// Any name → the package. The names mean nothing outside this file.
-    #[serde(default)]
-    requires: BTreeMap<String, PackageId>,
+    requires: Option<BTreeMap<String, PackageId>>,
     /// By build of the game. A mod has to say, even if it's `any`, unless it
     /// only requires others.
     #[serde(default)]
@@ -45,7 +44,7 @@ impl TryFrom<Written> for Manifest {
         Ok(Self {
             description: written.description,
             game: written.game,
-            requires: by_package(written.requires, written.settings)?,
+            requires: by_package(written.requires.unwrap_or_default(), written.settings)?,
             by_hand: written.by_hand,
             platforms: written.platform,
             settings_file: written.settings_file,
@@ -54,9 +53,10 @@ impl TryFrom<Written> for Manifest {
     }
 }
 
-/// Whether it's only a set of other mods, with settings for them.
+/// Whether it's only a set of other mods, with settings for them. It can be empty, but has to
+/// have a `[requires]`.
 fn is_set(written: &Written) -> bool {
-    !written.requires.is_empty()
+    written.requires.is_some()
         && written.settings_file.is_none()
         && written.by_hand.is_none()
         && !written.settings.contains_key(SELF)
@@ -65,7 +65,7 @@ fn is_set(written: &Written) -> bool {
 /// A game's package only says things about it, so that mods needn't.
 fn check_game(written: &Written) -> Result<()> {
     let only_game = written.platform.is_empty()
-        && written.requires.is_empty()
+        && written.requires.is_none()
         && written.settings.is_empty()
         && written.settings_file.is_none()
         && written.by_hand.is_none();
@@ -145,6 +145,7 @@ mod tests {
         assert!(read("game.steam = 1").is_err(), "a mod that's a game");
         for good in [
             "game.steam = 1",
+            "[requires]",
             "game = 'github:t/g'\nrequires.x = 'github:t/a'\nsettings.x.k = 1",
         ] {
             let text = format!("description = ''\n{good}");

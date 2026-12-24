@@ -62,14 +62,7 @@ mod written;
 use anyhow::{Context, Result, bail};
 use args::{Args, Asked, Command};
 use game::Game;
-use list_name::ListName;
 use std::collections::BTreeMap;
-
-/// What every game's run needs.
-struct Setup {
-    args: Args,
-    steam: BTreeMap<app_id::AppId, Game>,
-}
 
 fn main() -> Result<()> {
     match args::parse(std::env::args().skip(1))? {
@@ -83,33 +76,12 @@ fn main() -> Result<()> {
 }
 
 fn run(args: Args) -> Result<()> {
-    let listed = config::games(&args.config)?;
-    let games = if args.games.is_empty() {
-        listed
-    } else {
-        args.games.clone()
-    };
     let steam = steam::installed(args.steam.as_deref())?;
-    let setup = Setup { args, steam };
-    let mut dirs = Vec::new();
-    for id in games {
-        dirs.extend(run_game(&setup, &id).with_context(|| id.to_string())?);
-    }
-    if setup.args.games.is_empty() && setup.args.command != Command::Update {
-        let modded = setup
-            .steam
-            .values()
-            .filter(|game| game.dir.join(state::FILE).exists());
-        modded
-            .filter(|game| !dirs.contains(&game.dir))
-            .for_each(report::unlisted);
-    }
-    Ok(())
+    run_game(&args, &steam).with_context(|| args.game.to_string())
 }
 
-/// Carries out the command for one game, and returns its folder if that was looked at.
-fn run_game(setup: &Setup, id: &ListName) -> Result<Option<std::path::PathBuf>> {
-    let Setup { args, steam } = setup;
+fn run_game(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
+    let id = &args.game;
     let list = config::list(&args.config, id)?;
     let lock_file = config::lock_file(&args.config, id);
     let lock = lock::load(&lock_file)?;
@@ -132,20 +104,18 @@ fn run_game(setup: &Setup, id: &ListName) -> Result<Option<std::path::PathBuf>> 
     }
     if args.command == Command::Update {
         report::updated(id, picks, lock::picks(&picked, set));
-        return Ok(None);
+        return Ok(());
     }
     let place = place.context(
         "which game is this? None of its mods say, so put game = and its package, or game.steam = and its app ID, at the top",
     )?;
     let game = game::locate(id, place, steam)?;
-    update(&setup.args, id, &game, &list, &packages)?;
-    Ok(Some(game.dir))
+    update(args, &game, &list, &packages)
 }
 
 /// Makes one game match its list, or for `plan`, says what that would change.
 fn update(
     args: &Args,
-    id: &ListName,
     game: &Game,
     list: &config::ModList,
     packages: &resolve::Packages,
@@ -167,7 +137,7 @@ fn update(
         )
     };
     let state = state::load(&game.dir)?;
-    one_list(args, id, &state)?;
+    one_list(args, &state)?;
     if game::is_updated(game, state.build) {
         say!(
             "  {} has updated since you last applied, so if a mod misbehaves, that may be why",
@@ -198,8 +168,8 @@ fn update(
     );
     if apply {
         after.launch = ours;
-        after.list = (!packages.is_empty()).then(|| id.clone());
-        after.build = game::build(game).filter(|_| !packages.is_empty());
+        after.list = (!resolve::no_mods(packages)).then(|| args.game.clone());
+        after.build = game::build(game).filter(|_| !resolve::no_mods(packages));
         state::save(&game.dir, &after)?;
         say!("  done");
     }
@@ -207,12 +177,13 @@ fn update(
 }
 
 /// Two lists for one game would keep removing each other's mods.
-fn one_list(args: &Args, id: &ListName, state: &state::State) -> Result<()> {
+fn one_list(args: &Args, state: &state::State) -> Result<()> {
     match &state.list {
-        Some(other) if other != id && config::list_file(&args.config, other).exists() => bail!(
-            "this game already follows your list {other}, and it can only follow one; put the \
-             mods in there, or delete that list"
-        ),
+        Some(other) if *other != args.game && config::list_file(&args.config, other).exists() => {
+            bail!(
+                "this game is already your {other}, so use that name instead, or delete its file in games"
+            )
+        }
         Some(_) | None => Ok(()),
     }
 }
@@ -230,7 +201,9 @@ fn warn_missing(
     for (id, chosen) in packages {
         if choices.get(id).is_some_and(|choice| choice.external) {
             for dest in collect::missing(chosen.variant, exe_dir, exists)? {
-                say!("  warning: your list says {id} is already installed, but {dest} isn't there");
+                say!(
+                    "  warning: the game's file says {id} is already installed, but {dest} isn't there"
+                );
             }
         }
     }

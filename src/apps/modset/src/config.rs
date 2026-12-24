@@ -9,6 +9,7 @@ use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
 use serde::de::{DeserializeOwned, Error as _};
 use serde::{Deserialize, Deserializer};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 /// One game's list of mods: the desired state of its folder.
@@ -48,18 +49,19 @@ pub fn set_file(dir: &Path, set: &ListName) -> PathBuf {
 
 /// Every game with a list.
 pub fn games(dir: &Path) -> Result<Vec<ListName>> {
-    names(&dir.join("games")).context("no mod lists")
+    names(&dir.join("games"))
 }
 
 /// Every set the player has.
 pub fn sets(dir: &Path) -> Result<Vec<ListName>> {
-    names(&dir.join("sets")).context("no sets")
+    names(&dir.join("sets"))
 }
 
 fn names(dir: &Path) -> Result<Vec<ListName>> {
-    let entries = dir
-        .read_dir()
-        .with_context(|| format!("reading {}", dir.display()))?;
+    let entries = match dir.read_dir() {
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        read => read.with_context(|| format!("reading {}", dir.display()))?,
+    };
     let mut names = Vec::new();
     for entry in entries {
         let path = entry?.path();
@@ -72,15 +74,16 @@ fn names(dir: &Path) -> Result<Vec<ListName>> {
             names.push(ListName::try_from(name).with_context(|| path.display().to_string())?);
         }
     }
-    if names.is_empty() {
-        bail!("{} has none", dir.display());
-    }
     names.sort();
     Ok(names)
 }
 
 pub fn list(dir: &Path, game: &ListName) -> Result<ModList> {
-    let (mut list, base) = read::<ModList>(&list_file(dir, game))?;
+    let file = list_file(dir, game);
+    if !file.exists() {
+        bail!("you have no game called that; `modset add {game} MOD` starts one");
+    }
+    let (mut list, base) = read::<ModList>(&file)?;
     choice::anchor(&mut list.mods, list.game.place.as_mut(), &base);
     Ok(list)
 }

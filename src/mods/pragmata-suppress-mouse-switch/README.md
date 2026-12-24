@@ -15,8 +15,8 @@ functions, so a game update can break it. `install.sh` refuses untested builds u
 With [modset](../../apps/modset/README.md), quit the game and run:
 
 ```
-modset game add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
-modset apply
+modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
+modset apply pragmata
 ```
 
 If you installed it with the script before, run `./install.sh --uninstall` first.

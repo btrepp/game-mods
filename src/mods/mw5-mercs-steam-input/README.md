@@ -20,8 +20,8 @@ Controller; on other pads, place the extra actions yourself.
 With [modset](../../apps/modset/README.md), quit the game and run:
 
 ```
-modset game add mw5-mercs github:btrepp/game-mods#mw5-mercs-steam-input
-modset apply
+modset add mw5-mercs github:btrepp/game-mods#mw5-mercs-steam-input
+modset apply mw5-mercs
 ```
 
 If you installed it with the script before, run `./install.sh --uninstall` first.
