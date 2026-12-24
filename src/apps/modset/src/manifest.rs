@@ -13,6 +13,7 @@ use crate::platform::Platform;
 use crate::rel_path::RelPath;
 use crate::settings::{Asked, SettingsFile};
 use crate::tag::Tag;
+use crate::unpack::Archive;
 use crate::written::Written;
 use anyhow::{Result, bail};
 use serde::Deserialize;
@@ -161,7 +162,7 @@ pub enum OwnFiles {
 pub struct OwnArchive {
     /// The folder in it that has the manifest.
     pub root: RelPath,
-    pub bytes: Vec<u8>,
+    pub bytes: Archive,
 }
 
 #[derive(Clone, Debug)]

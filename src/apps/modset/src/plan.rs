@@ -1,9 +1,10 @@
 //! What has to change for the game folder to match. Pure: it only compares contents.
 
 use crate::collect::{Kind, Wanted, WantedFiles};
+use crate::content::{self, Content};
 use crate::copies::Copies;
 use crate::dest::Dest;
-use crate::digest;
+use crate::digest::{self, Digest};
 use crate::hide::Hiding;
 use crate::settings::{self, Change, Fixed, Path, Values};
 use crate::state::{Owned, OwnedFiles, Setting, State, is_untouched, owned};
@@ -52,7 +53,7 @@ pub fn make(
     wanted: WantedFiles,
     settings: &Fixed,
     state: &State,
-    on_disk: impl Fn(&Dest) -> Result<Option<Vec<u8>>>,
+    on_disk: impl Fn(&Dest) -> Result<Option<Content>>,
 ) -> Result<Plan> {
     let mut plan = Plan::default();
     let mut dropped = dropped(&state.settings, settings);
@@ -62,7 +63,7 @@ pub fn make(
         .filter(|(path, _)| !wanted.contains_key(path))
     {
         match on_disk(path)? {
-            Some(now) if is_untouched(was, &digest::of(&now)) => {
+            Some(now) if is_untouched(was, &content::digest(&now)?) => {
                 dropped.remove(path);
                 plan.remove.push(path.clone());
             }
@@ -73,7 +74,8 @@ pub fn make(
     for (path, file) in wanted {
         let (was, now) = (state.files.get(&path), on_disk(&path)?);
         let undo = dropped.remove(&path).unwrap_or_default();
-        let still_owned = match judge(&file, was, now.as_deref()) {
+        let sum = now.as_ref().map(content::digest).transpose()?;
+        let still_owned = match judge(&file, was, sum.as_ref()) {
             Verdict::Write => {
                 let entry = ownership(&file);
                 if file.kind == Kind::Default {
@@ -85,7 +87,10 @@ pub fn make(
             }
             Verdict::Keep(entry) => entry,
             Verdict::Settings => {
-                let now = now.unwrap_or_default();
+                let now = now
+                    .map(content::into_bytes)
+                    .transpose()?
+                    .unwrap_or_default();
                 let edit = edit(&path, &undo, settings.get(&path), &now)?;
                 plan.settings
                     .extend(remember(&path, settings, Some(&edit), &state.settings));
@@ -105,7 +110,7 @@ pub fn make(
     }
     for (path, undo) in dropped {
         if let Some(now) = on_disk(&path)? {
-            let edit = edit(&path, &undo, None, &now)?;
+            let edit = edit(&path, &undo, None, &content::into_bytes(now)?)?;
             plan.edit
                 .extend(Some(edit).filter(|edit| !edit.changes.is_empty()));
         }
@@ -163,12 +168,12 @@ fn remember(path: &Dest, settings: &Fixed, edit: Option<&Edit>, made: &[Setting]
     values.iter().filter_map(one).collect()
 }
 
-fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdict {
-    match (on_disk.map(digest::of), file.kind) {
+fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&Digest>) -> Verdict {
+    match (on_disk, file.kind) {
         (None, _) => Verdict::Write,
         (Some(_), Kind::Default) => Verdict::Settings,
-        (Some(now), _) if now == file.sha256 => Verdict::Keep(owned.map(|_| ownership(file))),
-        (Some(now), _) if owned.is_some_and(|o| is_untouched(o, &now)) => Verdict::Write,
+        (Some(now), _) if *now == file.sha256 => Verdict::Keep(owned.map(|_| ownership(file))),
+        (Some(now), _) if owned.is_some_and(|o| is_untouched(o, now)) => Verdict::Write,
         (Some(_), Kind::ShippedSettings) if owned.is_some() => Verdict::Settings,
         (Some(_), Kind::Shipped | Kind::ShippedSettings) => Verdict::Blocked,
     }
@@ -239,7 +244,7 @@ mod tests {
                     kind,
                     executable: false,
                     sha256,
-                    bytes,
+                    content: Content::Here(bytes),
                 },
             );
         }
@@ -252,7 +257,7 @@ mod tests {
             ..State::default()
         };
         make(wanted, &Fixed::new(), &state, |_| {
-            Ok(disk.map(|text| text.as_bytes().to_vec()))
+            Ok(disk.map(|text| Content::Here(text.as_bytes().to_vec())))
         })
     }
 
@@ -357,7 +362,7 @@ mod tests {
                 ..State::default()
             };
             make(wanted, &settings, &state, |_| {
-                Ok(disk.map(|t| t.as_bytes().to_vec()))
+                Ok(disk.map(|t| Content::Here(t.as_bytes().to_vec())))
             })
         };
         let created = run(None, None)?;
@@ -387,7 +392,7 @@ mod tests {
             let (settings, mut wanted) = (fixed("%LOCALAPPDATA%/a.ini", list)?, WantedFiles::new());
             settings::overlay(&settings, &mut wanted)?;
             let plan = make(wanted, &settings, state, |_| {
-                Ok(Some(disk.as_bytes().to_vec()))
+                Ok(Some(Content::Here(disk.as_bytes().to_vec())))
             })?;
             let text = plan
                 .edit

@@ -1,8 +1,9 @@
 //! Packages in archives: a package's manifest, and the files it wants.
 
+use crate::content::{self, Content};
 use crate::definition::{self, Definition, File};
 use crate::rel_path::{RelPath, relocate};
-use crate::unpack;
+use crate::unpack::{self, Archive};
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,11 +15,11 @@ pub struct Opened {
 }
 
 /// `alone` is which file it is, if it's not an archive.
-pub fn open(package: &[u8], alone: File) -> Result<Opened> {
+pub fn open(package: &Archive, alone: File) -> Result<Opened> {
     if unpack::kind(package).is_some() {
         return open_archive(package);
     }
-    let definition = definition::read(&[(alone, package.to_vec())])
+    let definition = definition::read(&[(alone, package.as_ref().clone())])
         .with_context(|| format!("it isn't a {} file, so it's read as text", unpack::KINDS))?;
     Ok(Opened {
         root: None,
@@ -26,14 +27,14 @@ pub fn open(package: &[u8], alone: File) -> Result<Opened> {
     })
 }
 
-fn open_archive(archive: &[u8]) -> Result<Opened> {
+fn open_archive(archive: &Archive) -> Result<Opened> {
     let (mut top, mut files) = (None, Vec::new());
     for found in unpack::files(archive, &mut |name| Ok(root(name).is_some()))? {
         if let Some((folder, file)) = root(&found.name) {
             if top.get_or_insert_with(|| folder.clone()) != &folder {
                 bail!("it has packages in several folders");
             }
-            files.push((file, found.bytes));
+            files.push((file, content::into_bytes(found.content)?));
         }
     }
     Ok(Opened {
@@ -55,13 +56,13 @@ fn root(name: &str) -> Option<(RelPath, File)> {
 pub struct Picked {
     /// Its path in the game folder.
     pub path: RelPath,
-    pub bytes: Vec<u8>,
+    pub content: Content,
     pub executable: bool,
 }
 
 /// The wanted files, given where each goes in the game folder.
 pub fn pick(
-    archive: &[u8],
+    archive: &Archive,
     root: &RelPath,
     files: &BTreeMap<RelPath, RelPath>,
 ) -> Result<Vec<Picked>> {
@@ -76,13 +77,19 @@ pub fn pick(
     }
     let mut picked = Vec::new();
     for file in unpacked {
-        for (_, path) in destinations(&file.name, root, files)? {
-            picked.push(Picked {
-                path,
-                bytes: file.bytes.clone(),
-                executable: file.executable,
-            });
-        }
+        let mut paths = destinations(&file.name, root, files)?;
+        let last = paths.pop();
+        let to = |path, content| Picked {
+            path,
+            content,
+            executable: file.executable,
+        };
+        picked.extend(
+            paths
+                .into_iter()
+                .map(|(_, path)| to(path, file.content.clone())),
+        );
+        picked.extend(last.map(|(_, path)| to(path, file.content)));
     }
     Ok(picked)
 }
@@ -115,13 +122,17 @@ fn destinations<'a>(
 mod tests {
     use super::*;
 
+    fn archive(bytes: &[u8]) -> Archive {
+        Archive::new(bytes.to_vec())
+    }
+
     #[test]
     fn a_manifest_on_its_own_is_a_package() -> Result<()> {
-        let opened = open(b"description = 'x'", File::Mod)?;
+        let opened = open(&archive(b"description = 'x'"), File::Mod)?;
         assert!(opened.root.is_none());
         assert_eq!(opened.definition.manifest.description, "x");
         for bad in [b"<html></html>".as_slice(), b"PK, not really", b"\xff"] {
-            assert!(open(bad, File::Mod).is_err());
+            assert!(open(&archive(bad), File::Mod).is_err());
         }
         Ok(())
     }

@@ -1,5 +1,6 @@
 //! Reading and changing files in a game folder, or another place that mods install to.
 
+use crate::content::{self, Content};
 use crate::rel_path::RelPath;
 use crate::tree::{self, Place, Tree};
 use anyhow::{Context, Result, bail};
@@ -11,7 +12,7 @@ pub fn exists(tree: &Tree, path: &RelPath) -> bool {
 }
 
 /// Its contents, or `None` if it isn't there.
-pub fn read(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
+pub fn read(tree: &Tree, path: &RelPath) -> Result<Option<Content>> {
     let place = inside(tree, path)?;
     let Some(file) = tree::seen(&place) else {
         return Ok(None);
@@ -20,7 +21,7 @@ pub fn read(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
 }
 
 /// Only modset's own, or only the game's under that.
-pub fn read_own(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
+pub fn read_own(tree: &Tree, path: &RelPath) -> Result<Option<Content>> {
     let own = inside(tree, path)?.own;
     if tree::is_gone(&own) {
         return Ok(None);
@@ -28,7 +29,7 @@ pub fn read_own(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
     contents(&own).with_context(|| format!("reading {path}"))
 }
 
-pub fn read_below(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
+pub fn read_below(tree: &Tree, path: &RelPath) -> Result<Option<Content>> {
     let below = inside(tree, path)?.below;
     let found = below.as_deref().map(contents).transpose();
     Ok(found.with_context(|| format!("reading {path}"))?.flatten())
@@ -40,25 +41,32 @@ pub fn has_own(tree: &Tree, path: &RelPath) -> Result<bool> {
     Ok(place.below.is_none() || place.own.symlink_metadata().is_ok())
 }
 
-fn contents(file: &Path) -> Result<Option<Vec<u8>>> {
-    match std::fs::read(file) {
-        Ok(bytes) => Ok(Some(bytes)),
+fn contents(file: &Path) -> Result<Option<Content>> {
+    match content::of_file(file) {
+        Ok(content) => Ok(Some(content)),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e.into()),
     }
 }
 
-pub fn write(tree: &Tree, path: &RelPath, bytes: &[u8], executable: bool) -> Result<()> {
+pub fn write(tree: &Tree, path: &RelPath, content: &Content, executable: bool) -> Result<()> {
     let place = inside(tree, path)?;
     let below = place.below.as_deref().map(contents).transpose();
+    let is_right = |below: Content| content::is_same(&below, content);
     // The game's own is right again, so there's no need for another over it.
-    if !executable && below.is_ok_and(|below| below.flatten().as_deref() == Some(bytes)) {
+    if !executable
+        && below.is_ok_and(|below| {
+            below
+                .flatten()
+                .is_some_and(|b| is_right(b).unwrap_or(false))
+        })
+    {
         return remove(tree, path);
     }
     if let Some(dir) = place.own.parent() {
         tree::make_dir(tree, dir)?;
     }
-    replace(&place.own, bytes, executable).with_context(|| format!("writing {path}"))
+    swap_in(&place.own, content, executable).with_context(|| format!("writing {path}"))
 }
 
 /// Deletes the file, then any folders that leaves empty. Never what's below.
@@ -124,7 +132,7 @@ pub fn put_back(tree: &Tree, path: &RelPath) -> Result<()> {
 }
 
 /// A file in a folder that's aside, or that file itself.
-pub fn read_aside(tree: &Tree, folder: &RelPath, file: &RelPath) -> Result<Option<Vec<u8>>> {
+pub fn read_aside(tree: &Tree, folder: &RelPath, file: &RelPath) -> Result<Option<Content>> {
     let away = RelPath::try_from(format!("{folder}{ASIDE}"))?;
     let names = file
         .as_str()
@@ -182,11 +190,15 @@ fn move_all(from: &Path, to: &Path, newer: bool) -> Result<()> {
     Ok(())
 }
 
-/// Swaps the whole file in at once, so an interrupted write never leaves half of it.
-pub fn replace(file: &Path, bytes: &[u8], executable: bool) -> Result<()> {
+pub fn replace(file: &Path, bytes: Vec<u8>) -> Result<()> {
+    swap_in(file, &Content::Here(bytes), false)
+}
+
+/// The whole file at once, so an interrupted write never leaves half of it.
+fn swap_in(file: &Path, content: &Content, executable: bool) -> Result<()> {
     let mut temp = file.as_os_str().to_owned();
     temp.push(".modset-tmp");
-    std::fs::write(&temp, bytes)?;
+    content::write(content, &mut std::fs::File::create(&temp)?)?;
     if executable {
         make_executable(Path::new(&temp))?;
     }
@@ -226,6 +238,19 @@ pub fn make_executable(_: &Path) -> Result<()> {
 mod tests {
     use super::*;
 
+    fn put(tree: &Tree, path: &RelPath, bytes: &[u8], executable: bool) -> Result<()> {
+        write(tree, path, &Content::Here(bytes.to_vec()), executable)
+    }
+
+    fn bytes(tree: &Tree, path: &RelPath) -> Result<Option<Vec<u8>>> {
+        read(tree, path)?.map(content::into_bytes).transpose()
+    }
+
+    fn aside_bytes(tree: &Tree, folder: &RelPath, file: &RelPath) -> Result<Option<Vec<u8>>> {
+        let found = read_aside(tree, folder, file)?;
+        found.map(content::into_bytes).transpose()
+    }
+
     #[test]
     fn puts_the_newest_back() -> Result<()> {
         let dir = std::env::temp_dir().join(format!("modset-hide-{}", std::process::id()));
@@ -233,17 +258,17 @@ mod tests {
         let path = |text: &str| RelPath::try_from(text.to_owned());
         let (folder, both, old) = (path("x")?, path("x/both")?, path("x/deep/old")?);
         let text =
-            |file| read(&game, file).map(|b| b.map(|b| String::from_utf8_lossy(&b).into_owned()));
-        write(&game, &both, b"old", false)?;
-        write(&game, &old, b"old", false)?;
+            |file| bytes(&game, file).map(|b| b.map(|b| String::from_utf8_lossy(&b).into_owned()));
+        put(&game, &both, b"old", false)?;
+        put(&game, &old, b"old", false)?;
         set_aside(&game, &folder)?;
         assert!(!is_there(&game, &folder)? && is_aside(&game, &folder)?);
-        assert_eq!(read_aside(&game, &folder, &old)?, Some(b"old".to_vec()));
+        assert_eq!(aside_bytes(&game, &folder, &old)?, Some(b"old".to_vec()));
         // Steam brings one back, before modset runs again and after.
-        write(&game, &both, b"new", false)?;
+        put(&game, &both, b"new", false)?;
         set_aside(&game, &folder)?;
-        assert_eq!(read_aside(&game, &folder, &both)?, Some(b"new".to_vec()));
-        write(&game, &both, b"newer", false)?;
+        assert_eq!(aside_bytes(&game, &folder, &both)?, Some(b"new".to_vec()));
+        put(&game, &both, b"newer", false)?;
         put_back(&game, &folder)?;
         assert_eq!(text(&both)?.as_deref(), Some("newer"));
         assert_eq!(text(&old)?.as_deref(), Some("old"));
@@ -260,8 +285,8 @@ mod tests {
         let game = plain(&dir);
         std::fs::create_dir_all(dir.join("BepInEx/Plugins"))?;
         let path = |text: &str| RelPath::try_from(text.to_owned());
-        write(&game, &path("bepinex/plugins/Mod/a.dll")?, b"1", false)?;
-        write(&game, &path("BepInEx/PLUGINS/mod/A.dll")?, b"2", false)?;
+        put(&game, &path("bepinex/plugins/Mod/a.dll")?, b"1", false)?;
+        put(&game, &path("BepInEx/PLUGINS/mod/A.dll")?, b"2", false)?;
         let there = std::fs::read(dir.join("BepInEx/Plugins/Mod/a.dll"))?;
         assert_eq!(there, b"2");
         assert_eq!(dir.read_dir()?.count(), 1);
@@ -289,34 +314,34 @@ mod tests {
             path("Data/VR")?,
         );
         let plugin = path("Data/VR/x.dll")?;
-        write(&game, &ini, b"old", false)?;
-        write(&game, &plugin, b"vr", false)?;
+        put(&game, &ini, b"old", false)?;
+        put(&game, &plugin, b"vr", false)?;
         std::fs::create_dir_all(&both.own)?;
 
-        write(&both, &ini, b"new", false)?;
-        write(&both, &dll, b"mod", false)?;
+        put(&both, &ini, b"new", false)?;
+        put(&both, &dll, b"mod", false)?;
         set_aside(&both, &vr)?;
-        assert_eq!(read(&both, &ini)?, Some(b"new".to_vec()));
-        assert_eq!(read(&game, &ini)?, Some(b"old".to_vec()));
+        assert_eq!(bytes(&both, &ini)?, Some(b"new".to_vec()));
+        assert_eq!(bytes(&game, &ini)?, Some(b"old".to_vec()));
         assert!(
             both.own.join("Data/Mods/m.dll").exists(),
             "in the game's letter case"
         );
         assert!(!is_there(&both, &vr)? && is_aside(&both, &vr)? && is_there(&game, &vr)?);
-        assert_eq!(read(&both, &plugin)?, None);
-        assert_eq!(read_aside(&both, &vr, &plugin)?, Some(b"vr".to_vec()));
+        assert_eq!(bytes(&both, &plugin)?, None);
+        assert_eq!(aside_bytes(&both, &vr, &plugin)?, Some(b"vr".to_vec()));
 
         put_back(&both, &vr)?;
-        assert_eq!(read(&both, &plugin)?, Some(b"vr".to_vec()));
+        assert_eq!(bytes(&both, &plugin)?, Some(b"vr".to_vec()));
         remove(&both, &dll)?;
-        write(&both, &ini, b"old", false)?;
+        put(&both, &ini, b"old", false)?;
         remove(&both, &plugin)?;
         assert_eq!(both.own.read_dir()?.count(), 0, "nothing left over");
-        assert_eq!(read(&game, &plugin)?, Some(b"vr".to_vec()));
+        assert_eq!(bytes(&game, &plugin)?, Some(b"vr".to_vec()));
         // Something can go where the game deleted a folder.
         set_aside(&both, &vr)?;
-        write(&both, &plugin, b"mod", false)?;
-        assert_eq!(read(&both, &plugin)?, Some(b"mod".to_vec()));
+        put(&both, &plugin, b"mod", false)?;
+        assert_eq!(bytes(&both, &plugin)?, Some(b"mod".to_vec()));
         Ok(std::fs::remove_dir_all(&dir)?)
     }
 }

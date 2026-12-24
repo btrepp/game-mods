@@ -3,6 +3,7 @@
 use crate::archive::{self, Picked};
 use crate::bps;
 use crate::choice::{Choice, Choices};
+use crate::content::{self, Content};
 use crate::dest::{self, Dest};
 use crate::digest::{self, Digest};
 use crate::dirs;
@@ -15,6 +16,7 @@ use crate::over::{self, Claim, Replaced};
 use crate::package_id::PackageId;
 use crate::platform::{AllChosen, Chosen};
 use crate::rel_path::RelPath;
+use crate::unpack::Archive;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
@@ -33,7 +35,7 @@ pub struct Wanted {
     pub kind: Kind,
     pub executable: bool,
     pub sha256: Digest,
-    pub bytes: Vec<u8>,
+    pub content: Content,
 }
 
 pub type WantedFiles = BTreeMap<Dest, Wanted>;
@@ -143,7 +145,11 @@ fn archive(source: &Source, mirror: Option<&Link>) -> Result<Vec<u8>> {
 fn shipped(chosen: &Chosen, part: &Variant, mirror: Option<&Link>) -> Result<Vec<Picked>> {
     let Variant { files, source, .. } = part;
     match source {
-        Some(source) => archive::pick(&archive(source, mirror)?, &RelPath::folder(), files),
+        Some(source) => archive::pick(
+            &Archive::new(archive(source, mirror)?),
+            &RelPath::folder(),
+            files,
+        ),
         None => own(chosen, files),
     }
 }
@@ -189,11 +195,15 @@ fn patch(
                 .with_context(context)?;
             let patch = own(chosen, &BTreeMap::from([(patch.clone(), patch.clone())]))?;
             let patch = patch
-                .first()
+                .into_iter()
+                .next()
                 .context("it isn't in the package")
                 .with_context(context)?;
-            file.bytes = bps::apply(&patch.bytes, &file.bytes).with_context(context)?;
-            file.sha256 = digest::of(&file.bytes);
+            let patch = content::into_bytes(patch.content)?;
+            let original = content::into_bytes(file.content.clone())?;
+            let patched = bps::apply(&patch, &original).with_context(context)?;
+            file.sha256 = digest::of(&patched);
+            file.content = Content::Here(patched);
         }
     }
     Ok(())
@@ -214,11 +224,11 @@ fn package_files(
     }
     let wanted = |Picked {
                       path,
-                      bytes,
+                      content,
                       executable,
                   }: Picked|
      -> Result<(Dest, Wanted)> {
-        let sha256 = digest::of(&bytes);
+        let sha256 = content::digest(&content)?;
         let dest = dest::resolve(&path, exe_dir)?;
         Ok((
             dest,
@@ -226,7 +236,7 @@ fn package_files(
                 kind: Kind::Shipped,
                 executable,
                 sha256,
-                bytes,
+                content,
             },
         ))
     };

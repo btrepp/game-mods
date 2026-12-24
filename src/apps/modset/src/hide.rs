@@ -3,6 +3,7 @@
 
 use crate::choice::Choices;
 use crate::collect::WantedFiles;
+use crate::content::Content;
 use crate::dest::{self, Dest, Root};
 use crate::game::{self, Game};
 use crate::game_dir;
@@ -79,7 +80,7 @@ pub fn plan(
 }
 
 /// A file's contents as they'll be once `put_back` is.
-pub fn read(game: &Game, hiding: &Hiding, file: &Dest) -> Result<Option<Vec<u8>>> {
+pub fn read(game: &Game, hiding: &Hiding, file: &Dest) -> Result<Option<Content>> {
     let root = game::root(game, file.root)?;
     let now = game_dir::read(&root, &file.path)?;
     let folder = hiding.put_back.iter().find(|folder| is_in(file, folder));

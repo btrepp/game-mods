@@ -1,6 +1,7 @@
 //! Moving what's installed from the game's folder to modset's, or back. All of it is worked out before
 //! anything changes, so this can say what will be where once the old install is out.
 
+use crate::content::Content;
 use crate::dest::{Dest, Root};
 use crate::game::{self, Game};
 use crate::game_dir;
@@ -15,7 +16,7 @@ pub struct Leaving<'a> {
 }
 
 /// What a file will be in the new place.
-pub fn read(leaving: &Leaving, to: &Game, file: &Dest) -> Result<Option<Vec<u8>>> {
+pub fn read(leaving: &Leaving, to: &Game, file: &Dest) -> Result<Option<Content>> {
     let tree = game::root(to, file.root)?;
     let is_new_place = match file.root {
         // The game's folder has nothing of modset's, or modset's has its own say in this.
@@ -30,7 +31,7 @@ pub fn read(leaving: &Leaving, to: &Game, file: &Dest) -> Result<Option<Vec<u8>>
         return Ok(None);
     }
     match plan.edit.iter().find(|edit| edit.path == *file) {
-        Some(edit) => Ok(Some(edit.bytes.clone())),
+        Some(edit) => Ok(Some(Content::Here(edit.bytes.clone()))),
         None => hide::read(from, &plan.hiding, file),
     }
 }

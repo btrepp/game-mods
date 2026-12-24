@@ -1,6 +1,7 @@
 //! The files that a package in a git repo installs.
 
 use crate::archive::Picked;
+use crate::content::Content;
 use crate::definition;
 use crate::git::{self, Repo};
 use crate::git_folder::GitFolder;
@@ -30,7 +31,7 @@ pub fn pick(
                 let bytes = file(&repo, &entry).with_context(|| path.to_string())?;
                 picked.push(Picked {
                     path: dest,
-                    bytes,
+                    content: Content::Here(bytes),
                     executable: entry.mode == Mode::Program,
                 });
             }

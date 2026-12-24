@@ -1,5 +1,6 @@
 //! Carries out a plan.
 
+use crate::content::Content;
 use crate::game::{self, Game};
 use crate::game_dir;
 use crate::plan::Plan;
@@ -24,7 +25,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
         game_dir::write(
             &game::root(game, path.root)?,
             &path.path,
-            &file.bytes,
+            &file.content,
             file.executable,
         )?;
     }
@@ -32,7 +33,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
         game_dir::write(
             &game::root(game, edit.path.root)?,
             &edit.path.path,
-            &edit.bytes,
+            &Content::Here(edit.bytes.clone()),
             false,
         )?;
     }
@@ -137,7 +138,7 @@ mod tests {
         let state = claimed(&to("3"), &claimed(&to("2"), &before, None), None);
         let undo = |disk: &str| {
             plan::make(WantedFiles::new(), &Fixed::new(), &state, |_| {
-                Ok(Some(disk.as_bytes().to_vec()))
+                Ok(Some(Content::Here(disk.as_bytes().to_vec())))
             })
         };
         for ours in ["1", "2", "3"] {

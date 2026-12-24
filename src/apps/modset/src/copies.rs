@@ -1,6 +1,7 @@
 //! Copies of the game's own files with a setting changed in them, which hide the real ones when mods
 //! are layered. When Steam updates the real one, the copy has to be made again from that.
 
+use crate::content;
 use crate::dest::{Dest, Root};
 use crate::digest::{self, Digest};
 use crate::game::{self, Game};
@@ -28,8 +29,11 @@ pub fn stale(game: &Game, copies: &Copies, settings: &Fixed) -> Result<BTreeSet<
     for (path, copy) in copies {
         let tree = game::root(game, path.root)?;
         let is_ours = game_dir::read_own(&tree, &path.path)?
-            .is_some_and(|now| is_untouched(&copy.to, &digest::of(&now)));
-        let real = game_dir::read_below(&tree, &path.path)?.map(|real| digest::of(&real));
+            .map(|now| content::digest(&now))
+            .transpose()?
+            .is_some_and(|now| is_untouched(&copy.to, &now));
+        let real = game_dir::read_below(&tree, &path.path)?;
+        let real = real.map(|real| content::digest(&real)).transpose()?;
         if is_ours && (real.as_ref() != Some(&copy.from) || !settings.contains_key(path)) {
             stale.insert(path.clone());
         }
@@ -52,12 +56,14 @@ pub fn after(
             continue;
         };
         let own = game_dir::read_own(&tree, &path.path)?;
+        let own = own.map(|own| content::digest(&own)).transpose()?;
         let is_ours = own.is_none_or(|own| {
             let made = before.get(path);
-            made.is_some_and(|copy| is_untouched(&copy.to, &digest::of(&own)))
+            made.is_some_and(|copy| is_untouched(&copy.to, &own))
         });
-        if is_ours && real != *bytes {
-            let (from, to) = (digest::of(&real), owned(digest::of(bytes)));
+        let (from, to) = (content::digest(&real)?, digest::of(bytes));
+        if is_ours && from != to {
+            let to = owned(to);
             copies.insert(path.clone(), Copied { from, to });
         } else {
             copies.remove(path);

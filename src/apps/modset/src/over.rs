@@ -67,6 +67,7 @@ fn winner<'a>(path: &Dest, ids: &[&'a PackageId], choices: &Choices) -> Result<&
 mod tests {
     use super::*;
     use crate::collect::Kind;
+    use crate::content::{self, Content};
     use crate::digest;
 
     /// Whose file is used, if all of these have it.
@@ -83,12 +84,13 @@ mod tests {
                 kind: Kind::Shipped,
                 executable: false,
                 sha256: digest::of(b""),
-                bytes: PackageId::to_string(id).into_bytes(),
+                content: Content::Here(PackageId::to_string(id).into_bytes()),
             },
         };
         let claims = BTreeMap::from([(path.clone(), ids.iter().map(claim).collect())]);
         let Collected { wanted, replaced } = settle(claims, &toml::from_str(choices)?)?;
-        let file = wanted.get(&path).map(|file| file.bytes.clone());
+        let file = wanted.get(&path).map(|file| file.content.clone());
+        let file = file.map(content::into_bytes).transpose()?;
         Ok((String::from_utf8(file.unwrap_or_default())?, replaced.len()))
     }
 

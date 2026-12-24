@@ -4,6 +4,7 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use std::fmt;
+use std::io::{Read, Write};
 use std::path::Path;
 
 /// Invariant: 64 lowercase hex digits.
@@ -41,7 +42,26 @@ pub fn of(bytes: &[u8]) -> Digest {
 
 /// Without having all of it in memory.
 pub fn of_file(path: &Path) -> std::io::Result<Digest> {
-    let mut sha256 = Sha256::new();
-    std::io::copy(&mut std::fs::File::open(path)?, &mut sha256)?;
-    Ok(Digest(format!("{:x}", sha256.finalize())))
+    copy(&mut std::fs::File::open(path)?, &mut std::io::sink())
+}
+
+/// What went from one to the other.
+pub fn copy(from: &mut dyn Read, to: &mut dyn Write) -> std::io::Result<Digest> {
+    let mut both = Both(Sha256::new(), to);
+    std::io::copy(from, &mut both)?;
+    Ok(Digest(format!("{:x}", both.0.finalize())))
+}
+
+struct Both<'a>(Sha256, &'a mut dyn Write);
+
+impl Write for Both<'_> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.1.write_all(bytes)?;
+        self.0.update(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.1.flush()
+    }
 }

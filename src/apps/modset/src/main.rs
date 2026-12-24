@@ -32,6 +32,7 @@ mod channel;
 mod choice;
 mod collect;
 mod config;
+mod content;
 mod control;
 mod copies;
 mod definition;

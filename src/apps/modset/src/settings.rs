@@ -1,6 +1,7 @@
 //! Values that packages set in settings files.
 
 use crate::collect::{Kind, Wanted, WantedFiles};
+use crate::content::{self, Content};
 use crate::dest::{self, Dest};
 use crate::digest;
 use crate::format::{self, Format};
@@ -246,12 +247,14 @@ pub fn overlay(settings: &Fixed, wanted: &mut WantedFiles) -> Result<()> {
             kind: Kind::Default,
             executable: false,
             sha256: digest::of(&[]),
-            bytes: Vec::new(),
+            content: Content::Here(Vec::new()),
         });
-        entry.bytes = apply(file, &entry.bytes)
+        let before = content::into_bytes(entry.content.clone())?;
+        let after = apply(file, &before)
             .with_context(|| format!("settings for {path}"))?
             .0;
-        entry.sha256 = digest::of(&entry.bytes);
+        entry.sha256 = digest::of(&after);
+        entry.content = Content::Here(after);
     }
     Ok(())
 }

@@ -1,8 +1,9 @@
 //! Replacing modset with a newer one.
 
 use crate::channel::{self, Channel};
+use crate::content;
 use crate::game_dir::make_executable;
-use crate::unpack;
+use crate::unpack::{self, Archive};
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -10,7 +11,7 @@ use std::process::{Command, Stdio};
 pub fn run(channel: &Channel) -> Result<()> {
     let own = std::env::current_exe()?.canonicalize()?;
     let (url, archive) = channel::newest(channel)?;
-    let new = program(&archive).with_context(|| url.to_string())?;
+    let new = program(&Archive::new(archive)).with_context(|| url.to_string())?;
     if std::fs::read(&own)? == new {
         say!("modset is already the newest from {}", channel.as_str());
         return Ok(());
@@ -31,7 +32,7 @@ pub fn can_replace(own: &Path) -> bool {
     std::fs::write(&coming, "").is_ok() && std::fs::remove_file(&coming).is_ok()
 }
 
-fn program(archive: &[u8]) -> Result<Vec<u8>> {
+fn program(archive: &Archive) -> Result<Vec<u8>> {
     let name = if cfg!(windows) {
         "modset.exe"
     } else {
@@ -39,7 +40,7 @@ fn program(archive: &[u8]) -> Result<Vec<u8>> {
     };
     let mut files = unpack::files(archive, &mut |file| Ok(file == name))?;
     match files.pop() {
-        Some(file) => Ok(file.bytes),
+        Some(file) => content::into_bytes(file.content),
         None => bail!("it doesn't have {name} in it"),
     }
 }

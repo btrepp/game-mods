@@ -14,6 +14,7 @@ use crate::link::Link;
 use crate::lock::{self, Locked};
 use crate::manifest::{self, Fetched, Origin, OwnArchive, OwnFiles};
 use crate::package_id::PackageId;
+use crate::unpack::Archive;
 use anyhow::{Context, Result, bail};
 use std::path::Path;
 
@@ -74,6 +75,7 @@ fn open(place: &PackageId, locked: &Locked, got: Got) -> Result<(Definition, Own
             Ok((definition::read(&files)?, own))
         }
         Got::Download(bytes, alone) => {
+            let bytes = Archive::new(bytes);
             let opened = archive::open(&bytes, alone)?;
             let own = opened.root.map_or(OwnFiles::Nowhere, |root| {
                 OwnFiles::Archive(OwnArchive { root, bytes })

@@ -102,7 +102,7 @@ pub fn save(game: &Game, state: &State) -> Result<()> {
         };
     }
     std::fs::create_dir_all(dirs::state()?)?;
-    crate::game_dir::replace(&file, &serde_json::to_vec_pretty(state)?, false)
+    crate::game_dir::replace(&file, serde_json::to_vec_pretty(state)?)
 }
 
 /// Steam can move a game to another library, so that goes by its ID in that Steam. For other games,

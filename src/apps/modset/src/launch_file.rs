@@ -26,7 +26,7 @@ pub fn write(steam: &Path, app: AppId, option: &str) -> Result<()> {
     let before = std::fs::read_to_string(&file)?;
     let after = with(&before, app, option)?;
     std::fs::write(file.with_extension("vdf.modset-backup"), &before)?;
-    game_dir::replace(&file, after.as_bytes(), false)
+    game_dir::replace(&file, after.into_bytes())
 }
 
 /// Of the player who last logged in.

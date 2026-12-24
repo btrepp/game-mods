@@ -36,6 +36,7 @@ pub fn apply(patch: &[u8], original: &[u8]) -> Result<Vec<u8>> {
 /// Builds the result from pieces of the original, of the patch, and of the result so far.
 fn run(mut rest: &[u8], original: &[u8], size: usize) -> Result<Vec<u8>> {
     let mut result = Vec::new();
+    result.try_reserve_exact(size)?;
     let (mut from_original, mut from_result) = (0, 0);
     while !rest.is_empty() {
         let action = number(&mut rest)?;

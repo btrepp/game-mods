@@ -1,6 +1,7 @@
 //! A package in a local folder: its `modset.toml` next to its files.
 
 use crate::archive::Picked;
+use crate::content;
 use crate::definition::{self, File};
 use crate::manifest::{Fetched, Origin, fetched};
 use crate::rel_path::{RelPath, relocate};
@@ -34,7 +35,7 @@ pub fn pick(folder: &Path, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<Pic
             let file = folder.join(path.as_str());
             picked.push(Picked {
                 path: dest,
-                bytes: std::fs::read(&file)?,
+                content: content::of_file(&file)?,
                 executable: is_executable(&file)?,
             });
         }
