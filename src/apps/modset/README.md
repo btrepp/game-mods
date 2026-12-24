@@ -159,8 +159,9 @@ steam = 4452700
 [requires] # a name to use in this file = where it is
 bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 
-[platform.any.files] # path in the package = path in the game folder
-"RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
+[platform.any]
+# path in the package = path in the game folder
+files."RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 
 [settings.bepinex.Logging] # overrides that package's settings
 UnityLogListening = false
@@ -171,7 +172,7 @@ Put it on a GitHub release, or anywhere else, and it can be installed.
 To package someone else's mod, there's nothing to zip or rehost. Put only a `modset.toml` online,
 with a `source` that points at their download. In a GitHub release, call it `<package>.toml`.
 
-Every package says which builds of the game it's for, with a section for each:
+Every package says which builds of the game it's for, with one section for each:
 
 - `[platform.any]` is for everything without a section of its own. Use it for scripts, settings,
   textures, most .NET mods and anything else that isn't tied to a build.

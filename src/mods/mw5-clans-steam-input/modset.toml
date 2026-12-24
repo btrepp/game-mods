@@ -9,11 +9,9 @@ ue4ss = "github:btrepp/game-mods#ue4ss"
 
 [platform.windows-x64]
 launch.dll-overrides = ["xinput1_4"]
-
-[platform.windows-x64.files]
-"xinput1_4.dll" = "%EXE_DIR%/xinput1_4.dll"
-"controller_config" = "controller_config"
-"ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
+files."xinput1_4.dll" = "%EXE_DIR%/xinput1_4.dll"
+files."controller_config" = "controller_config"
+files."ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
 
 # These hooks crash the game about 16 seconds in (FINDINGS.md).
 [settings.ue4ss.Hooks]
