@@ -226,13 +226,15 @@ static int resolve(void) {
     return missing;
 }
 
-// Retry missing handles for a while (about every 2 s at 60 polls/s), then name any left.
+// Look for missing handles again about every 2 s (at 60 polls/s), and once, after a minute, name
+// the ones still missing. Only call this with a controller connected: until then Steam has no
+// handles to give, and one can be switched on at any time.
 static void resolve_later(void) {
-    static int tries, done;
-    if (done || ++tries % 120) return;
-    int missing = resolve();
-    if (missing == 0) {
-        done = 1;
+    static int polls, tries;
+    static bool done;
+    if (done || ++polls % 120) return;
+    if (resolve() == 0) {
+        done = true;
         say("all %d actions and %d sets resolved", map_count, set_count);
         for (int i = 0; i < set_count; i++) say("set %s = %llx", sets[i].name, (unsigned long long)sets[i].handle);
 #ifdef BRIDGE_DEV
@@ -241,8 +243,7 @@ static void resolve_later(void) {
 #endif
         return;
     }
-    if (tries >= 120 * 30) {
-        done = 1;
+    if (++tries == 30) {
         for (int i = 0; i < set_count; i++)
             if (!sets[i].handle) say("action set not in manifest: %s", sets[i].name);
         for (int i = 0; i < map_count; i++)
@@ -452,7 +453,6 @@ static bool steam_state(XState* out) {
     if (state != 1) return false;
     poll_stats();
     api.run_frame(api.si, false);
-    resolve_later();
     Pads pads = {{0}, 0};
     static int last_count = -1;
     static WORD last_buttons;
@@ -464,6 +464,7 @@ static bool steam_state(XState* out) {
     // No controller yet: still report pad 0 (neutral). Unreal only re-polls an empty slot
     // after a Windows device-change message, which never comes for Steam-hidden pads.
     if (count < 1) { out->Gamepad = g; out->dwPacketNumber = packet; return true; }
+    resolve_later();
     follow_state();
     static int bind_tick;
     if (bind_tick++ % 15 == 0 && ue_load(bind_path)) say("game bindings reloaded (generation %d)", ue_generation());
