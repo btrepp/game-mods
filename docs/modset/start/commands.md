@@ -9,6 +9,7 @@
 | `modset apply SET` | makes the game match the set |
 | `modset unapply SET` | takes the set's mods out of the game |
 | `modset update SET` | picks the newest versions, for the next `apply` |
+| `modset self-update` | gets the [newest modset](updating-modset.md) |
 | `modset launch %command%` | starts a game with its mods. It goes in the game's [launch options](../sets/launch-options.md) |
 
 Only `apply` and `unapply` change a game. `MOD` is an [address](../format/addresses.md), like

@@ -6,6 +6,7 @@
   - [Install](start/install.md)
   - [Your first mod](start/first-mod.md)
   - [Commands](start/commands.md)
+  - [Updating modset](start/updating-modset.md)
   - [Is it safe?](start/safety.md)
   - [Not there yet](start/limits.md)
 - [Sets](sets/README.md)

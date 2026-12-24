@@ -27,6 +27,7 @@ mod ask;
 mod bps;
 #[cfg(target_os = "linux")]
 mod canvas;
+mod channel;
 mod choice;
 mod collect;
 mod config;
@@ -81,6 +82,7 @@ mod proton;
 mod rel_path;
 mod report;
 mod resolve;
+mod self_update;
 mod set_name;
 mod settings;
 mod start;

@@ -15,6 +15,7 @@ pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR]
   apply SET         make the game match the set, instead of any other
   unapply SET       take its mods out of the game, but keep the set
   update SET        pick the newest releases, for the next apply
+  self-update       get the newest modset
   launch %command%  start the game with its mods; for its Steam launch options
 
 A MOD is where it is, like github:owner/repo or https://…";
@@ -47,6 +48,8 @@ pub enum Task {
     List(Option<String>),
     Add(SetName, PackageId),
     Remove(SetName, PackageId),
+    /// Replace modset itself.
+    SelfUpdate,
 }
 
 pub struct Args {
@@ -98,6 +101,7 @@ fn task(words: &[&str]) -> Result<Task> {
         ["list"] => Task::List(None),
         ["list", game] => Task::List(Some((*game).to_owned())),
         ["add", set, package] => Task::Add(name(set)?, id(package)?),
+        ["self-update"] => Task::SelfUpdate,
         ["remove", set, package] => Task::Remove(name(set)?, id(package)?),
         [] => bail!(USAGE),
         [only @ ("plan" | "apply" | "unapply" | "update")] => {

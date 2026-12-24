@@ -1,5 +1,6 @@
 //! The player's files: `config.toml`, and `sets/<name>.toml` for each set of mods, with a `<name>.lock` next to it.
 
+use crate::channel::Channel;
 use crate::choice;
 use crate::control::{Control, Files};
 use crate::manifest::{Game, Manifest, Origin, Package};
@@ -23,6 +24,7 @@ pub fn set_file(dir: &Path, set: &SetName) -> PathBuf {
 pub struct Preferences {
     pub launch_options: Control,
     pub files: Files,
+    pub channel: Channel,
 }
 
 pub fn preferences(dir: &Path) -> Result<Preferences> {

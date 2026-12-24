@@ -1,4 +1,4 @@
-//! The player's sets, without touching any game.
+//! The player's sets and modset itself, without touching any game.
 
 use crate::app_id::AppId;
 use crate::args::{Manage, Task};
@@ -11,6 +11,7 @@ use crate::lock;
 use crate::manifest::Manifest;
 use crate::package_id::PackageId;
 use crate::pick;
+use crate::self_update;
 use crate::set_name::SetName;
 use crate::state;
 use crate::steam;
@@ -25,6 +26,7 @@ pub fn run(asked: &Manage) -> Result<()> {
             let steam = steam::installed(asked.steam.as_deref()).unwrap_or_default();
             list(config, game.as_deref(), &steam)
         }
+        Task::SelfUpdate => self_update::run(&config::preferences(config)?.channel),
         Task::Add(set, package) => add(config, set, package),
         Task::Remove(set, package) => {
             config::set(config, set)?; // before making one
