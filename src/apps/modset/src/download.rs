@@ -13,7 +13,15 @@ const MAX_ARCHIVE: u64 = 4 << 30;
 pub fn get(url: &Link, max: u64) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     let from: Box<dyn Read> = match url.as_str().strip_prefix("file://") {
-        Some(path) => Box::new(std::fs::File::open(path).with_context(|| url.to_string())?),
+        Some(path) => {
+            // On Windows it's file:///C:/…
+            let path = if cfg!(windows) {
+                path.trim_start_matches('/')
+            } else {
+                path
+            };
+            Box::new(std::fs::File::open(path).with_context(|| url.to_string())?)
+        }
         None => Box::new(
             ureq::get(url.as_str())
                 .set("User-Agent", "modset")

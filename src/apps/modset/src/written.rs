@@ -131,7 +131,7 @@ mod tests {
         for bad in [
             "values.x.config.k = 1",
             "values.game.config.k = 1",
-            "settings.x = { path = 'a.json', format = 'json' }",
+            "settings.x = { path = 'a.yaml', format = 'yaml' }",
             "settings.x.path = 'a.ini'",
             "requires.game = 'github:t/a'",
             "requires.self = 'github:t/a'",

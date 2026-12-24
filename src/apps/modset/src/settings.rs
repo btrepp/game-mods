@@ -1,9 +1,9 @@
-//! Settings that packages fix in ini-style files.
+//! Values that packages set in settings files.
 
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::dest::{self, Dest};
 use crate::digest;
-use crate::ini;
+use crate::format::{self, Format};
 use crate::manifest::{Manifest, Package, game_facts};
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
@@ -22,20 +22,21 @@ pub struct SettingsFile {
     pub format: Format,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Format {
-    Ini,
-}
-
-/// As written, by the file's name: `key = value`, or `[section]` tables of them.
+/// As written, by the file's name: `key = value`, or tables of them.
 pub type Asked = BTreeMap<String, BTreeMap<String, Entry>>;
 
-/// A file's name, the section (`""` for none) and the key.
-type At = (String, String, String);
+/// The tables it's in, then its own name.
+pub type Path = Vec<String>;
 
-/// By section (`""` for none) and key.
-pub type Values = BTreeMap<(String, String), Value>;
+/// A file's name, and what to set in it.
+type At = (String, Path);
+
+/// What to set in one file, written the way that file does it.
+#[derive(Clone, Debug)]
+pub struct Values {
+    pub format: Format,
+    pub values: BTreeMap<Path, String>,
+}
 
 /// Everything to set, by file.
 pub type Fixed = BTreeMap<Dest, Values>;
@@ -44,7 +45,7 @@ pub type Fixed = BTreeMap<Dest, Values>;
 #[serde(untagged)]
 pub enum Entry {
     Value(Value),
-    Section(BTreeMap<String, Value>),
+    Table(BTreeMap<String, Entry>),
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -70,8 +71,7 @@ impl fmt::Display for Value {
 /// One setting's old and new value: `None` if it isn't there.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Change {
-    pub section: String,
-    pub key: String,
+    pub path: Path,
     pub from: Option<String>,
     pub to: Option<String>,
 }
@@ -79,14 +79,17 @@ pub struct Change {
 impl fmt::Display for Change {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let shown = |value: &Option<String>| value.clone().unwrap_or_else(|| "not set".to_owned());
-        write!(
-            f,
-            "[{}] {}: {} -> {}",
-            self.section,
-            self.key,
-            shown(&self.from),
-            shown(&self.to)
-        )
+        let (from, to) = (shown(&self.from), shown(&self.to));
+        write!(f, "{}: {from} -> {to}", name(&self.path))
+    }
+}
+
+/// Like `[section] key`.
+fn name(path: &[String]) -> String {
+    match path.split_last() {
+        Some((key, tables)) if !tables.is_empty() => format!("[{}] {key}", tables.join(".")),
+        Some((key, _)) => key.clone(),
+        None => String::new(),
     }
 }
 
@@ -94,16 +97,14 @@ impl fmt::Display for Change {
 pub fn apply(file: &Values, before: &[u8]) -> Result<(Vec<u8>, Vec<Change>)> {
     let mut text = text(before)?;
     let mut changes = Vec::new();
-    for ((section, key), value) in file {
-        let value = value.to_string();
-        let (after, from) = ini::set(&text, section, key, &value)?;
-        if from.as_ref() != Some(&value) {
+    for (path, value) in &file.values {
+        let (after, from) = format::set(file.format, &text, path, value)?;
+        if from.as_ref() != Some(value) {
             text = after;
             changes.push(Change {
-                section: section.clone(),
-                key: key.clone(),
+                path: path.clone(),
                 from,
-                to: Some(value),
+                to: Some(value.clone()),
             });
         }
     }
@@ -115,21 +116,19 @@ pub fn restore(settings: &[&Setting], before: &[u8]) -> Result<(Vec<u8>, Vec<Cha
     let mut text = text(before)?;
     let mut changes = Vec::new();
     for Setting {
-        section,
-        key,
+        format,
+        path,
         value,
         was,
         ..
     } in settings
     {
-        if let Some(after) = ini::restore(&text, section, key, value, was.as_deref())? {
+        if let Some(after) = format::restore(*format, &text, path, value, was.as_deref())? {
             text = after;
-            let (from, to) = (Some(value.clone()), was.clone());
             changes.push(Change {
-                section: section.clone(),
-                key: key.clone(),
-                from,
-                to,
+                path: path.clone(),
+                from: Some(value.clone()),
+                to: was.clone(),
             });
         }
     }
@@ -146,15 +145,22 @@ fn text(bytes: &[u8]) -> Result<String> {
 pub fn merge(packages: &Packages, exe_dir: Option<&RelPath>) -> Result<Fixed> {
     let mut all = Fixed::new();
     for (id, package) in packages {
-        for ((name, section, key), value) in values(id, package, packages)? {
-            let SettingsFile { path, format } = file(id, &package.manifest, &name)?;
-            let Format::Ini = format; // the only one so far
-            let dest = dest::resolve(path, exe_dir).with_context(|| format!("package {id}"))?;
-            let values = all.entry(dest.clone()).or_default();
-            let before = values.insert((section.clone(), key.clone()), value.clone());
+        for ((name, path), value) in values(id, package, packages)? {
+            let SettingsFile { path: file, format } = file(id, &package.manifest, &name)?;
+            let dest = dest::resolve(file, exe_dir).with_context(|| format!("package {id}"))?;
+            let value = format::write(*format, &value)?;
+            let file = all.entry(dest.clone()).or_insert_with(|| Values {
+                format: *format,
+                values: BTreeMap::new(),
+            });
+            if file.format != *format {
+                bail!("{id} and another package don't agree on the format of {dest}");
+            }
+            let before = file.values.insert(path.clone(), value.clone());
             if before.is_some_and(|before| before != value) {
+                let name = self::name(&path);
                 bail!(
-                    "{id} and another package disagree on [{section}] {key} in {dest}; to pick one, require both in your set and give both the same value there"
+                    "{id} and another package disagree on {name} in {dest}; to pick one, require both in your set and give both the same value there"
                 );
             }
         }
@@ -201,9 +207,10 @@ fn values(id: &PackageId, package: &Package, packages: &Packages) -> Result<BTre
             continue;
         };
         if let Some((by, _)) = said.iter().find(|(_, other)| other != value) {
-            let (file, section, key) = at;
+            let (file, path) = at;
+            let name = name(&path);
             bail!(
-                "{first} and {by} disagree on [{section}] {key} in {id}'s {file}; to pick one, give it a value in your set"
+                "{first} and {by} disagree on {name} in {id}'s {file}; to pick one, give it a value in your set"
             );
         }
         values.insert(at, value.clone());
@@ -213,15 +220,19 @@ fn values(id: &PackageId, package: &Package, packages: &Packages) -> Result<BTre
 
 fn flat(asked: &Asked) -> BTreeMap<At, Value> {
     let mut all = BTreeMap::new();
-    for (file, entries) in asked {
+    let mut todo: Vec<(&String, Path, &BTreeMap<String, Entry>)> = asked
+        .iter()
+        .map(|(file, entries)| (file, Path::new(), entries))
+        .collect();
+    while let Some((file, tables, entries)) = todo.pop() {
         for (name, entry) in entries {
+            let mut path = tables.clone();
+            path.push(name.clone());
             match entry {
                 Entry::Value(value) => {
-                    all.insert((file.clone(), String::new(), name.clone()), value.clone());
+                    all.insert((file.clone(), path), value.clone());
                 }
-                Entry::Section(keys) => all.extend(keys.iter().map(|(key, value)| {
-                    ((file.clone(), name.clone(), key.clone()), value.clone())
-                })),
+                Entry::Table(entries) => todo.push((file, path, entries)),
             }
         }
     }
@@ -271,10 +282,14 @@ mod tests {
     #[test]
     fn reads_sections_and_plain_values() -> Result<()> {
         let asked = toml::from_str("[f]\ntop = 1.0\n[f.Logging]\nOn = false\nLevel = 'All'")?;
-        let file = flat(&asked)
+        let values = flat(&asked)
             .into_iter()
-            .map(|((_, section, key), value)| ((section, key), value))
-            .collect();
+            .map(|((_, path), value)| Ok((path, format::write(Format::Ini, &value)?)))
+            .collect::<Result<_>>()?;
+        let file = Values {
+            format: Format::Ini,
+            values,
+        };
         let (text, changes) = apply(&file, b"[Logging]\nOn = true\nLevel = All\n")?;
         assert_eq!(
             String::from_utf8(text)?,
@@ -283,13 +298,13 @@ mod tests {
         let changes: Vec<String> = changes.iter().map(ToString::to_string).collect();
         assert_eq!(
             changes,
-            ["[] top: not set -> 1.0", "[Logging] On: true -> false"]
+            ["[Logging] On: true -> false", "top: not set -> 1.0"]
         );
         Ok(())
     }
 
     /// The loader's `k`, with these packages.
-    fn merged(others: &[&str]) -> Result<Option<Value>> {
+    fn merged(others: &[&str]) -> Result<Option<String>> {
         let loader = "settings.f = { path = 'a.cfg', format = 'ini' }\nvalues.self.f.S.k = 0";
         let mut packages = Packages::new();
         for (i, text) in std::iter::once(&loader).chain(others).enumerate() {
@@ -302,21 +317,25 @@ mod tests {
             );
         }
         let all = merge(&packages, None)?;
-        Ok(all.values().flat_map(BTreeMap::values).next().cloned())
+        Ok(all
+            .values()
+            .flat_map(|file| file.values.values())
+            .next()
+            .cloned())
     }
 
     #[test]
     fn overrides_in_order() -> Result<()> {
         let one = "requires.x = 'github:t/p0'\nvalues.x.f.S.k = 1";
         let two = "requires.y = 'github:t/p0'\nvalues.y.f.S.k = 2";
-        assert_eq!(merged(&[])?, Some(Value::Whole(0)), "its own");
+        assert_eq!(merged(&[])?, Some("0".to_owned()), "its own");
         assert_eq!(
             merged(&["requires.x = 'github:t/p0'"])?,
-            Some(Value::Whole(0))
+            Some("0".to_owned())
         );
         assert_eq!(
             merged(&[one, one])?,
-            Some(Value::Whole(1)),
+            Some("1".to_owned()),
             "a mod that requires it"
         );
         assert!(merged(&[one, two]).is_err(), "mods disagree");
@@ -326,12 +345,12 @@ mod tests {
         let around = "requires.pack = 'github:t/p3'";
         assert_eq!(
             merged(&[one, two, pack])?,
-            Some(Value::Whole(4)),
+            Some("4".to_owned()),
             "a set of them settles it"
         );
         assert_eq!(
             merged(&[one, two, pack, around, outer])?,
-            Some(Value::Whole(5)),
+            Some("5".to_owned()),
             "and a set of sets settles that"
         );
         assert!(
@@ -368,7 +387,7 @@ mod tests {
             let all = merge(&packages, None)?;
             Ok(all
                 .iter()
-                .flat_map(|(dest, values)| values.values().map(move |v| format!("{dest} {v}")))
+                .flat_map(|(dest, file)| file.values.values().map(move |v| format!("{dest} {v}")))
                 .collect())
         };
         let head = "description = ''\ngame = 'github:t/p0'\nplatform.any = {}";

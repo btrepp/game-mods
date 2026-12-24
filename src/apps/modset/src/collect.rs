@@ -7,7 +7,7 @@ use crate::digest::{self, Digest};
 use crate::download;
 use crate::folder;
 use crate::link::Link;
-use crate::manifest::{Origin, Variant};
+use crate::manifest::{Origin, Source, SourcePlace, Variant};
 use crate::package_id::PackageId;
 use crate::platform::{AllChosen, Chosen};
 use crate::rel_path::RelPath;
@@ -86,14 +86,22 @@ pub fn missing(
     Ok(dests.into_iter().filter(|dest| !exists(dest)).collect())
 }
 
+fn archive(source: &Source, mirror: Option<&Link>) -> Result<Vec<u8>> {
+    match (mirror, &source.place) {
+        (Some(url), _) | (None, SourcePlace::Url(url)) => download::archive(url, &source.sha256),
+        (None, SourcePlace::Page(page)) => download::keep(&source.sha256, page, || {
+            bail!(
+                "modset can't download this one by itself. Get it from {page}, then give this \
+                 package source = \"file:///path/to/that/file\" in your set's [override]"
+            )
+        }),
+    }
+}
+
 fn shipped(chosen: &Chosen, mirror: Option<&Link>) -> Result<Vec<Picked>> {
     let Variant { files, source, .. } = chosen.variant;
     match (source, &chosen.package.origin) {
-        (Some(source), _) => archive::pick(
-            &download::archive(mirror.unwrap_or(&source.url), &source.sha256)?,
-            &RelPath::folder(),
-            files,
-        ),
+        (Some(source), _) => archive::pick(&archive(source, mirror)?, &RelPath::folder(), files),
         (None, _) if mirror.is_some() => bail!("it has no separate download to give a source for"),
         (None, Origin::Local(folder)) => folder::pick(folder, files),
         (

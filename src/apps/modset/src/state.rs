@@ -3,8 +3,10 @@
 use crate::dest::Dest;
 use crate::digest::{self, Digest};
 use crate::dirs;
+use crate::format::Format;
 use crate::game::Game;
 use crate::set_name::SetName;
+use crate::settings::Path as Name;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -23,9 +25,8 @@ pub type OwnedFiles = BTreeMap<Dest, Owned>;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Setting {
     pub file: Dest,
-    /// `""` for none.
-    pub section: String,
-    pub key: String,
+    pub format: Format,
+    pub path: Name,
     pub value: String,
     /// Its value before: `None` if it wasn't there.
     pub was: Option<String>,

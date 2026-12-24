@@ -36,7 +36,7 @@ let
     '' + (if v ? source then ''
       ${p.description}
 
-      Download <${v.source.url}> and unpack it.
+      ${if v.source ? page then "Get the file from <${v.source.page}>" else "Download <${v.source.url}>"} and unpack it.
       Its SHA-256 checksum should be `${v.source.sha256}`.
     '' else ''
       These are in the zip that this file came in.
@@ -64,14 +64,20 @@ let
     let sections = lib.filterAttrs (_: lib.isAttrs) all; in
     lib.concatStringsSep "\n" (lines (removeAttrs all (lib.attrNames sections))
       ++ lib.concatLists (lib.mapAttrsToList (s: keys: [ "[${s}]" ] ++ lines keys) sections));
+  # Names in names, like the file has them. The rest of the file isn't shown.
+  json = nested "";
+  nested = indent: all: "{\n" + lib.concatStringsSep ",\n" (lib.mapAttrsToList
+    (k: v: "${indent}  ${builtins.toJSON k}: ${if lib.isAttrs v then nested "${indent}  " v else builtins.toJSON v}") all)
+    + "\n${indent}}";
   setting = game: names: name:
     lib.mapAttrsToList (file: all: ''
       In ${place game definitions.${name}.settings.${file}.path}, set:
 
-      ```ini
-      ${ini all}
+      ```${definitions.${name}.settings.${file}.format}
+      ${written.${definitions.${name}.settings.${file}.format} all}
       ```
     '') (values names name);
+  written = { inherit ini json; };
 
   # The DLLs that go next to the game's program, which Proton has to be told about. If a whole folder
   # goes there, there's no telling what's in it, so our packages have to name the files.

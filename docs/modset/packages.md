@@ -231,8 +231,8 @@ Proton has to be told to use a DLL like that one, but modset sees to it: see
 
 When the mod has a new version, change `url` and `sha256`, check `files` again, and commit that.
 
-It has to be a download that anyone can get. modset can't log in anywhere, so it can't have mods that
-need an account, like the ones on Nexus.
+If their download needs an account, like on Nexus, give the `source.page` it's on instead of a
+`source.url`. Players [get the file themselves](sets.md#a-download-that-needs-an-account) then.
 
 ## A mod with several builds
 

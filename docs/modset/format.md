@@ -57,7 +57,8 @@ optional.
 |---|---|
 | `files."from" = "to"` | a file or folder in the package, and its [path](#paths) in the game folder. A folder brings everything in it. `"."` is the top |
 | `source.url` | someone else's archive to take the files from, instead of the package. An `https://` or `file:///` link |
-| `source.sha256` | that archive's checksum, in lower case. Needed with `source.url` |
+| `source.page` | instead of `source.url`, the web page to get it from, if it can't be linked to. Players then [get it themselves](sets.md#a-download-that-needs-an-account) |
+| `source.sha256` | that archive's checksum, in lower case. Needed with a `source` |
 | `launch.command` | a Steam launch option, where `%command%` is the game |
 
 With a `source`, `from` starts at the top of that archive.
@@ -79,7 +80,7 @@ format = "ini"
 | Key | Is |
 |---|---|
 | `path` | [where it is](#paths) |
-| `format` | `"ini"`, which is `key = value` lines and `[section]` headings. That's the only one so far |
+| `format` | `"ini"`, which is `key = value` lines and `[section]` headings, or `"json"` |
 
 A loader has its own files, and a game's package has the game's.
 
@@ -99,9 +100,12 @@ bSmoothFrameRate = "True"
 - `<file>` is the name that package gave the file.
 - For keys that are before any section in the file, or in a file without them, put them straight in
   `[values.<name>.<file>]`.
+- JSON can have names in names, so there can be more after the file's name, like
+  `[values.game.modlist.modStatus.SomeMod]`. An ini file only has sections. Values in a JSON list can't be
+  set.
 - Names with a `.` or `/` need quotes.
-- Values are text, numbers or `true` and `false`. They're written as they are here, so use text like
-  `"True"` if the game wants a capital.
+- Values are text, numbers or `true` and `false`. An ini file gets them as they are here, so use
+  text like `"True"` if the game wants a capital.
 - If the file isn't there, modset makes it. It has to be UTF-8 text.
 
 See [who wins](sets.md#settings) if several packages set the same thing.
@@ -154,7 +158,7 @@ A package's name is where it is. There's no central list, and no version numbers
 | `github:owner/repo#package` | the newest release with `<package>.zip` and so on, for repos with several |
 | `git+https://…/repo#folder` | the `modset.toml` in that folder of a git repo, as it is in the default branch. Without `#folder`, it's the one at the top. For [packages without files](#archives) |
 | `https://…` | that archive or `modset.toml`, wherever it's hosted |
-| `file:///…` | the same, on this computer |
+| `file:///…` | the same, on this computer, like `file:///home/me/mod.zip` or `file:///C:/mods/mod.zip` |
 | `set:name` | your own set, in `sets/name.toml` |
 
 - Drafts and pre-releases on GitHub don't count. The newest is by date, not by version.

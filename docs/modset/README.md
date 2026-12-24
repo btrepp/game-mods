@@ -151,10 +151,11 @@ These can go with any command:
 ## Not there yet
 
 - Files outside the game folder and the player's local app data.
-- Settings in files that aren't ini-style.
+- Settings in files that aren't ini-style or JSON.
 - Patching. Some mods need a small change inside someone else's file, like a fix for a newer version of the
   game. For now, that still takes a fork or a tool.
-- Downloads that need an account, like those on Nexus.
+- Logging in anywhere. For a download that needs an account, like those on Nexus, you
+  [get the file yourself](sets.md#a-download-that-needs-an-account), and modset does the rest.
 - Finding games from stores other than Steam. You can
   [say where one is](sets.md#a-game-outside-steam).
 - Going back after an update. You can [keep a copy of the lock](sets.md#updating-and-going-back).

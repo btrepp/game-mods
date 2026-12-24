@@ -10,6 +10,7 @@ use crate::platform::Platform;
 use crate::rel_path::RelPath;
 use crate::settings::{Asked, SettingsFile};
 use crate::written::Written;
+use anyhow::{Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -88,10 +89,43 @@ pub struct GameFacts {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "WrittenSource")]
 pub struct Source {
-    pub url: Link,
+    pub place: SourcePlace,
     pub sha256: Digest,
+}
+
+#[derive(Clone, Debug)]
+pub enum SourcePlace {
+    /// The archive itself.
+    Url(Link),
+    /// Where the player can get it, if it can't be linked to.
+    Page(Link),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WrittenSource {
+    url: Option<Link>,
+    page: Option<Link>,
+    sha256: Digest,
+}
+
+impl TryFrom<WrittenSource> for Source {
+    type Error = anyhow::Error;
+    fn try_from(written: WrittenSource) -> Result<Self> {
+        let place = match (written.url, written.page) {
+            (Some(url), None) => SourcePlace::Url(url),
+            (None, Some(page)) => SourcePlace::Page(page),
+            (Some(_), Some(_)) | (None, None) => {
+                bail!("a source has either a url, or a page if it can't be linked to")
+            }
+        };
+        Ok(Self {
+            place,
+            sha256: written.sha256,
+        })
+    }
 }
 
 #[derive(Clone, Debug)]

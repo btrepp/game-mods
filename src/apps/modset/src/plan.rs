@@ -3,7 +3,7 @@
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::dest::Dest;
 use crate::digest;
-use crate::settings::{self, Change, Fixed, Value, Values};
+use crate::settings::{self, Change, Fixed, Path, Values};
 use crate::state::{Owned, OwnedFiles, Setting, State};
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
@@ -109,10 +109,9 @@ pub fn make(
 fn dropped<'a>(made: &'a [Setting], settings: &Fixed) -> BTreeMap<Dest, Vec<&'a Setting>> {
     let mut all: BTreeMap<Dest, Vec<&Setting>> = BTreeMap::new();
     for setting in made {
-        let at = (setting.section.clone(), setting.key.clone());
         if !settings
             .get(&setting.file)
-            .is_some_and(|file| file.contains_key(&at))
+            .is_some_and(|file| file.values.contains_key(&setting.path))
         {
             all.entry(setting.file.clone()).or_default().push(setting);
         }
@@ -122,16 +121,14 @@ fn dropped<'a>(made: &'a [Setting], settings: &Fixed) -> BTreeMap<Dest, Vec<&'a 
 
 /// What to put back later in a file that's being edited, or is new (`edit` is `None`).
 fn remember(path: &Dest, settings: &Fixed, edit: Option<&Edit>, made: &[Setting]) -> Vec<Setting> {
-    let one = |((section, key), value): (&(String, String), &Value)| {
-        let value = value.to_string();
-        let before = made
-            .iter()
-            .find(|s| s.file == *path && s.section == *section && s.key == *key);
+    let Some(Values { format, values }) = settings.get(path) else {
+        return Vec::new();
+    };
+    let one = |(name, value): (&Path, &String)| {
+        let value = value.clone();
+        let before = made.iter().find(|s| s.file == *path && s.path == *name);
         let change = |edit: &Edit| {
-            let found = edit
-                .changes
-                .iter()
-                .find(|c| c.section == *section && c.key == *key);
+            let found = edit.changes.iter().find(|c| c.path == *name);
             found.map(|change| change.from.clone())
         };
         let was = match edit.map(change) {
@@ -145,18 +142,13 @@ fn remember(path: &Dest, settings: &Fixed, edit: Option<&Edit>, made: &[Setting]
         };
         Some(Setting {
             file: path.clone(),
-            section: section.clone(),
-            key: key.clone(),
+            format: *format,
+            path: name.clone(),
             value,
             was,
         })
     };
-    settings
-        .get(path)
-        .into_iter()
-        .flatten()
-        .filter_map(one)
-        .collect()
+    values.iter().filter_map(one).collect()
 }
 
 fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdict {

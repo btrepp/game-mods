@@ -24,8 +24,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State) -> Result<State> {
             .entry(path.clone())
             .or_insert_with(|| entry.clone());
     }
-    let same =
-        |a: &Setting, b: &Setting| (&a.file, &a.section, &a.key) == (&b.file, &b.section, &b.key);
+    let same = |a: &Setting, b: &Setting| (&a.file, &a.path) == (&b.file, &b.path);
     claimed
         .settings
         .retain(|old| !plan.settings.iter().any(|new| same(old, new)));
