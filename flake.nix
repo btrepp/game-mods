@@ -19,17 +19,23 @@
         if builtins.pathExists (dir + "/default.nix") then build dir { }
         else pkgs.runCommand name { } "install -Dm644 ${dir + "/modset.toml"} $out/modset.toml";
       mods = builtins.mapAttrs package (builtins.readDir ./src/mods);
+      dist = pkgs.callPackage ./dist { inherit mods; };
+      modset-dist = pkgs.callPackage ./dist/modset.nix { linux = modset-static; windows = modset-windows; };
+      releases = pkgs.callPackage ./dist/releases.nix { inherit dist mods modset-dist; };
     in {
       # nix build .#pragmata-suppress-mouse-switch && ./result/install.sh
       packages.${system} = mods // {
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
         modset = pkgs.callPackage ./src/apps/modset { };
-        inherit modset-static modset-windows;
-        modset-dist = pkgs.callPackage ./dist/modset.nix { linux = modset-static; windows = modset-windows; };
+        inherit modset-static modset-windows modset-dist;
         inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         inherit uevr-loader;
-        dist = pkgs.callPackage ./dist { inherit mods; };
+        inherit dist releases;
+        docs = pkgs.callPackage ./docs/modset.nix {
+          inherit releases;
+          catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit mods; };
+        };
       };
 
       # Rust (apps), cross-compiling REFramework plugins (zig), disassembly

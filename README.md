@@ -24,7 +24,9 @@ modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
 modset apply pragmata
 ```
 
-It's one program for Linux, Windows or macOS: [get it here](src/apps/modset/README.md).
+It's one program for Linux, Windows or macOS. [Its documentation](docs/modset/README.md) says how to
+get it, and how to make packages for it. Each mod's README has the line to run, and the
+[catalogue](https://btrepp.github.io/game-mods/catalogue.html) is about all of them.
 
 Each mod's zip on the releases page also has an `install.sh` that works without modset. The ones
 for code mods refuse untested game builds unless you pass `--force`; config mods only warn.

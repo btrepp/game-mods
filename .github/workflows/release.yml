@@ -59,6 +59,8 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - run: nix build .#dist -L
       - run: nix build .#modset-dist -L -o modset-dist
+      - run: nix build .#releases -L -o releases
+      - run: nix build .#docs -L -o docs-site
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -75,27 +77,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # release NAME HASHED NOTES FILE...
-          # Only modset is ever "latest", so releases/latest/download/ has its files.
-          release() {
-            name=$1 notes=$3
-            tag="$name-$(printf %s "$2" | sha256sum | cut -c1-10)"
-            shift 3
+          mkdir files && cp result/* modset-dist/* macos/* files/
+          cut -d' ' -f2 releases | sort -u | while read -r tag; do
             if gh release view "$tag" >/dev/null 2>&1; then
-              echo "$name: unchanged ($tag)"
+              echo "unchanged: $tag"
             else
-              echo "$name: new release $tag"
-              gh release create "$tag" "$@" --target "$GITHUB_SHA" --title "$tag" \
-                --latest="$([ "$name" = modset ] && echo true || echo false)" \
-                --notes "Built from ${GITHUB_SHA::7}. $notes"
+              echo "new release: $tag"
+              mapfile -t names < <(awk -v tag="$tag" '$2 == tag { print $1 }' releases)
+              gh release create "$tag" "${names[@]/#/files/}" --target "$GITHUB_SHA" \
+                --title "$tag" --notes "Built from ${GITHUB_SHA::7}. The version is a hash."
             fi
-          }
-          for file in result/*; do
-            mod=$(basename "${file%.*}")
-            nar=$(nix path-info --json ".#$mod" | jq -r '.. | .narHash? // empty' | head -1)
-            [ -n "$nar" ] || { echo "no narHash for $mod"; exit 1; }
-            release "$mod" "$nar" "Version = hash of the mod's files." "$file"
           done
-          drv=$(nix path-info --derivation .#modset-dist)
-          [ -n "$drv" ] || { echo "no derivation for modset"; exit 1; }
-          release modset "$drv" "Version = hash of what it's built from." modset-dist/* macos/*
+
+      # After the releases, since the site links to them.
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: docs-site/
+
+  docs:
+    needs: dist
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
