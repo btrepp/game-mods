@@ -15,25 +15,26 @@ pub fn installed(steam: Option<&Path>) -> Result<BTreeMap<AppId, Game>> {
         None => usual_places()?,
     };
     // Last one wins in the map, so go backwards to prefer the first place.
-    let libraries = roots.iter().rev().flat_map(|root| libraries(root));
-    Ok(libraries
-        .flat_map(|library| games_in(&library.join("steamapps")))
-        .collect())
+    let games = roots.iter().rev().flat_map(|root| {
+        let libraries = libraries(root).into_iter();
+        libraries.flat_map(move |library| games_in(root, &library.join("steamapps")))
+    });
+    Ok(games.collect())
 }
 
 /// Skips manifests that don't parse or whose folder is gone, like half-removed games.
-fn games_in(steamapps: &Path) -> Vec<(AppId, Game)> {
+fn games_in(root: &Path, steamapps: &Path) -> Vec<(AppId, Game)> {
     let Ok(entries) = std::fs::read_dir(steamapps) else {
         return Vec::new();
     };
     let paths = entries.flatten().map(|entry| entry.path());
     let manifests = paths.filter(|path| path.extension().is_some_and(|e| e == "acf"));
     manifests
-        .filter_map(|path| game(steamapps, &std::fs::read_to_string(path).ok()?).ok())
+        .filter_map(|path| game(root, steamapps, &std::fs::read_to_string(path).ok()?).ok())
         .collect()
 }
 
-fn game(steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
+fn game(root: &Path, steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
     let get = |key| {
         values(acf, key)
             .next()
@@ -51,7 +52,11 @@ fn game(steamapps: &Path, acf: &str) -> Result<(AppId, Game)> {
             name,
             dir,
             local_app_data: local_app_data(steamapps, app),
-            steam: Some(InSteam { app, build }),
+            steam: Some(InSteam {
+                app,
+                build,
+                root: root.to_owned(),
+            }),
         },
     ))
 }

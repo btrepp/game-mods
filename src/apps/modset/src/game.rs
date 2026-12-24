@@ -25,6 +25,8 @@ pub struct Game {
 pub struct InSteam {
     pub app: AppId,
     pub build: u32,
+    /// Steam's own folder.
+    pub root: PathBuf,
 }
 
 /// Which game the mods are for. An emptied set falls back on the lock.
@@ -139,6 +141,7 @@ mod tests {
             steam: build.map(|build| InSteam {
                 app: AppId(1),
                 build,
+                root: PathBuf::new(),
             }),
         };
         assert!(is_updated(&game(Some(2)), Some(1)));

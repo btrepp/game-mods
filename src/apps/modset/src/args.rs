@@ -5,9 +5,8 @@ use crate::package_id::PackageId;
 use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
 use std::path::PathBuf;
-use steam_input::endpoint::{Endpoint, default_endpoint};
 
-pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR] [--cdp HOST:PORT]
+pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR]
 
   list [GAME]       show your sets of mods by game, and which are applied
   add SET MOD       put a mod in a set, and make the set if need be
@@ -53,8 +52,6 @@ pub struct Args {
     pub config: PathBuf,
     /// Steam's folder; looked for in the usual places when absent.
     pub steam: Option<PathBuf>,
-    /// The running Steam's debug interface, for launch options.
-    pub cdp: Option<Endpoint>,
 }
 
 pub fn parse(argv: impl Iterator<Item = String>) -> Result<Asked> {
@@ -81,17 +78,11 @@ pub fn parse(argv: impl Iterator<Item = String>) -> Result<Asked> {
             }));
         }
     };
-    // With another Steam folder, the running Steam isn't the one meant.
-    let cdp = match (options.cdp, &options.steam) {
-        (None, None) => Some(default_endpoint()?),
-        (cdp, _) => cdp,
-    };
     Ok(Asked::Run(Args {
         command,
         set,
         config,
         steam: options.steam,
-        cdp,
     }))
 }
 
@@ -118,7 +109,6 @@ fn name(text: &str) -> Result<SetName> {
 struct Options {
     config: Option<PathBuf>,
     steam: Option<PathBuf>,
-    cdp: Option<Endpoint>,
 }
 
 /// Options can go anywhere.
@@ -131,9 +121,6 @@ fn split(mut argv: impl Iterator<Item = String>) -> Result<(Vec<String>, Options
             }
             "--steam" => {
                 options.steam = Some(argv.next().context("--steam needs a folder")?.into());
-            }
-            "--cdp" => {
-                options.cdp = Some(argv.next().context("--cdp needs host:port")?.parse()?);
             }
             flag if flag.starts_with('-') => bail!("unknown option {flag:?}\n\n{USAGE}"),
             _ => words.push(arg),

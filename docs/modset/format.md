@@ -199,7 +199,7 @@ package.
 ## What it keeps in the game folder
 
 modset writes a `.modset.json` in the game folder. It has the files modset wrote with their
-checksums, the settings it changed with their old values, the launch option it set or asked you to, which set is
+checksums, the settings it changed with their old values, the launch option it set or showed you, which set is
 applied, and the game's Steam build at the time.
 
 Don't delete it. Without it, modset doesn't know which files are its own, and won't change or remove

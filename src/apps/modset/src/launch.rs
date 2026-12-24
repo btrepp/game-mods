@@ -1,16 +1,18 @@
-//! The game's Steam launch option. Steam owns it, so it's read and set by asking the running
-//! Steam, through its debug interface; without that, the player is told what to do.
+//! The game's Steam launch option: which one it should have, and seeing to it in the way that
+//! the player chose.
 
-use crate::app_id::AppId;
+use crate::ask;
+use crate::control::Control;
 use crate::dll_name::DllName;
-use crate::game::Game;
+use crate::game::{Game, InSteam};
+use crate::launch_debug;
+use crate::launch_file;
 use crate::package_id::PackageId;
 use crate::platform::AllChosen;
 use crate::resolve::{self, Packages};
-use anyhow::{Context, Result};
+use crate::steam_client;
+use anyhow::{Result, bail};
 use std::collections::BTreeSet;
-use steam_input::endpoint::Endpoint;
-use steam_input::steam;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Wanted {
@@ -81,18 +83,28 @@ pub fn update(
     game: &Game,
     wanted: &Wanted,
     ours: Option<&String>,
-    steam: Option<&Endpoint>,
+    control: Control,
     apply: bool,
 ) -> Option<String> {
-    let reached = steam
-        .zip(game.steam.as_ref())
-        .and_then(|(at, game)| Some((at, game.app, get(at, game.app).ok()?)));
-    let Some((at, app, now)) = reached else {
-        return by_hand(wanted, ours);
+    let reached = game
+        .steam
+        .as_ref()
+        .and_then(|steam| Some((steam, read(steam, control)?)));
+    let Some((steam, now)) = reached else {
+        return by_hand(&game.name, wanted, ours);
     };
     let (step, option) = (decide(wanted, ours, &now), option(wanted));
     match step {
-        Step::Keep => return ours.filter(|ours| **ours == now).cloned(),
+        // Steam's file can be behind what the player has just put in.
+        Step::Keep if *wanted == Wanted::Nothing && control != Control::Debug => {
+            return by_hand(&game.name, wanted, ours);
+        }
+        Step::Keep => {
+            if *wanted != Wanted::Nothing {
+                say!("  the Steam launch option is right: {now}");
+            }
+            return ours.filter(|ours| **ours == now).cloned();
+        }
         Step::Conflict(needs) => {
             say!("  your Steam launch option is in the way: {now}");
             say!("    these mods need: {needs}");
@@ -101,29 +113,59 @@ pub fn update(
             );
             return None;
         }
-        Step::Set(_) | Step::Clear if !apply => {
-            say!(
-                "  Steam launch option: {} -> {}",
-                shown(&now),
-                shown(option)
-            );
-            return ours.cloned();
-        }
         Step::Set(_) | Step::Clear => {}
     }
-    match set(at, app, option) {
-        Ok(()) => {
-            say!(
-                "  Steam launch option: {} -> {}",
-                shown(&now),
-                shown(option)
-            );
+    if control == Control::Paste {
+        return by_hand(&game.name, wanted, ours);
+    }
+    let (from, to) = (shown(&now), shown(option));
+    if !apply {
+        say!("  Steam launch option: {from} -> {to}");
+        return ours.cloned();
+    }
+    match write(steam, control, &now, option) {
+        Ok(true) => {
+            say!("  Steam launch option: {from} -> {to}");
             (step != Step::Clear).then(|| option.to_owned())
         }
+        Ok(false) => by_hand(&game.name, wanted, ours),
         Err(e) => {
             say!("  couldn't set the Steam launch option: {e:#}");
-            by_hand(wanted, ours)
+            by_hand(&game.name, wanted, ours)
         }
+    }
+}
+
+fn read(steam: &InSteam, control: Control) -> Option<String> {
+    match control {
+        Control::Debug => launch_debug::read(steam.app)
+            .inspect_err(|e| say!("  couldn't ask Steam for the launch option: {e:#}"))
+            .ok(),
+        Control::Ask | Control::Restart | Control::Paste => {
+            launch_file::read(&steam.root, steam.app).ok()
+        }
+    }
+}
+
+/// `false` if the player would rather not.
+fn write(steam: &InSteam, control: Control, now: &str, option: &str) -> Result<bool> {
+    let edit = || {
+        if launch_file::read(&steam.root, steam.app)? != now {
+            bail!("it was changed in the meantime, so apply again");
+        }
+        launch_file::write(&steam.root, steam.app, option)
+    };
+    match control {
+        Control::Debug => launch_debug::write(steam.app, option).map(|()| true),
+        Control::Restart => steam_client::while_closed(&steam.root, || true, edit),
+        Control::Ask => {
+            let agreed = || {
+                say!("  Steam launch option to set: {}", shown(option));
+                ask::yes("  Restart Steam now to do that? If not, you can set it yourself.")
+            };
+            steam_client::while_closed(&steam.root, agreed, edit)
+        }
+        Control::Paste => Ok(false),
     }
 }
 
@@ -148,10 +190,11 @@ fn option(wanted: &Wanted) -> &str {
 }
 
 /// Tells the player, and gives what they were told to set, so it can say to clear it later.
-fn by_hand(wanted: &Wanted, ours: Option<&String>) -> Option<String> {
+fn by_hand(game: &str, wanted: &Wanted, ours: Option<&String>) -> Option<String> {
     match (wanted, ours) {
         (Wanted::Listed(option) | Wanted::Needed(option), _) => {
-            say!("  set this Steam launch option yourself: {}", shown(option));
+            say!("  in Steam, open {game} > Properties, and set its launch options to:");
+            say!("    {}", shown(option));
             Some(option.clone())
         }
         (Wanted::Several(options), _) => {
@@ -162,7 +205,10 @@ fn by_hand(wanted: &Wanted, ours: Option<&String>) -> Option<String> {
             ours.cloned()
         }
         (Wanted::Nothing, Some(ours)) => {
-            say!("  clear this Steam launch option yourself, if it's still set: {ours}");
+            say!(
+                "  in Steam, open {game} > Properties, and clear its launch options if they're still:"
+            );
+            say!("    {ours}");
             None
         }
         (Wanted::Nothing, None) => None,
@@ -171,44 +217,6 @@ fn by_hand(wanted: &Wanted, ours: Option<&String>) -> Option<String> {
 
 fn shown(option: &str) -> &str {
     if option.is_empty() { "(none)" } else { option }
-}
-
-/// Reads the option once Steam has the app's details.
-fn get(at: &Endpoint, app: AppId) -> Result<String> {
-    let value = steam::run(at, &details_js(app, "true"))?;
-    Ok(value
-        .as_str()
-        .context("Steam gave no launch option")?
-        .to_owned())
-}
-
-/// Sets the option and waits until Steam says it has it.
-fn set(at: &Endpoint, app: AppId, option: &str) -> Result<()> {
-    let text = serde_json::to_string(option)?; // a JSON string is a JS one
-    let wait = details_js(app, &format!("now === {text}"));
-    steam::run(
-        at,
-        &format!(
-            "(SteamClient.Apps.SetAppLaunchOptions({}, {text}), {wait})",
-            app.0
-        ),
-    )?;
-    Ok(())
-}
-
-/// A promise of the launch option, `now`, as soon as `done` holds.
-fn details_js(app: AppId, done: &str) -> String {
-    format!(
-        "new Promise((ok, no) => {{
-            const late = setTimeout(() => {{ stop(); no(new Error('no answer from Steam')) }}, 5000);
-            const watch = SteamClient.Apps.RegisterForAppDetails({}, d => {{
-                const now = d?.strLaunchOptions;
-                if (typeof now === 'string' && ({done})) {{ clearTimeout(late); setTimeout(stop, 0); ok(now) }}
-            }});
-            const stop = () => watch.unregister();
-        }})",
-        app.0
-    )
 }
 
 #[cfg(test)]

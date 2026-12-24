@@ -21,9 +21,11 @@ macro_rules! say {
 mod app_id;
 mod archive;
 mod args;
+mod ask;
 mod choice;
 mod collect;
 mod config;
+mod control;
 mod dest;
 mod detect;
 mod digest;
@@ -39,6 +41,8 @@ mod game_dir;
 mod github;
 mod ini;
 mod launch;
+mod launch_debug;
+mod launch_file;
 mod link;
 mod lock;
 mod manage;
@@ -55,7 +59,9 @@ mod set_name;
 mod settings;
 mod state;
 mod steam;
+mod steam_client;
 mod unpack;
+mod vdf;
 mod write;
 mod written;
 
@@ -159,7 +165,7 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
         game,
         &launch,
         after.launch.as_ref(),
-        args.cdp.as_ref(),
+        config::control(&args.config)?,
         apply,
     );
     if apply {

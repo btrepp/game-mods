@@ -10,7 +10,8 @@ It's a first version, and only some of it has been used on a real game. See
 - [Sets](sets.md): keep several for a game, switch, change settings, use modpacks, uninstall
 - [Making a package](packages.md): share a mod, or a definition for someone else's
 - [Format reference](format.md): everything that can go in a `modset.toml` or a set
-- [Catalogue](catalogue.md): the mods, loaders and games in this repo
+- [Catalogue](catalogue.md): the mods, loaders and games in this repo, and how to install the mods
+  by hand if you'd rather not use modset
 
 ## Install
 
@@ -82,8 +83,8 @@ modset apply stage-tour
 `stage-tour` is your name for the set, so call it what you like. `add` puts the mod in the set, and
 makes the set if there isn't one. `apply` makes the game match it. The mod knows which game it's for.
 
-If `apply` ends by asking you to [set a Steam launch option](sets.md#launch-options), do that before
-you start the game. The mod won't load without it.
+This one needs a [Steam launch option](sets.md#launch-options) on Linux. `apply` offers to restart Steam to
+set it, or shows you what to paste. The mod won't load without it.
 
 To take it out again:
 
@@ -114,13 +115,13 @@ These can go with any command:
 |---|---|
 | `--config DIR` | the folder with your sets, instead of the [usual one](sets.md#where-sets-are) |
 | `--steam DIR` | Steam's folder, if modset doesn't find it |
-| `--cdp HOST:PORT` | where Steam's [debug interface](sets.md#launch-options) is, instead of `127.0.0.1:8080`. With `--steam`, modset only asks a running Steam if you give this too |
 
 ## Is it safe?
 
 - Packages are data, so nothing in one runs when it's installed. The mods themselves do run in the
   game, so only use ones you trust.
-- modset only changes files that it wrote, and single settings in files that are yours. If something
+- modset only changes files that it wrote, and single settings in files that are yours. One of those
+  is Steam's own, for [launch options](sets.md#launch-options), and you can turn that off. If something
   else is in the way, it changes nothing and says which files.
 - Every download has a checksum. You get the same files each time, until you `update`.
 - It won't change files while the game is running. On Windows it can't tell, so quit the game

@@ -134,29 +134,38 @@ on it's yours: updates to the mod don't replace it, and uninstalling leaves it.
 
 ## Launch options
 
-Some mods need a Steam launch option. `apply` prints it, for you to put in the game's Properties in
-Steam:
+Some mods need a Steam launch option. modset works out which one, and `apply` offers to set it:
 
 ```
-set this Steam launch option yourself: ./run_bepinex.sh %command%
+  Steam launch option to set: ./run_bepinex.sh %command%
+  Restart Steam now to do that? If not, you can set it yourself. [y/N]
 ```
 
-If you set it yourself, clear it yourself too when you take the mods out. `unapply` reminds you. The
-game may not start with an option for a mod that's gone.
+If you say yes, it closes Steam, changes that one option and starts Steam again. If you say no, it
+shows what to paste into the game's Properties in Steam. Either way, `modset plan` says when it's right.
+When you take the mods out, `unapply` offers to clear it, or reminds you to.
 
-modset can do this for you, by asking the running Steam through its debug interface. That's off until
-you create an empty file called `.cef-enable-remote-debugging` in Steam's folder and restart Steam. On
-Linux:
+To always do the same, make a file `config.toml` in the `modset` folder that has your `sets` folder:
 
-```sh
-touch ~/.local/share/Steam/.cef-enable-remote-debugging
+```toml
+launch-options = "restart"
 ```
 
-**While it's on, any program on the computer can control Steam.** Delete the file and restart Steam
-to turn it off.
+| Value | Does |
+|---|---|
+| `"ask"` | asks each time there's something to change. This is what it does without the file |
+| `"restart"` | restarts Steam without asking |
+| `"paste"` | only shows what to paste |
+| `"debug"` | changes it in the running Steam, without a restart. See below |
 
-With it on, `apply` sets the option, and clears it when the mods are gone. It never replaces one
-that you set yourself, unless your set has one that does both:
+It doesn't restart Steam while a game is running, in SteamOS's Game Mode, or if Steam is from Flatpak.
+Then it shows what to paste instead. It also does that if you run it from a script with `"ask"`.
+
+Steam keeps launch options in `userdata/<you>/config/localconfig.vdf`. modset keeps a copy from before
+its last change next to it, as `localconfig.vdf.modset-backup`. If more than one person uses Steam on
+the computer, it changes the option for whoever logged in last.
+
+It never replaces an option that you set yourself, unless your set has one that does both:
 
 ```toml
 description = "Random songs, with MangoHud."
@@ -170,6 +179,18 @@ launch.command = "mangohud ./run_bepinex.sh %command%"
 
 If the mods also have DLLs that Proton has to use, modset puts the `WINEDLLOVERRIDES` for those in
 front, so leave it out of yours.
+
+### Without a restart
+
+`"debug"` uses Steam's debug interface. That's off until you create an empty file called
+`.cef-enable-remote-debugging` in Steam's folder and restart Steam. On Linux:
+
+```sh
+touch ~/.local/share/Steam/.cef-enable-remote-debugging
+```
+
+**While it's on, any program on the computer can control Steam.** Delete the file and restart Steam
+to turn it off.
 
 ## Which game
 
@@ -287,7 +308,7 @@ longer works with it.
 
 ## Uninstalling
 
-Quit the game first. If you set a launch option by hand, clear it.
+Quit the game first.
 
 One mod:
 
@@ -308,8 +329,8 @@ To remove modset itself, `unapply` your sets, then delete the program, the `mods
 your sets, and its downloads: `~/.cache/modset` on Linux and macOS, `%LOCALAPPDATA%\modset` on
 Windows. You can delete the downloads at any time; it gets them again when it needs them.
 
-modset never removes files that it didn't write. That goes for ones from a mod's own `install.sh`,
-ones you added, and ones that a mod or the game made while playing. If you changed a file since
+modset never removes files that it didn't write. That goes for ones you added yourself,
+ and ones that a mod or the game made while playing. If you changed a file since
 modset wrote it, it says so and leaves it.
 
 ## When it stops
