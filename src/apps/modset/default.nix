@@ -5,7 +5,7 @@ rustPlatform.buildRustPackage {
   version = "0.1.0";
   src = lib.fileset.toSource {
     root = ../../..;
-    fileset = lib.fileset.unions [ ../../../Cargo.toml ../../../Cargo.lock (lib.fileset.difference ../modset ../modset/README.md) ../steam-input ];
+    fileset = lib.fileset.unions [ ../../../Cargo.toml ../../../Cargo.lock ../modset/src ../modset/Cargo.toml ../steam-input ];
   };
   cargoLock.lockFile = ../../../Cargo.lock;
   cargoBuildFlags = [ "-p" "modset" ];

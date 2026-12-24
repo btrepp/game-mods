@@ -1,9 +1,12 @@
-# modset for people without nix: one program per download. The Mac one is built on a Mac, in CI.
-{ runCommand, zip, linux, windows }:
+# modset for people without nix: one program per download.
+{ runCommand, zip, linux, windows, mac }:
 runCommand "modset-dist" { nativeBuildInputs = [ zip ]; } ''
-  mkdir -p $out linux windows
+  mkdir -p $out linux windows mac
   install -m755 ${linux}/bin/modset linux/
   install -m755 ${windows}/bin/modset.exe windows/
-  tar -C linux --sort=name --mtime=@1 --owner=0 --group=0 -czf $out/modset-linux-x64.tar.gz modset
+  install -m755 ${mac}/bin/modset mac/
+  pack() { tar -C "$1" --sort=name --mtime=@1 --owner=0 --group=0 -czf "$out/$2" modset; }
+  pack linux modset-linux-x64.tar.gz
+  pack mac modset-macos.tar.gz
   (cd windows && zip -qX $out/modset-windows-x64.zip modset.exe)
 ''

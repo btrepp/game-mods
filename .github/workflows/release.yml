@@ -1,12 +1,10 @@
-# Build every mod's release file (nix build .#dist) on each push and PR: a zip,
-# or only its modset.toml if there's nothing else to it. On main, release each
-# mod whose built package changed: its version is a hash of the package's
-# contents (nix narHash), so a mod gets a new release exactly when the files it
-# ships change, and an existing <mod>-<hash> release means "already published".
-# Zips hold no third-party files: modset.toml and INSTALL.md say where to get those.
+# On each push and PR, nix builds everything: a file per mod, modset for Linux, Windows and
+# macOS, and the docs. Then the programs for Windows and macOS are tried on the real thing,
+# along with modset's tests.
 #
-# modset itself is released the same way, for Linux, Windows and macOS. Its hash
-# is of what it's built from, since the Mac build isn't nix's.
+# On main, whatever changed is then released, and the docs go on GitHub Pages. A version is a
+# hash of the files (dist/releases.nix), so if a release is there already, nothing changed.
+# Zips hold no third-party files: modset.toml and INSTALL.md say where to get those.
 name: build and release
 
 on:
@@ -16,67 +14,87 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
 
 jobs:
-  # The computers nix can't stand in for.
-  modset:
-    strategy:
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  build:
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - run: cargo test --locked -p modset
-
-      - name: build for both kinds of Mac
-        if: runner.os == 'macOS'
-        run: |
-          for t in aarch64-apple-darwin x86_64-apple-darwin; do
-            rustup target add "$t"
-            cargo build --locked --release -p modset --target "$t"
-          done
-          lipo -create -output modset target/*-apple-darwin/release/modset
-          ./modset 2>&1 | grep usage
-          tar -czf modset-macos.tar.gz modset
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'macOS'
-        with:
-          name: modset-macos
-          path: modset-macos.tar.gz
-
-  dist:
-    needs: modset
-    runs-on: ubuntu-latest
+      actions: write # to replace the old cache
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
-      - run: nix build .#dist -L
-      - run: nix build .#modset-dist -L -o modset-dist
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ hashFiles('flake.lock', 'Cargo.lock', '**/*.nix') }}-${{ github.sha }}
+          restore-prefixes-first-match: |
+            nix-${{ hashFiles('flake.lock', 'Cargo.lock', '**/*.nix') }}-
+            nix-
+          gc-max-store-size-linux: 4G
+          purge: true
+          purge-prefixes: nix-
+          purge-created: 0
+          purge-primary-key: never
+      - run: nix build .#dist -L -o files-mods
+      - run: nix build .#modset-dist -L -o files-modset
       - run: nix build .#releases -L -o releases
-      - run: nix build .#docs -L -o docs-site
+      - run: nix build .#docs -L -o site
+      - run: mkdir files && cp files-mods/* files-modset/* files/
       - uses: actions/upload-artifact@v4
         with:
-          name: dist
+          name: files
           path: |
-            result/*
-            modset-dist/*
+            files/
+            releases
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+
+  # The computers nix can't stand in for.
+  try:
+    needs: build
+    strategy:
+      matrix:
+        os: [macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: modset-macos
-          path: macos
+          name: files
+          path: built
+      - name: the program that gets released starts
+        run: |
+          case "$RUNNER_OS" in
+            macOS) tar -xzf built/files/modset-macos.tar.gz ;;
+            Windows) unzip -q built/files/modset-windows-x64.zip ;;
+          esac
+          ./modset help | grep "usage: modset"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked -p modset
 
+  release:
+    needs: [build, try]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: files
       - name: release what changed
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          mkdir files && cp result/* modset-dist/* macos/* files/
           cut -d' ' -f2 releases | sort -u | while read -r tag; do
             if gh release view "$tag" >/dev/null 2>&1; then
               echo "unchanged: $tag"
@@ -88,15 +106,9 @@ jobs:
             fi
           done
 
-      # After the releases, since the site links to them.
-      - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main'
-        with:
-          path: docs-site/
-
+  # After the releases, since the site links to them.
   docs:
-    needs: dist
-    if: github.ref == 'refs/heads/main'
+    needs: release
     runs-on: ubuntu-latest
     permissions:
       pages: write
