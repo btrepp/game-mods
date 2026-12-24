@@ -26,15 +26,13 @@ it if there isn't one. `apply` makes the game match it; the mods know which game
 
 Only `apply` and `unapply` touch a game.
 
-To get it, download the newest `modset-…` from the
-[releases page](https://github.com/btrepp/game-mods/releases?q=modset&expanded=true). It's one
-program, with nothing to install:
+To get it, download the newest one. It's one program, with nothing to install:
 
 | For | File | Your sets are in |
 |---|---|---|
-| Linux, SteamOS included | `modset-linux-x64.tar.gz` | `~/.config/modset/sets/` |
-| Windows | `modset-windows-x64.zip` | `%APPDATA%\modset\sets\` |
-| macOS, both kinds | `modset-macos.tar.gz` | `~/.config/modset/sets/` |
+| Linux, SteamOS included | [`modset-linux-x64.tar.gz`](https://github.com/btrepp/game-mods/releases/latest/download/modset-linux-x64.tar.gz) | `~/.config/modset/sets/` |
+| Windows | [`modset-windows-x64.zip`](https://github.com/btrepp/game-mods/releases/latest/download/modset-windows-x64.zip) | `%APPDATA%\modset\sets\` |
+| macOS, both kinds | [`modset-macos.tar.gz`](https://github.com/btrepp/game-mods/releases/latest/download/modset-macos.tar.gz) | `~/.config/modset/sets/` |
 
 With nix, `nix run github:btrepp/game-mods#modset -- help` runs it instead. On Windows and macOS
 it's had automatic tests, but no real game yet. macOS stops programs it doesn't know from a
