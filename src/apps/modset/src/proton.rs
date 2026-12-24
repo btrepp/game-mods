@@ -4,7 +4,7 @@
 use crate::dest::{Dest, Root};
 use crate::package_id::is_part;
 use crate::platform::Platform;
-use crate::rel_path::RelPath;
+use crate::rel_path::{RelPath, fold};
 use std::collections::BTreeSet;
 
 /// The environment for the launch option, if any of these files needs it.
@@ -42,7 +42,7 @@ fn may_be_windows(game: Option<Platform>) -> bool {
 fn dll(file: &Dest, exe_dir: Option<&RelPath>) -> Option<String> {
     let path = file.path.as_str();
     let (dir, name) = path.rsplit_once('/').unwrap_or((".", path));
-    let beside = file.root == Root::Game && dir == exe_dir.map_or(".", RelPath::as_str);
+    let beside = file.root == Root::Game && fold(dir) == fold(exe_dir.map_or(".", RelPath::as_str));
     let name = name.to_lowercase();
     let name = name.strip_suffix(".dll").filter(|name| is_part(name))?;
     beside.then(|| name.to_owned())
@@ -57,7 +57,7 @@ mod tests {
     fn only_dlls_next_to_a_windows_program() -> Result<()> {
         let files = [
             "Game/Win64/xinput1_3.dll",
-            "Game/Win64/DWMAPI.dll",
+            "game/win64/DWMAPI.dll",
             "Game/Win64/ue4ss/UE4SS.dll",
             "Game/Win64/readme.txt",
             "%LOCALAPPDATA%/Game/Win64/other.dll",

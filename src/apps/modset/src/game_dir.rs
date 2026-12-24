@@ -1,9 +1,13 @@
 //! Reading and changing files in a game folder, or another place that mods install to.
 
-use crate::rel_path::RelPath;
+use crate::rel_path::{RelPath, fold};
 use anyhow::{Context, Result, bail};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+
+pub fn exists(game: &Path, path: &RelPath) -> bool {
+    real(game, path).exists()
+}
 
 /// Its contents, or `None` if it isn't there.
 pub fn read(game: &Path, path: &RelPath) -> Result<Option<Vec<u8>>> {
@@ -48,7 +52,7 @@ pub fn replace(file: &Path, bytes: &[u8], executable: bool) -> Result<()> {
 
 /// `path` in the game folder, refusing one that a symlink takes elsewhere.
 fn inside(game: &Path, path: &RelPath) -> Result<PathBuf> {
-    let file = game.join(path.as_str());
+    let file = real(game, path);
     let linked = file
         .ancestors()
         .take_while(|p| *p != game)
@@ -58,6 +62,33 @@ fn inside(game: &Path, path: &RelPath) -> Result<PathBuf> {
     } else {
         Ok(file)
     }
+}
+
+/// Where it is, or would go. What's there already keeps its letter case, or Linux would have a second
+/// folder that the game never looks in.
+fn real(game: &Path, path: &RelPath) -> PathBuf {
+    path.as_str()
+        .split('/')
+        .fold(game.to_owned(), |dir, name| match named(&dir, name) {
+            Some(there) => there,
+            None => dir.join(name),
+        })
+}
+
+/// What's in `dir` by that name, or else by that name in other letter case.
+fn named(dir: &Path, name: &str) -> Option<PathBuf> {
+    let exact = dir.join(name);
+    if exact.symlink_metadata().is_ok() {
+        return Some(exact);
+    }
+    let same = |entry: &std::fs::DirEntry| {
+        let there = entry.file_name();
+        there
+            .to_str()
+            .is_some_and(|there| fold(there) == fold(name))
+    };
+    let entries = dir.read_dir().ok()?.flatten().filter(same);
+    entries.map(|entry| entry.path()).min()
 }
 
 #[cfg(unix)]
@@ -72,4 +103,27 @@ fn make_executable(file: &Path) -> Result<()> {
 #[cfg(not(unix))]
 fn make_executable(_: &Path) -> Result<()> {
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uses_the_letter_case_that_is_there() -> Result<()> {
+        let game = std::env::temp_dir().join(format!("modset-case-{}", std::process::id()));
+        std::fs::create_dir_all(game.join("BepInEx/Plugins"))?;
+        let path = |text: &str| RelPath::try_from(text.to_owned());
+        write(&game, &path("bepinex/plugins/Mod/a.dll")?, b"1", false)?;
+        write(&game, &path("BepInEx/PLUGINS/mod/A.dll")?, b"2", false)?;
+        let there = std::fs::read(game.join("BepInEx/Plugins/Mod/a.dll"))?;
+        assert_eq!(there, b"2");
+        assert_eq!(game.read_dir()?.count(), 1);
+        assert!(exists(&game, &path("BEPINEX/plugins/mod/a.dll")?));
+        remove(&game, &path("bepinex/plugins/mod/a.dll")?)?;
+        assert!(!game.exists() || game.read_dir()?.count() == 0);
+        std::fs::create_dir_all(&game)?;
+        std::fs::remove_dir(&game)?;
+        Ok(())
+    }
 }

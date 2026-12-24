@@ -1,9 +1,10 @@
 //! Where a file goes: in the game folder, or in the player's local app data, where many
 //! Windows games keep settings.
 
-use crate::rel_path::{RelPath, relocate};
+use crate::rel_path::{self, RelPath, relocate};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
+use std::cmp::Ordering;
 use std::fmt;
 
 /// Windows' own name for it. Under Proton it's in the game's prefix.
@@ -19,12 +20,35 @@ pub enum Root {
 }
 
 /// Written `BepInEx/x.cfg`, or `%LOCALAPPDATA%/Game/x.ini`.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+///
+/// Invariant: two that only differ in letter case are equal, as they're the same file to Windows.
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct Dest {
     pub root: Root,
     pub path: RelPath,
 }
+
+impl Ord for Dest {
+    fn cmp(&self, other: &Self) -> Ordering {
+        let folded = |dest: &Self| (dest.root, rel_path::fold(dest.path.as_str()));
+        folded(self).cmp(&folded(other))
+    }
+}
+
+impl PartialOrd for Dest {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl PartialEq for Dest {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for Dest {}
 
 /// What a package or list means by `path`, which may start with `%EXE_DIR%/`.
 pub fn resolve(path: &RelPath, exe_dir: Option<&RelPath>) -> Result<Dest> {
@@ -92,6 +116,18 @@ mod tests {
         ] {
             assert!(Dest::try_from(bad.to_owned()).is_err(), "{bad}");
         }
+        Ok(())
+    }
+
+    #[test]
+    fn letter_case_does_not_matter() -> Result<()> {
+        let dest = |text: &str| Dest::try_from(text.to_owned());
+        assert_eq!(
+            dest("BepInEx/Plugins/a.dll")?,
+            dest("bepinex/plugins/A.dll")?
+        );
+        assert_ne!(dest("a.dll")?, dest("b.dll")?);
+        assert_ne!(dest("a.ini")?, dest("%LOCALAPPDATA%/a.ini")?);
         Ok(())
     }
 

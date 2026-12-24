@@ -9,7 +9,7 @@ use crate::set_name::SetName;
 use crate::settings::Path as Name;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -17,6 +17,21 @@ use std::path::{Path, PathBuf};
 pub struct Owned {
     /// Its contents when modset wrote it.
     pub sha256: Digest,
+    /// Others it may have, as modset was changing it when it was interrupted.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub or: BTreeSet<Digest>,
+}
+
+pub fn owned(sha256: Digest) -> Owned {
+    Owned {
+        sha256,
+        or: BTreeSet::new(),
+    }
+}
+
+/// Whether nobody else changed it since.
+pub fn is_untouched(owned: &Owned, now: &Digest) -> bool {
+    owned.sha256 == *now || owned.or.contains(now)
 }
 
 pub type OwnedFiles = BTreeMap<Dest, Owned>;

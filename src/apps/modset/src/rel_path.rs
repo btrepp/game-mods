@@ -53,6 +53,11 @@ impl fmt::Display for RelPath {
     }
 }
 
+/// The same for names that only differ in letter case, which are the same file to Windows.
+pub fn fold(text: &str) -> String {
+    text.to_lowercase()
+}
+
 /// Where `path` lands when `from` is copied to `to`, or `None` if it isn't under `from`.
 pub fn relocate(path: &RelPath, from: &RelPath, to: &RelPath) -> Option<RelPath> {
     let rest = if from.0.is_empty() {

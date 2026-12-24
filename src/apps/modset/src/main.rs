@@ -173,7 +173,8 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     let launch = launch::wanted(&PackageId::Set(args.set.clone()), &chosen, packages, env);
     let apply = args.command != Command::Plan;
     let mut after = if apply {
-        write::apply(game, &plan, &state)?
+        let set = (!resolve::no_mods(packages)).then(|| args.set.clone());
+        write::apply(game, &plan, &state, set)?
     } else {
         state
     };
@@ -186,7 +187,6 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     );
     if apply {
         after.launch = ours;
-        after.set = (!resolve::no_mods(packages)).then(|| args.set.clone());
         after.build = game::build(game).filter(|_| !resolve::no_mods(packages));
         state::save(game, &after)?;
         say!("  done");
@@ -202,7 +202,7 @@ fn warn_missing(
     exe_dir: Option<&rel_path::RelPath>,
 ) -> Result<()> {
     let exists = |dest: &dest::Dest| {
-        game::root(game, dest.root).is_ok_and(|root| root.join(dest.path.as_str()).exists())
+        game::root(game, dest.root).is_ok_and(|root| game_dir::exists(root, &dest.path))
     };
     for (id, chosen) in packages {
         if choices.get(id).is_some_and(|choice| choice.external) {

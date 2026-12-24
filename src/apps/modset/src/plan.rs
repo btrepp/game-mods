@@ -4,7 +4,7 @@ use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::dest::Dest;
 use crate::digest;
 use crate::settings::{self, Change, Fixed, Path, Values};
-use crate::state::{Owned, OwnedFiles, Setting, State};
+use crate::state::{Owned, OwnedFiles, Setting, State, is_untouched, owned};
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 
@@ -54,7 +54,7 @@ pub fn make(
         .filter(|(path, _)| !wanted.contains_key(path))
     {
         match on_disk(path)? {
-            Some(now) if digest::of(&now) == was.sha256 => {
+            Some(now) if is_untouched(was, &digest::of(&now)) => {
                 dropped.remove(path);
                 plan.remove.push(path.clone());
             }
@@ -126,7 +126,11 @@ fn remember(path: &Dest, settings: &Fixed, edit: Option<&Edit>, made: &[Setting]
     };
     let one = |(name, value): (&Path, &String)| {
         let value = value.clone();
-        let before = made.iter().find(|s| s.file == *path && s.path == *name);
+        // There can be two, if modset was interrupted between them.
+        let made_it = |value: &str| {
+            let mut made = made.iter();
+            made.find(|s| s.file == *path && s.path == *name && s.value == value)
+        };
         let change = |edit: &Edit| {
             let found = edit.changes.iter().find(|c| c.path == *name);
             found.map(|change| change.from.clone())
@@ -134,11 +138,11 @@ fn remember(path: &Dest, settings: &Fixed, edit: Option<&Edit>, made: &[Setting]
         let was = match edit.map(change) {
             None => None,
             // Modset's own older value: what was there before that still counts.
-            Some(Some(from)) => match before {
-                Some(before) if from.as_ref() == Some(&before.value) => before.was.clone(),
-                Some(_) | None => from,
+            Some(Some(from)) => match from.as_deref().and_then(made_it) {
+                Some(before) => before.was.clone(),
+                None => from,
             },
-            Some(None) => return before.filter(|before| before.value == value).cloned(),
+            Some(None) => return made_it(&value).cloned(),
         };
         Some(Setting {
             file: path.clone(),
@@ -156,7 +160,7 @@ fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&[u8]>) -> Verdic
         (None, _) => Verdict::Write,
         (Some(_), Kind::Default) => Verdict::Settings,
         (Some(now), _) if now == file.sha256 => Verdict::Keep(owned.map(|_| ownership(file))),
-        (Some(now), _) if owned.is_some_and(|o| o.sha256 == now) => Verdict::Write,
+        (Some(now), _) if owned.is_some_and(|o| is_untouched(o, &now)) => Verdict::Write,
         (Some(_), Kind::ShippedSettings) if owned.is_some() => Verdict::Settings,
         (Some(_), Kind::Shipped | Kind::ShippedSettings) => Verdict::Blocked,
     }
@@ -181,18 +185,14 @@ fn edit(path: &Dest, undo: &[&Setting], file: Option<&Values>, now: &[u8]) -> Re
 /// An untouched file stays untouched if only modset edits it, so it can still be removed.
 fn after_edit(was: Option<&Owned>, now: &[u8], edit: &Edit) -> Option<Owned> {
     let was = was?;
-    if was.sha256 == digest::of(now) {
-        return Some(Owned {
-            sha256: digest::of(&edit.bytes),
-        });
+    if is_untouched(was, &digest::of(now)) {
+        return Some(owned(digest::of(&edit.bytes)));
     }
     Some(was.clone())
 }
 
 fn ownership(file: &Wanted) -> Owned {
-    Owned {
-        sha256: file.sha256.clone(),
-    }
+    owned(file.sha256.clone())
 }
 
 #[cfg(test)]
@@ -200,6 +200,7 @@ mod tests {
     use super::*;
     use crate::manifest::{Origin, Package};
     use crate::resolve::Packages;
+    use crate::state;
 
     /// The settings of one mod that has this settings file.
     fn fixed(config: &str, settings: &str) -> Result<Fixed> {
@@ -236,12 +237,7 @@ mod tests {
         }
         let mut had = OwnedFiles::new();
         if let Some(text) = owned {
-            had.insert(
-                path()?,
-                Owned {
-                    sha256: digest::of(text.as_bytes()),
-                },
-            );
+            had.insert(path()?, state::owned(digest::of(text.as_bytes())));
         }
         let state = State {
             files: had,
@@ -347,14 +343,7 @@ mod tests {
         let run = |disk: Option<&str>, owned: Option<&str>| -> Result<Plan> {
             let mut wanted = WantedFiles::new();
             settings::overlay(&settings, &mut wanted)?;
-            let had = owned.map(|text| {
-                (
-                    path.clone(),
-                    Owned {
-                        sha256: digest::of(text.as_bytes()),
-                    },
-                )
-            });
+            let had = owned.map(|text| (path.clone(), state::owned(digest::of(text.as_bytes()))));
             let state = State {
                 files: had.into_iter().collect(),
                 ..State::default()
