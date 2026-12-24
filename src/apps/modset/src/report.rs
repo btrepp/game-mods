@@ -1,15 +1,18 @@
 //! What the player sees.
 
-use crate::choice::Choices;
+use crate::config::ModList;
 use crate::game::Game;
-use crate::game_id::GameId;
-use crate::lock::{self, Lock, Locked};
+use crate::list_name::ListName;
+use crate::lock::{self, Locked};
 use crate::manifest::{Origin, Package};
 use crate::plan::Plan;
 use crate::resolve::Packages;
 
-pub fn game(game: &Game, packages: &Packages, choices: &Choices) {
+pub fn game(game: &Game, packages: &Packages, list: &ModList) {
     say!("{} ({})", game.name, game.dir.display());
+    if let Some(set) = &list.set {
+        say!("  set: {set}");
+    }
     for (id, Package { origin, manifest }) in packages {
         let from = match origin {
             Origin::Local(folder) => format!(" (from {})", folder.display()),
@@ -19,7 +22,7 @@ pub fn game(game: &Game, packages: &Packages, choices: &Choices) {
                 .map(|from| format!(" (from {from})"))
                 .unwrap_or_default(),
         };
-        let external = choices.get(id).is_some_and(|choice| choice.external);
+        let external = list.mods.get(id).is_some_and(|choice| choice.external);
         let external = if external { " (installed by you)" } else { "" };
         say!("  {id}{from}{external}: {}", manifest.description);
     }
@@ -47,13 +50,13 @@ pub fn plan(plan: &Plan) {
     }
 }
 
-pub fn updated(game: &GameId, old: &Lock, new: &Lock) {
+pub fn updated(game: &ListName, old: &[Locked], new: &[Locked]) {
     if old == new {
         say!("{game}: up to date");
         return;
     }
     say!("{game}: changed; run `modset apply` to install");
-    for p in new.packages.iter().filter(|p| !old.packages.contains(p)) {
+    for p in new.iter().filter(|p| !old.contains(p)) {
         match lock::get(old, &p.name) {
             Some(was) => say!("  {}: {} -> {}", p.name, version(was), version(p)),
             None => say!("  {}: {}", p.name, version(p)),

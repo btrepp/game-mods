@@ -49,6 +49,30 @@ deleted list doesn't.
 - Packages are data: nothing in one runs at install time. The mods themselves still run in the
   game, so only list ones you trust.
 
+## Sets you can switch between
+
+To have more than one line-up for a game, put each in a file in `sets/`, next to `games/`:
+
+```toml
+# ~/.config/modset/sets/mercs-vr.toml
+[mods]
+"github:someone/a-vr-mod" = true
+```
+
+Then the game's list says which one to use:
+
+```toml
+# ~/.config/modset/games/mw5-mercs.toml
+set = "mercs-vr"
+
+[mods] # always on, whichever set it is
+"github:btrepp/game-mods#mw5-mercs-steam-input" = true
+```
+
+To switch, change that name and apply: mods that only the old set had are removed. Where both say
+something about a mod, the game's list wins. Each set remembers exactly what was picked for it, so
+switching back gives you the same files. `update` only updates the set in use.
+
 ## Where packages come from
 
 There's no central list: a package's name is where it is.

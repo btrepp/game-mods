@@ -7,22 +7,22 @@ use crate::digest;
 use crate::download;
 use crate::folder;
 use crate::github::{self, Found};
-use crate::lock::{self, Lock, Locked};
+use crate::lock::{self, Locked};
 use crate::manifest::{Origin, OwnArchive, Package};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result};
 
-pub fn package(id: &PackageId, place: Option<&PackagePlace>, lock: &Lock) -> Result<Package> {
+pub fn package(id: &PackageId, place: Option<&PackagePlace>, picks: &[Locked]) -> Result<Package> {
     match place {
         Some(PackagePlace::Folder(path)) => folder::package(path),
-        Some(PackagePlace::Package(from)) => download(id, Some(from), lock),
-        None => download(id, None, lock),
+        Some(PackagePlace::Package(from)) => download(id, Some(from), picks),
+        None => download(id, None, picks),
     }
 }
 
 /// `from` is what the list says to use instead.
-fn download(id: &PackageId, from: Option<&PackageId>, lock: &Lock) -> Result<Package> {
-    let (locked, bytes) = match lock::get(lock, id).filter(|l| l.from.as_ref() == from) {
+fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Result<Package> {
+    let (locked, bytes) = match lock::get(picks, id).filter(|l| l.from.as_ref() == from) {
         Some(locked) => (
             locked.clone(),
             download::archive(&locked.url, &locked.sha256)?,

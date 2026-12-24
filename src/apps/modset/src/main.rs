@@ -34,11 +34,11 @@ mod folder;
 mod game;
 mod game_choice;
 mod game_dir;
-mod game_id;
 mod github;
 mod ini;
 mod launch;
 mod link;
+mod list_name;
 mod lock;
 mod manifest;
 mod package_id;
@@ -58,7 +58,7 @@ mod written;
 use anyhow::{Context, Result};
 use args::{Args, Command};
 use game::Game;
-use game_id::GameId;
+use list_name::ListName;
 use std::collections::BTreeMap;
 
 /// What every game's run needs.
@@ -94,26 +94,28 @@ fn main() -> Result<()> {
 }
 
 /// Carries out the command for one game, and returns its folder if that was looked at.
-fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
+fn run_game(setup: &Setup, id: &ListName) -> Result<Option<std::path::PathBuf>> {
     let Setup { args, steam } = setup;
     let list = config::list(&args.config, id)?;
     let lock_file = config::lock_file(&args.config, id);
     let lock = lock::load(&lock_file)?;
+    let set = list.set.as_ref();
+    let picks = lock::picks(&lock, set);
     let keep = match args.command {
-        Command::Update => &lock::Lock::default(),
-        Command::Plan | Command::Apply => &lock,
+        Command::Update => &[],
+        Command::Plan | Command::Apply => picks,
     };
     let packages = resolve::packages(config::enabled(&list), |id| {
         let choice = list.mods.get(id);
         fetch::package(id, choice.and_then(|c| c.place.as_ref()), keep)
     })?;
     let place = game::which(&list, &lock, &packages)?;
-    let picked = lock::of(place.clone(), &packages);
+    let picked = lock::with(&lock, set, place.clone(), &packages);
     if args.command != Command::Plan && picked != lock {
         lock::save(&lock_file, &picked)?;
     }
     if args.command == Command::Update {
-        report::updated(id, &lock, &picked);
+        report::updated(id, picks, lock::picks(&picked, set));
         return Ok(None);
     }
     let place = place.context(
@@ -131,7 +133,7 @@ fn update(
     list: &config::ModList,
     packages: &resolve::Packages,
 ) -> Result<()> {
-    report::game(game, packages, &list.mods);
+    report::game(game, packages, list);
     let exe_dir = match &list.game.exe_dir {
         Some(dir) => Some(dir),
         None => resolve::exe_dir(packages)?,

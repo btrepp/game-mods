@@ -1,7 +1,7 @@
 //! The command line.
 
 use crate::dirs;
-use crate::game_id::GameId;
+use crate::list_name::ListName;
 use anyhow::{Context, Result, bail};
 use std::path::PathBuf;
 use steam_input::endpoint::{Endpoint, default_endpoint};
@@ -19,7 +19,7 @@ pub enum Command {
 pub struct Args {
     pub command: Command,
     /// All games with a list when empty.
-    pub games: Vec<GameId>,
+    pub games: Vec<ListName>,
     pub config: PathBuf,
     /// Steam's folder; looked for in the usual places when absent.
     pub steam: Option<PathBuf>,
@@ -42,7 +42,7 @@ pub fn parse(mut argv: impl Iterator<Item = String>) -> Result<Args> {
             "--steam" => steam = Some(argv.next().context("--steam needs a folder")?.into()),
             "--cdp" => cdp = Some(argv.next().context("--cdp needs host:port")?.parse()?),
             flag if flag.starts_with('-') => bail!("unknown option {flag:?}\n{USAGE}"),
-            _ => games.push(GameId::try_from(arg)?),
+            _ => games.push(ListName::try_from(arg)?),
         }
     }
     let config = config.map_or_else(dirs::config, Ok)?;

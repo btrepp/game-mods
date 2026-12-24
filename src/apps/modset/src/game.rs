@@ -5,7 +5,7 @@ use crate::choice::GamePlace;
 use crate::config::ModList;
 use crate::dest::{Dest, Root};
 use crate::dirs;
-use crate::game_id::GameId;
+use crate::list_name::ListName;
 use crate::lock::Lock;
 use crate::resolve::{self, Packages};
 use anyhow::{Context, Result, bail};
@@ -38,7 +38,7 @@ pub fn which(list: &ModList, lock: &Lock, packages: &Packages) -> Result<Option<
     }
 }
 
-pub fn locate(id: &GameId, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {
+pub fn locate(id: &ListName, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {
     match place {
         GamePlace::Path(path) => {
             let dir = dirs::full(&path).with_context(|| path.display().to_string())?;
