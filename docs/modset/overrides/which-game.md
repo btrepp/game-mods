@@ -5,7 +5,7 @@ same game, pick one in your set:
 
 ```toml
 description = "Two mods that name the game differently."
-game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
+game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 random-song = "github:btrepp/game-mods#stage-tour-random-song"

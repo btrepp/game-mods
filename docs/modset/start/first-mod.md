@@ -16,4 +16,4 @@ To uninstall:
 modset unapply stage-tour
 ```
 
-The [catalogue](../catalogue/README.md) has more mods.
+The [catalogue](https://btrepp.github.io/game-mods/catalogue/) has more mods.

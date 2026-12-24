@@ -5,6 +5,7 @@ use crate::choice::{Choices, GamePlace};
 use crate::dest::{Dest, Root};
 use crate::dirs;
 use crate::lock::Lock;
+use crate::package_id;
 use crate::resolve::{self, Packages};
 use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
@@ -34,7 +35,7 @@ pub fn which(overrides: &Choices, lock: &Lock, packages: &Packages) -> Option<Ga
     match resolve::game(packages) {
         Some((id, facts)) => {
             let path = overrides
-                .get(id)
+                .get(package_id::address(id))
                 .and_then(|choice| choice.game_path.clone());
             path.map(GamePlace::Path)
                 .or(facts.steam.map(GamePlace::Steam))

@@ -1,4 +1,5 @@
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
+tags = ["loader", "unreal"]
 
 [platform.windows-x64]
 source.url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip"

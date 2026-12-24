@@ -1,11 +1,11 @@
 //! Reads single files from git repos over HTTPS, without git itself, or any host's own ways.
 //! This is git's protocol, version 2: <https://git-scm.com/docs/protocol-v2>.
 
+use crate::definition::{self, File};
 use crate::dirs;
 use crate::git_folder::GitFolder;
 use crate::git_object::{self, Entry, Kind, Mode, ObjectId};
 use crate::link::Link;
-use crate::manifest;
 use crate::pkt_line::{self, DELIMITER, FLUSH, line};
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};
@@ -54,13 +54,18 @@ impl Repo {
     }
 }
 
-/// The package's `modset.toml`, as it is in a commit.
-pub fn manifest(package: &GitFolder, commit: &ObjectId) -> Result<Vec<u8>> {
-    let read = || {
+/// The files that say what the package is, as they are in a commit.
+pub fn definition(package: &GitFolder, commit: &ObjectId) -> Result<Vec<(File, Vec<u8>)>> {
+    let read = || -> Result<_> {
         let repo = Repo::new(package.repo());
         let top = folder(&repo, package, commit)?;
-        let found = find(&repo, &top, &manifest::FILE.to_owned().try_into()?)?;
-        file(&repo, &found.id)
+        let mut files = Vec::new();
+        for (name, entry) in entries(&repo, &top)? {
+            if let Some(kind) = definition::called(&name) {
+                files.push((kind, file(&repo, &entry.id)?));
+            }
+        }
+        Ok(files)
     };
     read().with_context(|| format!("reading {package} at {commit}"))
 }

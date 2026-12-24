@@ -1,0 +1,3 @@
+/* Long commands and paths wrap, as they'd run off a phone's screen. */
+pre > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+td code { overflow-wrap: anywhere; }

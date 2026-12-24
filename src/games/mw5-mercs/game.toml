@@ -1,5 +1,4 @@
 description = "MechWarrior 5: Mercenaries"
-
-[game]
+tags = ["unreal"]
 steam = 784080
 exe-dir = "MW5Mercs/Binaries/Win64"

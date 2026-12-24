@@ -1,7 +1,9 @@
 # Making a package
 
-A package is a folder with a `modset.toml`, which says what goes where, and any files of its own. A mod, a
-loader, a game and a modpack are all packages, and only differ in what's in the `modset.toml`.
+A package is a folder with one of these, and any files of its own:
+
+- a `modset.toml`, for a mod. It says what goes where. Loaders and modpacks are mods too.
+- a `game.toml`, for [a game](game.md). It says what mods need to know about it.
 
 You can [publish it](publish.md) in a git repo, in a GitHub release or on any web host. People add it by
 its address, and there's nowhere to register it.

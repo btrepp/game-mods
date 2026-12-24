@@ -4,7 +4,7 @@ Say where it is with `game-path`:
 
 ```toml
 [override]
-"git+https://github.com/btrepp/game-mods#src/mods/stage-tour" = { game-path = "/home/me/Games/STAGE TOUR" }
+"git+https://github.com/btrepp/game-mods#src/games/stage-tour" = { game-path = "/home/me/Games/STAGE TOUR" }
 ```
 
 - Set launch options yourself.

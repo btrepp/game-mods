@@ -30,7 +30,8 @@ See its [documentation](docs/modset/README.md) and the
 ## Also here
 
 - `src/mods/` also has the mod loaders these mods require (BepInEx, REFramework, UE4SS), as
-  packages that point at the official downloads, and a small package describing each game.
+  packages that point at the official downloads.
+- `src/games/` describes each game, for mods to use.
 - `src/apps/re-engine/`: REFramework plugin that dumps every method and field (with
   addresses), plus a disassembler that labels calls with those names. Finds code in RE
   Engine games.

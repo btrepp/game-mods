@@ -1,6 +1,5 @@
 description = "MechWarrior 5: Clans"
-
-[game]
+tags = ["unreal"]
 steam = 2000890
 exe-dir = "MW5Clans/Binaries/Win64"
 

@@ -1,59 +1,54 @@
 //! Packages in archives: a package's manifest, and the files it wants.
 
-use crate::manifest::{self, Manifest};
+use crate::definition::{self, Definition, File};
 use crate::rel_path::{RelPath, relocate};
 use crate::unpack;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// A package as downloaded: an archive, or only a `modset.toml`.
+/// A package as downloaded: an archive, or only the file that says what it is.
 pub struct Opened {
-    /// The folder in the archive that has the manifest: the top, or one below it.
+    /// The folder in the archive that has the definition: the top, or one below it.
     pub root: Option<RelPath>,
-    pub manifest: Manifest,
+    pub definition: Definition,
 }
 
-pub fn open(package: &[u8]) -> Result<Opened> {
+/// `alone` is which file it is, if it's not an archive.
+pub fn open(package: &[u8], alone: File) -> Result<Opened> {
     if unpack::kind(package).is_some() {
         return open_archive(package);
     }
-    let text = std::str::from_utf8(package).ok();
-    let manifest = text
-        .context("it isn't text")
-        .and_then(|text| Ok(toml::from_str(text)?))
-        .with_context(|| format!("neither a {} file nor a {}", unpack::KINDS, manifest::FILE))?;
+    let definition = definition::read(&[(alone, package.to_vec())])
+        .with_context(|| format!("it isn't a {} file, so it's read as text", unpack::KINDS))?;
     Ok(Opened {
         root: None,
-        manifest,
+        definition,
     })
 }
 
 fn open_archive(archive: &[u8]) -> Result<Opened> {
-    let mut manifests = unpack::files(archive, &mut |name| Ok(root(name).is_some()))?.into_iter();
-    let (file, root) = manifests
-        .next()
-        .and_then(|file| Some((root(&file.name)?, file)))
-        .map(|(root, file)| (file, root))
-        .with_context(|| format!("not a modset package: it has no {}", manifest::FILE))?;
-    if manifests.next().is_some() {
-        bail!("it has more than one {}", manifest::FILE);
+    let (mut top, mut files) = (None, Vec::new());
+    for found in unpack::files(archive, &mut |name| Ok(root(name).is_some()))? {
+        if let Some((folder, file)) = root(&found.name) {
+            if top.get_or_insert_with(|| folder.clone()) != &folder {
+                bail!("it has packages in several folders");
+            }
+            files.push((file, found.bytes));
+        }
     }
-    let manifest = std::str::from_utf8(&file.bytes)
-        .map_err(anyhow::Error::from)
-        .and_then(|text| Ok(toml::from_str(text)?))
-        .with_context(|| format!("its {}", file.name))?;
     Ok(Opened {
-        root: Some(root),
-        manifest,
+        root: top,
+        definition: definition::read(&files)?,
     })
 }
 
-fn root(name: &str) -> Option<RelPath> {
-    match name.split_once('/') {
-        None if name == manifest::FILE => Some(RelPath::folder()),
-        Some((folder, file)) if file == manifest::FILE => folder.to_owned().try_into().ok(),
-        None | Some(_) => None,
-    }
+/// The package's folder in an archive, if this is the file that says what it is.
+fn root(name: &str) -> Option<(RelPath, File)> {
+    let (folder, file) = match name.split_once('/') {
+        None => (RelPath::folder(), name),
+        Some((folder, file)) => (folder.to_owned().try_into().ok()?, file),
+    };
+    Some((folder, definition::called(file)?))
 }
 
 /// A wanted file.
@@ -103,7 +98,7 @@ fn destinations<'a>(
     let Some(path) = relocate(&path, root, &RelPath::folder()) else {
         return Ok(Vec::new());
     };
-    if path.as_str() == manifest::FILE {
+    if definition::called(path.as_str()).is_some() {
         return Ok(Vec::new());
     }
     let found = files
@@ -122,11 +117,11 @@ mod tests {
 
     #[test]
     fn a_manifest_on_its_own_is_a_package() -> Result<()> {
-        let opened = open(b"description = 'x'\nplatform.any = {}")?;
+        let opened = open(b"description = 'x'", File::Mod)?;
         assert!(opened.root.is_none());
-        assert_eq!(opened.manifest.description, "x");
+        assert_eq!(opened.definition.manifest.description, "x");
         for bad in [b"<html></html>".as_slice(), b"PK, not really", b"\xff"] {
-            assert!(open(bad).is_err());
+            assert!(open(bad, File::Mod).is_err());
         }
         Ok(())
     }
@@ -138,7 +133,7 @@ mod tests {
             "bin/go.sh".to_owned().try_into()?,
         )]);
         for archive in unpack::tests::one_of_each()? {
-            let opened = open(&archive)?;
+            let opened = open(&archive, File::Mod)?;
             let root = opened.root.context("it's an archive")?;
             let picked = pick(&archive, &root, &files)?;
             let paths: Vec<_> = picked
@@ -152,9 +147,9 @@ mod tests {
 
     #[test]
     fn the_manifest_is_at_the_top_or_one_below() {
-        let found = |name| root(name).map(|r| r.to_string());
+        let found = |name| root(name).map(|(folder, _)| folder.to_string());
         assert_eq!(found("modset.toml").as_deref(), Some("."));
-        assert_eq!(found("song/modset.toml").as_deref(), Some("song"));
+        assert_eq!(found("song/game.toml").as_deref(), Some("song"));
         assert_eq!(found("song/deep/modset.toml"), None);
         assert_eq!(found("../modset.toml"), None);
         assert_eq!(found("song/other.toml"), None);

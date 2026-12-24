@@ -1,67 +1,34 @@
-# The catalogue as Markdown, from the modset.toml of everything in src/mods: a page for each, a
-# list of them (index.md) and their part of the sidebar (summary.md).
-{ lib, linkFarm, writeText, definitions, addresses }:
+# The catalogue: src/apps/catalogue with what every modset.toml and game.toml here says.
+{ lib, writeText, definitions, addresses }:
 let
   repo = "https://github.com/btrepp/game-mods";
-  inherit (addresses) address nameOf isReleased;
-  packages = definitions;
+  inherit (addresses) address nameOf isReleased isGame folder;
 
-  isGame = _: p: builtins.isAttrs (p.game or null);
-  isMod = name: p: !isGame name p;
-
-  # Ours has a page to link to; anyone else's is only an address.
-  link = to: if packages ? ${nameOf to} then "[${nameOf to}](${nameOf to}.md)" else "`${to}`";
-  links = to: lib.concatMapStringsSep ", " link to;
-  usedBy = test: links (map address (lib.attrNames (lib.filterAttrs (_: test) packages)));
-  needs = p: lib.attrValues (p.requires or { });
-  builds = p: lib.concatMapStringsSep ", "
-    (b: if b == "any" then "any" else "`${b}`") (lib.attrNames p.platform);
-
-  row = title: text: lib.optional (text != "") "- **${title}:** ${text}";
-  hasReadme = name: builtins.pathExists (../src/mods + "/${name}/README.md");
-  files = name: lib.concatStringsSep ", " (
-    lib.optional (isReleased name) "[download](${repo}/releases?q=${name}-&expanded=true)"
-    ++ [ "[modset.toml](${repo}/blob/main/src/mods/${name}/modset.toml)" ]
-    ++ lib.optional (hasReadme name) "[README](${repo}/blob/main/src/mods/${name}/README.md)");
-
-  settingsFiles = p: lib.concatStringsSep ", "
-    (lib.mapAttrsToList (file: f: "`${file}` is `${f.path}`") (p.settings or { }));
-
-  # A set named after the game, as an example.
-  install = name: p:
-    if !(p ? game) then [ "You don't have to add this one. It comes with the mods that need it." ]
-    else [
-      "```sh"
-      "modset add ${nameOf p.game} ${address name}"
-      "modset apply ${nameOf p.game}"
-      "```"
-    ];
-  page = body: name: p: lib.concatStringsSep "\n" (
-    [ "# ${name}" "" p.description "" ] ++ body name p ++ row "Files" (files name) ++ [ "" ]);
-
-  mod = name: p:
-    install name p ++ [ "" ]
-    ++ row "Address" (lib.optionalString (!(p ? game)) "`${address name}`")
-    ++ row "Game" (if p ? game then link p.game else "any that it works with")
-    ++ row "Builds of the game" (builds p)
-    ++ row "Needs" (if needs p == [ ] then "nothing else" else links (needs p))
-    ++ row "Settings files" (settingsFiles p)
-    ++ row "Used by" (usedBy (other: lib.elem (address name) (needs other)));
-  game = name: p:
-    row "Address" "`${address name}`"
-    ++ row "Steam ID" (toString (p.game.steam or ""))
-    ++ row "Settings files" (settingsFiles p)
-    ++ row "Mods" (usedBy (other: (other.game or null) == address name));
-
-  list = title: test: "## ${title}\n\n" + lib.concatStrings
-    (lib.mapAttrsToList (name: p: "- [${name}](${name}.md): ${p.description}\n") (lib.filterAttrs test packages));
-  sidebar = name: _: "  - [${name}](catalogue/${name}.md)\n";
-  inSidebar = test: lib.concatStrings (lib.mapAttrsToList sidebar (lib.filterAttrs test packages));
-
-  pages = lib.mapAttrs' (name: p: lib.nameValuePair "${name}.md"
-    (page (if isGame name p then game else mod) name p)) packages;
+  package = name: p:
+    let
+      file = if isGame name then "game.toml" else "modset.toml";
+      path = "${folder name}/${name}";
+    in {
+      inherit name;
+      inherit (p) description;
+      isGame = isGame name;
+      address = address name;
+      tags = p.tags or [ ];
+      game = if isGame name || !(p ? game) then null else nameOf p.game;
+      needs = map nameOf (lib.attrValues (p.requires or { }));
+      builds = lib.attrNames (p.platform or { });
+      steam = if isGame name then p.game.steam or null else null;
+      settings = lib.mapAttrs (_: file: file.path) (p.settings or { });
+      links = lib.optionalAttrs (builtins.pathExists (../. + "/${path}/README.md")) {
+        README = "${repo}/blob/main/${path}/README.md";
+      } // {
+        ${file} = "${repo}/blob/main/${path}/${file}";
+      } // lib.optionalAttrs (isReleased name) {
+        download = "${repo}/releases?q=${name}-&expanded=true";
+      };
+    };
+  # In a page, the only thing in JSON that needs care is what could end the script.
+  data = lib.replaceStrings [ "<" ] [ "\\u003c" ] (builtins.toJSON (lib.mapAttrsToList package definitions));
 in
-linkFarm "catalogue" (lib.mapAttrs writeText (pages // {
-  "index.md" = list "Mods" isMod + "\n" + list "Games" isGame;
-  "summary.md" = inSidebar isMod + inSidebar isGame;
-}))
+writeText "catalogue.html"
+  (lib.replaceStrings [ "@data@" ] [ data ] (builtins.readFile ../src/apps/catalogue/index.html))

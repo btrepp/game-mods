@@ -1,6 +1,6 @@
 //! A list of mods plus everything they require.
 
-use crate::manifest::{Game, GameFacts, Package, Variant, game_facts};
+use crate::manifest::{Fetched, Game, GameFacts, Package, Variant, game_facts};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
@@ -18,17 +18,33 @@ enum Role {
 /// say. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
 pub fn packages(
     set: &PackageId,
-    package: impl Fn(&PackageId) -> Result<Package>,
+    package: impl Fn(&PackageId) -> Result<Fetched>,
 ) -> Result<Packages> {
     let mut found = Packages::new();
     let mut settled = false;
     let mut todo = vec![(set.clone(), Role::Mod, "you".to_owned())];
     while let Some((id, role, wanted_by)) = todo.pop() {
+        let bundled = PackageId::GameIn(Box::new(id.clone()));
+        if role == Role::Game && found.contains_key(&bundled) {
+            continue;
+        }
         if let Some(p) = found.get(&id) {
             check_role(&id, p, role, &wanted_by)?;
             continue;
         }
-        let p = package(&id).with_context(|| format!("{id}, required by {wanted_by}"))?;
+        let Fetched { package: p, game } =
+            package(&id).with_context(|| format!("{id}, required by {wanted_by}"))?;
+        match (role, game) {
+            // Only the game is wanted, not the mod that it's with.
+            (Role::Game, Some(game)) => {
+                found.insert(bundled, game);
+                continue;
+            }
+            (Role::Mod, Some(game)) if !settled => {
+                found.insert(bundled, game);
+            }
+            (Role::Mod | Role::Game, _) => {}
+        }
         check_role(&id, &p, role, &wanted_by)?;
         let requires = p.manifest.requires.keys().map(|dep| (dep, Role::Mod));
         let named = match &p.manifest.game {
@@ -125,9 +141,10 @@ pub fn no_mods(packages: &Packages) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest::Origin;
+    use crate::definition::{self, File};
+    use crate::manifest::{Origin, fetched};
 
-    fn fake(id: &PackageId) -> Result<Package> {
+    fn fake(id: &PackageId) -> Result<Fetched> {
         let requires = match id.to_string().as_str() {
             "github:t/song" => "menu loader",
             "github:t/menu" => "loader",
@@ -135,16 +152,19 @@ mod tests {
             "github:t/unsettled" => "mixed menu",
             "github:t/ping" => "pong",
             "github:t/pong" => "ping",
-            "github:t/loader" | "github:t/wrong" | "github:t/one" | "github:t/two" => "",
+            "github:t/uses" => "both",
+            "github:t/loader" | "github:t/both" | "github:t/beside" | "github:t/wrong"
+            | "github:t/one" | "github:t/two" => "",
             other => bail!("no {other}"),
         };
         let mut text = match id.to_string().as_str() {
-            "github:t/one" => "description = ''\ngame.steam = 1\n",
-            "github:t/two" => "description = ''\ngame.steam = 2\n",
+            "github:t/one" => "description = ''\nsteam = 1\n",
+            "github:t/two" => "description = ''\nsteam = 2\n",
             "github:t/song" | "github:t/menu" => {
                 "description = ''\ngame = 'github:t/one'\nplatform.any = {}\n"
             }
             "github:t/mixed" => "description = ''\ngame = 'github:t/two'\nplatform.any = {}\n",
+            "github:t/beside" => "description = ''\ngame = 'github:t/both'\n",
             "github:t/wrong" => "description = ''\ngame = 'github:t/menu'\nplatform.any = {}\n",
             _ => "description = ''\nplatform.any = {}\n",
         }
@@ -152,10 +172,13 @@ mod tests {
         for name in requires.split_whitespace() {
             text.push_str(&format!("requires.{name} = 'github:t/{name}'\n"));
         }
-        Ok(Package {
-            origin: Origin::Local("".into()),
-            manifest: toml::from_str(&text)?,
-        })
+        let game = |text: &str| (File::Game, text.as_bytes().to_vec());
+        let files = match id.to_string().as_str() {
+            "github:t/one" | "github:t/two" => vec![game(&text)],
+            "github:t/both" => vec![(File::Mod, text.into_bytes()), game("description = 'g'")],
+            _ => vec![(File::Mod, text.into_bytes())],
+        };
+        Ok(fetched(definition::read(&files)?, Origin::Local("".into())))
     }
 
     fn resolve(name: &str) -> Result<Packages> {
@@ -194,6 +217,19 @@ mod tests {
         assert!(steam("github:t/unsettled").is_err());
         assert!(steam("github:t/wrong").is_err(), "a mod as its game");
         assert!(steam("github:t/one").is_err(), "a game as a mod");
+        Ok(())
+    }
+
+    #[test]
+    fn a_game_can_come_with_a_mod() -> Result<()> {
+        let ids = |name| -> Result<Vec<String>> {
+            Ok(resolve(name)?.keys().map(ToString::to_string).collect())
+        };
+        let (both, game) = ("github:t/both", "github:t/both (its game)");
+        assert_eq!(ids(both)?, [both, game]);
+        assert_eq!(ids("github:t/uses")?, [both, "github:t/uses", game]);
+        // Another mod for that game doesn't bring in the mod.
+        assert_eq!(ids("github:t/beside")?, ["github:t/beside", game]);
         Ok(())
     }
 }

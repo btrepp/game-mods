@@ -1,7 +1,8 @@
-//! What a package is (`modset.toml`): data only, nothing in it runs at install time.
+//! What a package is: data only, nothing in it runs at install time.
 
 use crate::app_id::AppId;
 use crate::choice::Choices;
+use crate::definition::Definition;
 use crate::digest::Digest;
 use crate::git_folder::GitFolder;
 use crate::git_object::ObjectId;
@@ -11,18 +12,19 @@ use crate::package_id::PackageId;
 use crate::platform::Platform;
 use crate::rel_path::RelPath;
 use crate::settings::{Asked, SettingsFile};
+use crate::tag::Tag;
 use crate::written::Written;
 use anyhow::{Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-pub const FILE: &str = "modset.toml";
-
 #[derive(Clone, Debug, Deserialize)]
 #[serde(try_from = "Written")]
 pub struct Manifest {
     pub description: String,
+    /// What to group it by.
+    pub tags: Vec<Tag>,
     /// Missing from a mod loader that works with several.
     pub game: Option<Game>,
     /// Each with the values to set in its files.
@@ -72,20 +74,16 @@ pub struct Launch {
     pub command: Option<String>,
 }
 
-/// Written `game = "github:…"` in a mod, and as a table in the game's own package.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(
-    untagged,
-    expecting = "expected the game's package, or a table with steam and exe-dir if this is it"
-)]
+#[derive(Clone, Debug)]
 pub enum Game {
+    /// A mod for the game that this package describes.
     For(PackageId),
+    /// The game's own package.
     Is(GameFacts),
 }
 
 /// What mods need to know about a game.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+#[derive(Clone, Debug)]
 pub struct GameFacts {
     pub steam: Option<AppId>,
     /// The folder with the game's program, which `%EXE_DIR%` stands for in every package.
@@ -145,7 +143,7 @@ pub enum Origin {
 /// Where a downloaded package's own files are.
 #[derive(Clone, Debug)]
 pub enum OwnFiles {
-    /// It's only a `modset.toml`.
+    /// It's only a `modset.toml` or `game.toml`.
     Nowhere,
     Archive(OwnArchive),
     /// Next to its `modset.toml`, in that commit.
@@ -164,4 +162,22 @@ pub struct OwnArchive {
 pub struct Package {
     pub origin: Origin,
     pub manifest: Manifest,
+}
+
+/// What's at an address: a package, and its game if that comes with it.
+#[derive(Clone, Debug)]
+pub struct Fetched {
+    pub package: Package,
+    pub game: Option<Package>,
+}
+
+pub fn fetched(Definition { manifest, game }: Definition, origin: Origin) -> Fetched {
+    let game = game.map(|manifest| Package {
+        origin: origin.clone(),
+        manifest,
+    });
+    Fetched {
+        package: Package { origin, manifest },
+        game,
+    }
 }

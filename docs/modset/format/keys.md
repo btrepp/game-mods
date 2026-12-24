@@ -1,11 +1,12 @@
-# Top-level keys
+# Keys of a mod
 
-These go before the first `[section]`.
+These go in the `modset.toml`, before the first `[section]`.
 
 | Key | Is |
 |---|---|
 | `description` | one line about it. Required |
-| `game` | the address of the game's package. Leave it out for several games. Sets [rarely need it](../overrides/which-game.md) |
+| `game` | the address of the game's package. Leave it out for several games, or with a [`game.toml`](../packages/game.md) next to it. Sets [rarely need it](../overrides/which-game.md) |
+| `tags` | words to group it by, like `["loader"]`. Any you like, with `a`-`z`, `0`-`9` and `-` |
 
 Then the sections:
 
@@ -15,5 +16,4 @@ Then the sections:
 | `[platform.<build>]` | [what to install](platform-sections.md), for one build of the game |
 | `[settings.<file>]` | [a settings file](settings.md) of its own. Other packages use the name too |
 | `[values.<name>.<file>]` | [values](settings.md) in a settings file of `self`, `game` or a package in `[requires]` |
-| `[game]` | [facts about a game](game.md), only in its own package |
 | `[override]` | [changes to other packages](sets.md). Only works in the set you apply |

@@ -4,6 +4,7 @@ use crate::choice::Choices;
 use crate::game::Game;
 use crate::lock::{self, Locked};
 use crate::manifest::{Origin, Package};
+use crate::package_id::{self, PackageId};
 use crate::plan::Plan;
 use crate::resolve::Packages;
 use crate::set_name::SetName;
@@ -21,9 +22,20 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
         };
         let external = overrides.get(id).is_some_and(|choice| choice.external);
         let external = if external { " (installed by you)" } else { "" };
-        say!("  {id}{from}{external}: {}", manifest.description);
+        let tags: Vec<String> = manifest
+            .tags
+            .iter()
+            .map(|tag| format!(" [{tag}]"))
+            .collect();
+        let tags = tags.concat();
+        say!("  {id}{from}{external}: {}{tags}", manifest.description);
     }
-    for id in overrides.keys().filter(|id| !packages.contains_key(id)) {
+    let used = |id: &PackageId| {
+        packages
+            .keys()
+            .any(|package| package_id::address(package) == id)
+    };
+    for id in overrides.keys().filter(|id| !used(id)) {
         say!("  (override for {id} not used: nothing here has it)");
     }
 }

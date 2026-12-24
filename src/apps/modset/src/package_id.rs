@@ -16,12 +16,22 @@ const SET: &str = "set:";
 #[serde(try_from = "String", into = "String")]
 pub enum PackageId {
     GitHub(Repo),
-    /// `git+https://…#folder`: the `modset.toml` in that folder of a repo.
+    /// `git+https://…#folder`: that folder of a repo.
     Git(GitFolder),
-    /// An archive or a `modset.toml`.
+    /// An archive, or a `modset.toml` or `game.toml` alone.
     Link(Link),
     /// `set:<name>`: the player's own, in `sets/<name>.toml`.
     Set(SetName),
+    /// The game that a mod's package has with it. Nobody writes this: they only write the address.
+    GameIn(Box<PackageId>),
+}
+
+/// Where the package is, as people write it.
+pub fn address(id: &PackageId) -> &PackageId {
+    match id {
+        PackageId::GameIn(package) => package,
+        PackageId::GitHub(_) | PackageId::Git(_) | PackageId::Link(_) | PackageId::Set(_) => id,
+    }
 }
 
 /// `github:owner/repo`, or `github:owner/repo#package` for one of several: the newest
@@ -111,6 +121,7 @@ impl fmt::Display for PackageId {
             Self::Link(link) => link.fmt(f),
             Self::Git(folder) => write!(f, "{GIT}{folder}"),
             Self::Set(name) => write!(f, "{SET}{name}"),
+            Self::GameIn(package) => write!(f, "{package} (its game)"),
             Self::GitHub(Repo {
                 owner,
                 repo,
@@ -133,6 +144,7 @@ pub fn short(id: &PackageId) -> String {
         PackageId::GitHub(repo) => repo.package().to_owned(),
         PackageId::Git(folder) => git_folder::short(folder).to_owned(),
         PackageId::Set(name) => name.to_string(),
+        PackageId::GameIn(package) => short(package),
         PackageId::Link(link) => {
             let file = link.as_str().rsplit('/').next().unwrap_or_default();
             let name = file.split('.').next().unwrap_or_default();

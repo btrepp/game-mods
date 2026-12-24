@@ -9,6 +9,7 @@ For example, [ue4ss](https://github.com/btrepp/game-mods/blob/main/src/mods/ue4s
 
 ```toml
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
+tags = ["loader", "unreal"]
 
 [platform.windows-x64]
 source.url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip"
@@ -22,6 +23,8 @@ files."ue4ss/LICENSE" = "%EXE_DIR%/ue4ss/LICENSE"
 path = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
 format = "ini"
 ```
+
+The `unreal` tag is the engine. Games have it too, so the catalogue shows which loaders go with which games.
 
 With `[settings.config]`, mods can change its settings file by name.
 

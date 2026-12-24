@@ -14,12 +14,16 @@
       modset-windows = pkgs.pkgsCross.mingw-msvcrt-x86_64.callPackage ./src/apps/modset { };
       modset-mac = pkgs.callPackage ./src/apps/modset/mac.nix { modset = pkgs.callPackage ./src/apps/modset { }; };
       folders = builtins.readDir ./src/mods;
-      # What the modset.toml of each says, if modset can install it.
-      definitions = builtins.mapAttrs (name: _:
-        let read = pkgs.lib.importTOML (./src/mods + "/${name}/modset.toml"); in
-        # Like in modset, a mod is for any build of the game unless it says.
-        if builtins.isAttrs (read.game or null) then read else { platform.any = { }; } // read)
-        (pkgs.lib.filterAttrs (name: _: builtins.pathExists (./src/mods + "/${name}/modset.toml")) folders);
+      # What the modset.toml or game.toml of each says, if modset can install it.
+      toml-files = dir: file: pkgs.lib.filterAttrs (_: builtins.pathExists)
+        (builtins.mapAttrs (name: _: dir + "/${name}/${file}") (builtins.readDir dir));
+      # Like in modset, a mod is for any build of the game unless it says.
+      read-mod = _: file: { platform.any = { }; } // pkgs.lib.importTOML file;
+      read-game = _: file:
+        let game = pkgs.lib.importTOML file; in
+        removeAttrs game [ "steam" "exe-dir" ] // { game = removeAttrs game [ "description" "tags" "settings" ]; };
+      definitions = builtins.mapAttrs read-mod (toml-files ./src/mods "modset.toml")
+        // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
       addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
       by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; inherit definitions addresses; };
       build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge uevr-loader; });

@@ -1,4 +1,5 @@
 description = "REFramework (nightly 01470), the script and plugin loader for RE Engine games."
+tags = ["loader", "re-engine"]
 
 [platform.windows-x64]
 source.url = "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01470-dc8a6f97ff939b69c6605fb3d76cbfeb9b72d0fd/REFramework.zip"

@@ -50,15 +50,18 @@ pub fn save(path: &Path, lock: &Lock) -> Result<()> {
 
 /// Packages from folders aren't locked: they're whatever is in there.
 pub fn of(game: Option<GamePlace>, packages: &Packages) -> Lock {
-    let locked = packages
+    let mut locked: Vec<Locked> = packages
         .values()
         .filter_map(|package| match &package.origin {
             Origin::Download { locked, .. } => Some((**locked).clone()),
             Origin::Local(_) => None,
-        });
+        })
+        .collect();
+    locked.sort_by(|a, b| a.name.cmp(&b.name));
+    locked.dedup_by(|a, b| a.name == b.name); // a mod and its game can be in one package
     Lock {
         game,
-        packages: locked.collect(),
+        packages: locked,
     }
 }
 

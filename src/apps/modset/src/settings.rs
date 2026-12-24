@@ -277,6 +277,7 @@ pub fn mark(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::definition::{File, tests::alone};
     use crate::manifest::Origin;
 
     #[test]
@@ -372,13 +373,14 @@ mod tests {
     #[test]
     fn mods_set_the_games_values() -> Result<()> {
         let read = |mods: &[&str]| -> Result<Vec<String>> {
-            let game = "description = ''\ngame.steam = 1
+            let game = "description = ''\nsteam = 1
                         settings.engine = { path = 'e.ini', format = 'ini' }
                         settings.input = { path = 'i.ini', format = 'ini' }";
             let mut packages = Packages::new();
             for (i, text) in std::iter::once(&game).chain(mods).enumerate() {
                 let origin = Origin::Local("".into());
-                let manifest = toml::from_str(text)?;
+                let file = if i == 0 { File::Game } else { File::Mod };
+                let manifest = alone(file, text)?;
                 packages.insert(
                     format!("github:t/p{i}").try_into()?,
                     Package { origin, manifest },

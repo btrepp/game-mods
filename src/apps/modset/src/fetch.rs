@@ -4,6 +4,7 @@
 use crate::archive;
 use crate::choice::PackagePlace;
 use crate::config;
+use crate::definition::{self, Definition, File};
 use crate::digest;
 use crate::download;
 use crate::folder;
@@ -11,7 +12,7 @@ use crate::git;
 use crate::github::{self, Found};
 use crate::link::Link;
 use crate::lock::{self, Locked};
-use crate::manifest::{Origin, OwnArchive, OwnFiles, Package};
+use crate::manifest::{self, Fetched, Origin, OwnArchive, OwnFiles};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
 use std::path::Path;
@@ -22,52 +23,84 @@ pub fn package(
     place: Option<&PackagePlace>,
     picks: &[Locked],
     config: &Path,
-) -> Result<Package> {
+) -> Result<Fetched> {
     let from = match place {
         Some(PackagePlace::Folder(path)) => return folder::package(path),
         Some(PackagePlace::Package(from)) => Some(from),
         None => None,
     };
     match from.unwrap_or(id) {
-        PackageId::Set(name) => config::set(config, name),
-        PackageId::GitHub(_) | PackageId::Git(_) | PackageId::Link(_) => download(id, from, picks),
+        PackageId::Set(name) => Ok(Fetched {
+            package: config::set(config, name)?,
+            game: None,
+        }),
+        PackageId::GitHub(_) | PackageId::Git(_) | PackageId::Link(_) | PackageId::GameIn(_) => {
+            download(id, from, picks)
+        }
     }
+}
+
+/// What came of it, and what it is if that isn't in its name.
+enum Got {
+    Download(Vec<u8>, File),
+    /// The files in a git repo that say what the package is.
+    InGit(Vec<(File, Vec<u8>)>),
 }
 
 /// `from` is what the set says to use instead.
-fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Result<Package> {
-    let (locked, bytes) = match lock::get(picks, id).filter(|l| l.from.as_ref() == from) {
-        Some(locked) => (locked.clone(), again(from.unwrap_or(id), locked)?),
+fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Result<Fetched> {
+    let place = from.unwrap_or(id);
+    let (locked, got) = match lock::get(picks, id).filter(|l| l.from.as_ref() == from) {
+        Some(locked) => (locked.clone(), again(place, locked)?),
         None => newest(id, from)?,
     };
-    let opened = archive::open(&bytes).with_context(|| locked.url.to_string())?;
-    let files = match (opened.root, from.unwrap_or(id), &locked.commit) {
-        (Some(root), ..) => OwnFiles::Archive(OwnArchive { root, bytes }),
-        (None, PackageId::Git(folder), Some(commit)) => {
-            OwnFiles::Git(folder.clone(), commit.clone())
-        }
-        (None, ..) => OwnFiles::Nowhere,
+    let (definition, files) = open(place, &locked, got).with_context(|| locked.url.to_string())?;
+    let origin = Origin::Download {
+        locked: Box::new(locked),
+        files,
     };
-    Ok(Package {
-        manifest: opened.manifest,
-        origin: Origin::Download {
-            locked: Box::new(locked),
-            files,
-        },
-    })
+    Ok(manifest::fetched(definition, origin))
 }
 
-/// What was picked before.
-fn again(place: &PackageId, locked: &Locked) -> Result<Vec<u8>> {
-    match (place, &locked.commit) {
-        (PackageId::Git(folder), Some(commit)) => {
-            download::keep(&locked.sha256, place, || git::manifest(folder, commit))
+fn open(place: &PackageId, locked: &Locked, got: Got) -> Result<(Definition, OwnFiles)> {
+    match got {
+        Got::InGit(files) => {
+            let own = match (place, &locked.commit) {
+                (PackageId::Git(folder), Some(commit)) => {
+                    OwnFiles::Git(folder.clone(), commit.clone())
+                }
+                _ => OwnFiles::Nowhere,
+            };
+            Ok((definition::read(&files)?, own))
         }
-        _ => download::archive(&locked.url, &locked.sha256),
+        Got::Download(bytes, alone) => {
+            let opened = archive::open(&bytes, alone)?;
+            let own = opened.root.map_or(OwnFiles::Nowhere, |root| {
+                OwnFiles::Archive(OwnArchive { root, bytes })
+            });
+            Ok((opened.definition, own))
+        }
     }
 }
 
-fn newest(id: &PackageId, from: Option<&PackageId>) -> Result<(Locked, Vec<u8>)> {
+/// What was picked before.
+fn again(place: &PackageId, locked: &Locked) -> Result<Got> {
+    match (place, &locked.commit) {
+        (PackageId::Git(folder), Some(commit)) => Ok(Got::InGit(git::definition(folder, commit)?)),
+        _ => {
+            let bytes = download::archive(&locked.url, &locked.sha256)?;
+            Ok(Got::Download(bytes, alone(&locked.url)))
+        }
+    }
+}
+
+/// Which file a link goes to, if it's not to an archive.
+fn alone(url: &Link) -> File {
+    let name = url.as_str().rsplit('/').next();
+    name.and_then(definition::called).unwrap_or(File::Mod)
+}
+
+fn newest(id: &PackageId, from: Option<&PackageId>) -> Result<(Locked, Got)> {
     let place = from.unwrap_or(id);
     let locked = |release, commit, url: &Link, bytes: &[u8]| Locked {
         name: id.clone(),
@@ -81,19 +114,22 @@ fn newest(id: &PackageId, from: Option<&PackageId>) -> Result<(Locked, Vec<u8>)>
         PackageId::GitHub(repo) => {
             let Found { release, url } = github::newest(repo)?;
             let bytes = download::newest(&url)?;
-            Ok((locked(Some(release), None, &url, &bytes), bytes))
+            let locked = locked(Some(release), None, &url, &bytes);
+            Ok((locked, Got::Download(bytes, File::Mod)))
         }
         PackageId::Git(folder) => {
             let commit = git::newest(folder)?;
             say!("  reading {place}");
-            let bytes = git::manifest(folder, &commit)?;
-            download::store(&bytes)?;
-            Ok((locked(None, Some(commit), folder.repo(), &bytes), bytes))
+            let files = git::definition(folder, &commit)?;
+            let all: Vec<u8> = files.iter().flat_map(|(_, file)| file.clone()).collect();
+            let locked = locked(None, Some(commit), folder.repo(), &all);
+            Ok((locked, Got::InGit(files)))
         }
         PackageId::Link(url) => {
             let bytes = download::newest(url)?;
-            Ok((locked(None, None, url, &bytes), bytes))
+            let locked = locked(None, None, url, &bytes);
+            Ok((locked, Got::Download(bytes, alone(url))))
         }
-        PackageId::Set(name) => bail!("{name} is a set here, not a download"),
+        PackageId::Set(_) | PackageId::GameIn(_) => bail!("{place} isn't a download"),
     }
 }

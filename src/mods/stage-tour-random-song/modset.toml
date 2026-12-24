@@ -1,5 +1,6 @@
 description = "One button in the song list jumps to a random song."
-game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
+tags = ["quality-of-life"]
+game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"

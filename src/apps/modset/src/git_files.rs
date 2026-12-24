@@ -1,10 +1,10 @@
 //! The files that a package in a git repo installs.
 
 use crate::archive::Picked;
+use crate::definition;
 use crate::git::{self, Repo};
 use crate::git_folder::GitFolder;
 use crate::git_object::{Entry, Mode, ObjectId};
-use crate::manifest;
 use crate::rel_path::{RelPath, relocate};
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
@@ -40,7 +40,7 @@ pub fn pick(
     read().with_context(|| format!("reading {package} at {commit}"))
 }
 
-/// `path` itself if it's a file, else every file in it, except the manifest.
+/// `path` itself if it's a file, else every file in it, except the one that says what it is.
 fn files_under(repo: &Repo, top: &ObjectId, path: &RelPath) -> Result<Vec<(RelPath, Entry)>> {
     let start = git::find(repo, top, path)?;
     let (mut files, mut todo) = (Vec::new(), vec![(path.clone(), start)]);
@@ -58,7 +58,7 @@ fn files_under(repo: &Repo, top: &ObjectId, path: &RelPath) -> Result<Vec<(RelPa
             todo.push((RelPath::try_from(child)?, entry));
         }
     }
-    files.retain(|(path, _)| path.as_str() != manifest::FILE);
+    files.retain(|(path, _)| definition::called(path.as_str()).is_none());
     Ok(files)
 }
 

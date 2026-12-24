@@ -1,22 +1,26 @@
 //! A package in a local folder: its `modset.toml` next to its files.
 
 use crate::archive::Picked;
-use crate::manifest::{self, Manifest, Origin, Package};
+use crate::definition::{self, File};
+use crate::manifest::{Fetched, Origin, fetched};
 use crate::rel_path::{RelPath, relocate};
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub fn package(folder: &Path) -> Result<Package> {
-    let file = folder.join(manifest::FILE);
-    let text =
-        std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
-    let manifest: Manifest =
-        toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
-    Ok(Package {
-        origin: Origin::Local(folder.to_owned()),
-        manifest,
-    })
+pub fn package(folder: &Path) -> Result<Fetched> {
+    let read = || -> Result<_> {
+        let mut files = Vec::new();
+        for file in [File::Mod, File::Game] {
+            let path = folder.join(definition::name(file));
+            if path.exists() {
+                files.push((file, std::fs::read(path)?));
+            }
+        }
+        definition::read(&files)
+    };
+    let definition = read().with_context(|| folder.display().to_string())?;
+    Ok(fetched(definition, Origin::Local(folder.to_owned())))
 }
 
 pub fn pick(folder: &Path, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<Picked>> {
@@ -38,7 +42,7 @@ pub fn pick(folder: &Path, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<Pic
     Ok(picked)
 }
 
-/// `path` itself if it's a file, else every file in it, except the manifest.
+/// `path` itself if it's a file, else every file in it, except the one that says what it is.
 fn files_under(folder: &Path, path: &RelPath) -> Result<Vec<RelPath>> {
     let (mut files, mut todo) = (Vec::new(), vec![path.clone()]);
     while let Some(path) = todo.pop() {
@@ -65,7 +69,7 @@ fn files_under(folder: &Path, path: &RelPath) -> Result<Vec<RelPath>> {
             todo.push(RelPath::try_from(child)?);
         }
     }
-    files.retain(|file| file.as_str() != manifest::FILE);
+    files.retain(|file| definition::called(file.as_str()).is_none());
     Ok(files)
 }
 

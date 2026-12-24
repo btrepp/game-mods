@@ -11,7 +11,7 @@ Change the mod's settings, and the game's if it helps:
 
 ```toml
 description = "big-notes, set up for a TV."
-game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
+game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 big-notes = "github:someone/song-mods#big-notes"
@@ -29,7 +29,7 @@ without sharing their file:
 
 ```toml
 description = "big-notes, fixed for the December update."
-game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
+game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 big-notes = "github:someone/song-mods#big-notes"

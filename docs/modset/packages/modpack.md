@@ -6,7 +6,7 @@ could be either:
 
 ```toml
 description = "Clans with a controller: gyro aim and the game's own actions in Steam."
-game = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans"
+game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 
 [requires]
 input = "github:btrepp/game-mods#mw5-clans-steam-input"

@@ -1,12 +1,15 @@
 # A game
 
-Mods for the same game share one package that describes it. Check the
-[catalogue](../catalogue/README.md) and other mods for the game before you make one.
+A `game.toml` describes a game, so that mods for it don't have to. Look in the
+[catalogue](https://btrepp.github.io/game-mods/catalogue/) first, as mods for a game work together best when
+they all use the same one.
+
+If there isn't one yet:
 
 ```toml
+# game.toml
 description = "MechWarrior 5: Clans"
-
-[game]
+tags = ["unreal"]
 steam = 2000890
 exe-dir = "MW5Clans/Binaries/Win64"
 
@@ -15,14 +18,19 @@ path = "%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini"
 format = "ini"
 ```
 
+- `tags` has its engine, with the same word as the [loaders](loader.md) for it.
 - `steam` is the number in the address of its Steam store page.
 - `exe-dir` is the folder its program is in. Mods use it as `%EXE_DIR%`. Leave it out if no mod needs it.
 - `[settings.<file>]` names a settings file, so that mods can change it.
 
-[Publish it](publish.md) like any other package. Mods then use its address:
+Give it a folder of its own and [publish it](publish.md) like any other package, so that others can use it
+too. Mods then have its address:
 
 ```toml
 game = "git+https://github.com/someone/song-mods#their-game"
 ```
 
-Players don't add games. They come with the mods.
+## While you're trying things out
+
+You can also put the `game.toml` next to your mod's `modset.toml`, and leave out `game` there. That saves
+publishing two packages. Other mods can use your mod's address as their `game`, and only get the game.

@@ -1,4 +1,3 @@
 description = "STAGE TOUR"
-
-[game]
+tags = ["unity-il2cpp"]
 steam = 4452700

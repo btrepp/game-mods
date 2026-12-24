@@ -14,13 +14,13 @@ Enabled = true
 ```
 
 BepInEx is only listed to give it a name for `[values]`. `config` is what its package calls its settings
-file. The [catalogue](../catalogue/README.md) has each package's files.
+file. The [catalogue](https://btrepp.github.io/game-mods/catalogue/) has each package's files.
 
 For the game's own settings, set `game` and use that as the name:
 
 ```toml
 description = "Clans, without motion blur."
-game = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans"
+game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 
 [requires]
 input = "github:btrepp/game-mods#mw5-clans-steam-input"

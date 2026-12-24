@@ -5,6 +5,7 @@ use crate::manifest::{Game, Manifest, Variant};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
 use crate::settings::{Asked, SettingsFile};
+use crate::tag::Tag;
 use anyhow::{Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -17,7 +18,9 @@ const GAME: &str = "game";
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Written {
     description: String,
-    game: Option<Game>,
+    #[serde(default)]
+    tags: Vec<Tag>,
+    game: Option<PackageId>,
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
@@ -37,20 +40,16 @@ pub struct Written {
 impl TryFrom<Written> for Manifest {
     type Error = anyhow::Error;
     fn try_from(mut written: Written) -> Result<Self> {
-        if matches!(written.game, Some(Game::Is(_))) {
-            check_game(&written)?;
-        } else if written.platform.is_empty() {
+        if written.platform.is_empty() {
             // It only has settings or requirements, which are for every build.
             written.platform.insert(Platform::Any, Variant::default());
         }
         let values = written.values.remove(SELF).unwrap_or_default();
         let game_values = written.values.remove(GAME).unwrap_or_default();
-        if written.game.is_none() && !game_values.is_empty() {
-            bail!("values.{GAME} needs game = and the address of the game's package");
-        }
         Ok(Self {
             description: written.description,
-            game: written.game,
+            tags: written.tags,
+            game: written.game.map(Game::For),
             requires: by_package(written.requires, written.values)?,
             platforms: written.platform,
             overrides: written.overrides,
@@ -59,20 +58,6 @@ impl TryFrom<Written> for Manifest {
             game_values,
         })
     }
-}
-
-/// A game's package only says things about it, so that mods needn't.
-fn check_game(written: &Written) -> Result<()> {
-    let only_game = written.platform.is_empty()
-        && written.requires.is_empty()
-        && written.values.is_empty()
-        && written.overrides.is_empty();
-    if !only_game {
-        bail!(
-            "a package with [game] only describes the game; in a mod, put game = and that package's name"
-        );
-    }
-    Ok(())
 }
 
 /// Each required package, with the values to set in its files.
@@ -130,7 +115,6 @@ mod tests {
             Ok(manifest.platforms.into_keys().collect())
         };
         assert_eq!(platforms("description = ''")?, [Platform::Any]);
-        assert!(platforms("description = ''\ngame.steam = 1")?.is_empty());
         Ok(())
     }
 
@@ -138,23 +122,20 @@ mod tests {
     fn refuses_unclear_names() {
         for bad in [
             "values.x.config.k = 1",
-            "values.game.config.k = 1",
             "settings.x = { path = 'a.yaml', format = 'yaml' }",
             "settings.x.path = 'a.ini'",
             "requires.game = 'github:t/a'",
             "requires.self = 'github:t/a'",
             "requires = { x = 'github:t/a', y = 'github:T/A' }",
             "requires.x = 'a'",
+            "game.steam = 1",
+            "tags = ['Big Mods']",
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }
-        assert!(toml::from_str::<Manifest>("description = ''\ngame.steam = 1").is_ok());
-        assert!(
-            read("platform.any = {}\ngame.steam = 1").is_err(),
-            "a mod that's a game"
-        );
         for good in [
             "[requires]",
+            "tags = ['loader', 'steam-input']",
             "[requires]\n[override]\n'github:t/a'.external = true",
             "game = 'github:t/g'\nrequires.x = 'github:t/a'\nvalues.x.config.k = 1",
             "settings.x = { path = 'a.ini', format = 'ini' }",

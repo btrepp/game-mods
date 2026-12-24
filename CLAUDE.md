@@ -16,6 +16,7 @@ src/mods/<game>-<what>/  → a mod, named for what it does
                            modset can't do what it needs yet
 src/mods/<loader>/       → someone else's mod loader, which is a mod too: only a modset.toml
                            that points at the official download
+src/games/<game>/        → what mods need to know about a game: only a game.toml
 src/apps/<app>/          → reverse-engineering helpers; never name a game
 dist/                    → how mods are distributed (release files)
 docs/                    → repo-wide docs (steam-input-layouts.md: the layout
@@ -31,8 +32,8 @@ Rules:
 - Don't commit third-party binaries or other people's work (REFramework, UE4SS,
   community layouts): modset.toml points at pinned, checksum-verified releases.
 - Every mod that modset can install has a modset.toml (format: docs/modset/format/), in this order: description,
-  game, requires, platform, settings, values. A game is its own package, with only description,
-  `[game]` and its settings files; mods name it as `game`. Each platform is one
+  tags, game, requires, platform, settings, values. A game is its own package, with only a game.toml;
+  mods name it as `game`. Each platform is one
   block, without sub-headings: `launch.…`, `source.…`, then `files.…` lines.
   Use `[platform.any]` for files that aren't tied to a build of the game, and leave it out if there's
   nothing to install.

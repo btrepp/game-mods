@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>modset catalogue</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #16181d); --soft: light-dark(#f4f5f7, #20232a);
+  --line: light-dark(#dfe2e7, #333842); --text: light-dark(#1b1e24, #e6e8ec);
+  --dim: light-dark(#5b6270, #9aa2b1); --link: light-dark(#1f5fa8, #7db4f5);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main, header { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
+header { display: flex; align-items: baseline; justify-content: space-between; padding-top: 1rem; }
+header a { color: inherit; text-decoration: none; }
+header .title { font-size: 1.3rem; font-weight: 700; }
+a { color: var(--link); }
+h1 { font-size: 1.6rem; margin: 1rem 0 .25rem; overflow-wrap: anywhere; }
+h2 { font-size: 1.1rem; margin: 1.75rem 0 .5rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+input, button { font: inherit; color: inherit; background: var(--soft); border: 1px solid var(--line); border-radius: .5rem; padding: .45rem .75rem; }
+input { flex: 1 1 14rem; min-width: 0; }
+button { cursor: pointer; }
+button[aria-pressed=true] { background: var(--link); border-color: var(--link); color: var(--bg); }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; vertical-align: top; padding: .55rem .5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; font-weight: 400; }
+.list th { width: 36%; }
+.details th { width: 9rem; color: var(--dim); }
+.tag { display: inline-block; font-size: .8rem; padding: 0 .5rem; margin: .15rem .3rem 0 0; border: 1px solid var(--line); border-radius: 1rem; color: var(--dim); text-decoration: none; background: none; }
+.dim { color: var(--dim); }
+.code { position: relative; }
+pre { margin: 0; padding: .75rem 4.5rem .75rem .75rem; background: var(--soft); border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.5 ui-monospace, monospace; }
+.code button { position: absolute; top: .4rem; right: .4rem; font-size: .8rem; padding: .2rem .55rem; background: var(--bg); }
+code { font: .85rem ui-monospace, monospace; }
+@media (max-width: 36rem) { .controls input { flex-basis: 100%; } .list tr { display: block; border-top: 1px solid var(--line); padding: .5rem 0; } .list td, .list th { display: block; width: auto; border: 0; padding: .1rem 0; } .details th { width: 6.5rem; } }
+</style>
+<header><a class="title" href="#">modset catalogue</a><a href="../">Docs</a></header>
+<main><noscript>This page needs JavaScript. The same mods are in <a href="https://github.com/btrepp/game-mods/tree/main/src/mods">the repo</a>.</noscript></main>
+<script id="data" type="application/json">@data@</script>
+<script>
+"use strict";
+const all = JSON.parse(document.getElementById("data").textContent);
+const byName = new Map(all.map(p => [p.name, p]));
+const mods = all.filter(p => !p.isGame), games = all.filter(p => p.isGame);
+const main = document.querySelector("main");
+const view = { group: "game", text: "" };
+
+// An element with attributes and children. Text is only ever added as text.
+function el(name, attrs = {}, ...children) {
+  const node = document.createElement(name);
+  for (const [key, value] of Object.entries(attrs))
+    if (key.startsWith("on")) node.addEventListener(key.slice(2), value); else node.setAttribute(key, value);
+  node.append(...children.flat());
+  return node;
+}
+const link = name => el("a", { href: "#" + name }, name);
+const gameName = p => p.game ? byName.get(p.game).description : "Any game";
+const spaced = nodes => nodes.flatMap((node, i) => i ? [", ", node] : [node]);
+const chips = p => p.tags.map(tag => el("a", { class: "tag", href: "#tag=" + tag }, tag));
+
+function matches(p) {
+  const text = [p.name, p.description, gameName(p), ...p.tags, ...(byName.get(p.game)?.tags ?? [])].join(" ").toLowerCase();
+  return view.text.toLowerCase().split(/\s+/).every(word => text.includes(word));
+}
+
+function groups(found) {
+  const keys = { game: p => [gameName(p)], tag: p => p.tags.length ? p.tags : ["no tag"], none: () => [""] }[view.group];
+  const grouped = new Map();
+  for (const p of found) for (const key of keys(p)) grouped.set(key, [...(grouped.get(key) ?? []), p]);
+  // Loaders and such go after the games.
+  const last = key => key === "Any game" || key === "no tag";
+  return [...grouped].sort(([a], [b]) => last(a) - last(b) || a.localeCompare(b));
+}
+
+function table(items, withGame) {
+  const rows = items.map(p => el("tr", {},
+    el("th", {}, link(p.name)),
+    el("td", {}, p.description, el("div", {}, withGame ? el("span", { class: "dim" }, gameName(p) + " ") : [], chips(p)))));
+  return el("table", { class: "list" }, el("tbody", {}, rows));
+}
+
+function list() {
+  const results = el("div");
+  const show = () => {
+    const found = mods.filter(matches);
+    results.replaceChildren(...groups(found).flatMap(([title, items]) => {
+      const game = view.group === "game" && games.find(g => g.description === title);
+      const heading = title ? [el("h2", {}, game ? el("a", { href: "#" + game.name }, title) : title)] : [];
+      return [...heading, table(items, view.group !== "game")];
+    }));
+    if (!found.length) results.replaceChildren(el("p", { class: "dim" }, "Nothing matches."));
+  };
+  const search = el("input", { type: "search", placeholder: "Search", "aria-label": "Search", value: view.text,
+    oninput: event => { view.text = event.target.value; show(); } });
+  const buttons = [["game", "By game"], ["tag", "By tag"], ["none", "A–Z"]].map(([group, title]) =>
+    el("button", { "aria-pressed": view.group === group, onclick: event => {
+      view.group = group;
+      for (const b of buttons) b.setAttribute("aria-pressed", b === event.currentTarget);
+      show();
+    } }, title));
+  main.replaceChildren(el("div", { class: "controls" }, search, buttons), results);
+  show();
+}
+
+function code(lines) {
+  const text = lines.join("\n");
+  const copy = el("button", { onclick: async () => {
+    try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; }
+    catch { copy.textContent = "Can't copy"; }
+    setTimeout(() => { copy.textContent = "Copy"; }, 1500);
+  } }, "Copy");
+  return el("div", { class: "code" }, el("pre", {}, text), copy);
+}
+
+function details(p) {
+  const its = p.isGame ? mods.filter(m => m.game === p.name) : [];
+  const set = p.game ?? "my-set";
+  const usedBy = mods.filter(m => m.needs.includes(p.name));
+  // A loader has the tag of an engine, and so do that engine's games.
+  const isLoader = m => m.tags.includes("loader");
+  const related = others => others.filter(o => o.tags.some(tag => p.tags.includes(tag)));
+  const files = Object.entries(p.settings).map(([name, path]) => el("div", {}, el("code", {}, name), ": ", el("code", {}, path)));
+  const rows = [
+    ["Game", p.game ? [el("a", { href: "#" + p.game }, gameName(p))] : []],
+    ["Tags", chips(p)],
+    ["Loaders", p.isGame ? spaced(related(mods.filter(isLoader)).map(m => link(m.name))) : []],
+    ["Games", isLoader(p) ? spaced(related(games).map(g => el("a", { href: "#" + g.name }, g.description))) : []],
+    ["Needs", spaced(p.needs.map(link))],
+    ["Used by", spaced(usedBy.map(m => link(m.name)))],
+    ["Builds", p.builds.length ? [p.builds.join(", ")] : []],
+    ["Steam ID", p.steam ? [String(p.steam)] : []],
+    ["Settings", files],
+    ["Links", spaced(Object.entries(p.links).map(([name, url]) => el("a", { href: url }, name)))],
+  ];
+  main.replaceChildren(
+    el("p", {}, el("a", { href: "#" }, "← All mods")),
+    el("h1", {}, p.name), el("p", {}, p.description),
+    ...(p.isGame
+      ? [...(its.length ? [el("h2", {}, "Mods"), table(its, false)] : []),
+         el("h2", {}, "Use it in a mod"), code([`game = "${p.address}"`])]
+      : [el("h2", {}, "Install"), code([`modset add ${set} ${p.address}`, `modset apply ${set}`]),
+         ...(p.game ? [] : [el("p", {}, "If nothing else in the set is for a game, also put ", el("code", {}, "game ="), " and the game's address in it."), el("h2", {}, "Use it in a mod"), code(["[requires]", `${p.name} = "${p.address}"`])])]),
+    el("h2", {}, "Details"),
+    el("table", { class: "details" }, el("tbody", {},
+      rows.filter(([, value]) => value.length).map(([title, value]) => el("tr", {}, el("th", {}, title), el("td", {}, value))))));
+}
+
+function route() {
+  const hash = decodeURIComponent(location.hash.slice(1)), p = byName.get(hash);
+  document.title = p ? `${p.name} - modset catalogue` : "modset catalogue";
+  if (hash.startsWith("tag=")) { view.group = "none"; view.text = hash.slice(4); }
+  p ? details(p) : list();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+</script>
+</html>

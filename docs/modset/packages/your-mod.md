@@ -11,7 +11,7 @@ song-timer/
 
 ```toml
 description = "Shows how long is left in a song."
-game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
+game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires] # a name to use in this file = where it is
 bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
@@ -31,7 +31,7 @@ Corner = "top-left"
 UnityLogListening = false
 ```
 
-- `game` is the address of the game's package. Look in the [catalogue](../catalogue/README.md), or
+- `game` is the address of the game's `game.toml`. Look in the [catalogue](https://btrepp.github.io/game-mods/catalogue/), or
   [make one](game.md).
 - `[requires]` is what your mod needs, like its loader.
 - `[platform.any]` has the files for every build of the game. If builds also need their own files, see
