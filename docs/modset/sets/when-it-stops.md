@@ -15,4 +15,6 @@ If something's wrong, `apply` says why and changes no files.
 | `… has changed: its checksum should be …` | The file at that link is a different one now. Run `modset update`. If it still says so, the package needs fixing. |
 | `mods can't be layered over the game` | If the game is still closing, wait a little. Otherwise [copy them instead](where-files-go.md#copying-instead). |
 | `modset didn't start the game` | It says why. To play without mods, clear the game's launch option in Steam. |
+| `it's still running` | The game hasn't fully closed. Wait a little, or stop it in Steam. |
+| `its mods aren't in … any more` | modset's folder for the game was deleted. Apply your set again. |
 | `your Steam launch option is in the way` | Say yes to replace yours, or put one that does both in [your set](launch-options.md). The mods' files are already installed. |

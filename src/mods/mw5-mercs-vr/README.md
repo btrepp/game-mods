@@ -48,8 +48,9 @@ With mw5-mercs-steam-input these are on the controller; see its README ("In VR")
   (`profile/`), plus their plugins built from source
   ([sicsix/MW5-UEVR-Plugins](https://github.com/sicsix/MW5-UEVR-Plugins), MIT, pinned;
   `plugins/clang.patch` makes it build with clang instead of MSVC).
-- The engine's own VR (`Oculus` and `OpenVR` in `Engine/Binaries/ThirdParty`) is moved out of the way. If Steam
-  verifies the game's files, it puts them back, so apply again.
+- The engine's own VR (`Oculus` and `OpenVR` in `Engine/Binaries/ThirdParty`) is kept out of the way. If modset
+  [copied the mods](https://btrepp.github.io/game-mods/sets/where-files-go.html#copying-instead) into the game's
+  folder, apply again after Steam verifies the game's files.
 - `HudContrast` draws the HUD with the base game's cockpit-HUD material instead of
   MechWarriorVR's glow: not see-through-glowing anymore, but readable everywhere.
 - How the game, MechWarriorVR and UEVR behave where this hooks in: [FINDINGS.md](FINDINGS.md).

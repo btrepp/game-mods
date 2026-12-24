@@ -2,7 +2,8 @@
 
 - Installing a package doesn't run anything from it. The mods do run in the game, so only use ones you
   trust.
-- On Linux, the game's folder [isn't changed](../sets/where-files-go.md) at all.
+- On Linux, the game's folder usually [isn't changed](../sets/where-files-go.md). Where modset copies mods in,
+  `unapply` takes them out again.
 - modset only changes files it wrote, and single settings in your files. Some mods need a file of the game's out
   of the way. Then modset hides it, or renames it where it copies mods,
   and puts it back later. That includes Steam's file for
