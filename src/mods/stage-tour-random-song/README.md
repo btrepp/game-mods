@@ -10,7 +10,8 @@ button.
   order changes.
 - Never starts a song; doesn't touch scores, saves or the network.
 
-For the **native Linux build**. Don't switch the game to Proton for this.
+Made for the **native Linux build**, so don't switch the game to Proton for this. The mod is plain
+.NET, so it should also work on Windows, but nobody has tried.
 
 ## Install
 

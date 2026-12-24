@@ -3,3 +3,5 @@ by-hand = "it needs a download from Nexus and patches it, so run its install.sh"
 
 [target]
 steam = 784080
+
+[platform.windows-x64]

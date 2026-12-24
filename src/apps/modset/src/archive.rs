@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn a_manifest_on_its_own_is_a_package() -> Result<()> {
-        let opened = open(b"description = 'x'")?;
+        let opened = open(b"description = 'x'\nplatform.any = {}")?;
         assert!(opened.root.is_none());
         assert_eq!(opened.manifest.description, "x");
         for bad in [b"<html></html>".as_slice(), b"PK, not really", b"\xff"] {

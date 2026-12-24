@@ -24,6 +24,7 @@ mod choice;
 mod collect;
 mod config;
 mod dest;
+mod detect;
 mod digest;
 mod dirs;
 mod dll_name;
@@ -41,6 +42,8 @@ mod lock;
 mod manifest;
 mod package_id;
 mod plan;
+mod platform;
+mod program;
 mod rel_path;
 mod report;
 mod resolve;
@@ -128,7 +131,9 @@ fn update(
     packages: &resolve::Packages,
 ) -> Result<()> {
     report::game(game, packages, &list.mods);
-    game::check(game, packages)?;
+    let exe_dir = resolve::exe_dir(packages)?;
+    let platform = detect::platform(&game.dir, exe_dir);
+    let chosen = platform::choose(packages, &list.mods, platform)?;
     // With every mod off, their settings and launch option go too.
     let (settings, launch) = if packages.is_empty() {
         (settings::Fixed::new(), None)
@@ -145,15 +150,15 @@ fn update(
             game.name
         );
     }
-    warn_missing(game, &list.mods, packages)?;
-    let mut wanted = collect::files(packages, &list.mods)?;
+    warn_missing(game, &list.mods, &chosen, exe_dir)?;
+    let mut wanted = collect::files(&chosen, exe_dir, &list.mods)?;
     settings::overlay(&settings, &mut wanted)?;
     game::check_roots(game, wanted.keys())?;
     let plan = plan::make(wanted, &settings, &state, |dest| {
         game_dir::read(game::root(game, dest.root)?, &dest.path)
     })?;
     report::plan(&plan);
-    let launch = launch::wanted(launch, packages);
+    let launch = launch::wanted(launch, &chosen);
     let apply = args.command == Command::Apply;
     let mut after = if apply {
         write::apply(game, &plan, &state)?
@@ -180,15 +185,15 @@ fn update(
 fn warn_missing(
     game: &Game,
     choices: &choice::Choices,
-    packages: &resolve::Packages,
+    packages: &platform::AllChosen,
+    exe_dir: Option<&rel_path::RelPath>,
 ) -> Result<()> {
-    let exe_dir = resolve::exe_dir(packages)?;
     let exists = |dest: &dest::Dest| {
         game::root(game, dest.root).is_ok_and(|root| root.join(dest.path.as_str()).exists())
     };
-    for (id, package) in packages {
+    for (id, chosen) in packages {
         if choices.get(id).is_some_and(|choice| choice.external) {
-            for dest in collect::missing(package, exe_dir, exists)? {
+            for dest in collect::missing(chosen.variant, exe_dir, exists)? {
                 say!("  warning: your list says {id} is already installed, but {dest} isn't there");
             }
         }

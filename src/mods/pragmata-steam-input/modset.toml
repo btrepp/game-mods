@@ -3,9 +3,9 @@ description = "Native Steam Input: the game's own actions and a default layout, 
 [target]
 steam = 3357650
 
-[files]
+[platform.windows-x64]
+launch.dll-overrides = ["xinput1_4"]
+
+[platform.windows-x64.files]
 "xinput1_4.dll" = "xinput1_4.dll"
 "controller_config" = "controller_config"
-
-[launch]
-dll-overrides = ["xinput1_4"]

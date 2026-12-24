@@ -3,6 +3,7 @@
 use crate::app_id::AppId;
 use crate::link::Link;
 use crate::package_id::PackageId;
+use crate::platform::Platform;
 use crate::settings::Settings;
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
@@ -23,6 +24,8 @@ pub struct Choice {
     pub source: Option<Link>,
     /// The player installed its files some other way, so leave those to them.
     pub external: bool,
+    /// Which of its builds to use, instead of the one for the game that's there.
+    pub platform: Option<Platform>,
     /// Overrides for its settings file.
     pub settings: Settings,
 }
@@ -45,7 +48,7 @@ pub enum GamePlace {
 #[derive(Deserialize)]
 #[serde(
     untagged,
-    expecting = "expected true, false, or a table with any of path, from, source, external, settings and enabled"
+    expecting = "expected true, false, or a table with any of path, from, source, platform, external, settings and enabled"
 )]
 enum Written {
     Enabled(bool),
@@ -61,6 +64,7 @@ struct Table {
     enabled: Option<bool>,
     #[serde(default)]
     external: bool,
+    platform: Option<Platform>,
     #[serde(default)]
     settings: Settings,
 }
@@ -75,6 +79,7 @@ impl TryFrom<Written> for Choice {
                     place: None,
                     source: None,
                     external: false,
+                    platform: None,
                     settings: Settings::new(),
                 });
             }
@@ -94,6 +99,7 @@ impl TryFrom<Written> for Choice {
             place,
             source: table.source,
             external: table.external,
+            platform: table.platform,
             settings: table.settings,
         })
     }
@@ -132,6 +138,7 @@ mod tests {
             place: Some(PackagePlace::Folder("/lists/dev".into())),
             source: None,
             external: false,
+            platform: None,
             settings: Settings::new(),
         };
         assert_eq!(get("github:a/song")?, Some(song));
@@ -150,6 +157,7 @@ mod tests {
             "{ pth = '/x' }",
             "{ path = '/x', from = 'github:a/b' }",
             "{ from = 'a/b' }",
+            "{ platform = 'windows' }",
             "{ external = true, source = 'https://my.host/x.zip' }",
         ] {
             assert!(

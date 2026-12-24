@@ -5,9 +5,9 @@ settings-file = "BepInEx/config/stage-tour-random-song.cfg"
 steam = 4452700
 
 [requires]
-bepinex = "github:btrepp/game-mods#bepinex-il2cpp-linux"
+bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 
-[files]
+[platform.any.files]
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 
 # Unity log forwarding crashes the game's Linux build (FINDINGS.md).

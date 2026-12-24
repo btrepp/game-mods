@@ -4,7 +4,7 @@
 use crate::app_id::AppId;
 use crate::dll_name::DllName;
 use crate::game::Game;
-use crate::resolve::Packages;
+use crate::platform::AllChosen;
 use anyhow::{Context, Result};
 use std::collections::BTreeSet;
 use steam_input::endpoint::Endpoint;
@@ -30,13 +30,13 @@ enum Step {
     Conflict(String),
 }
 
-pub fn wanted(listed: Option<&String>, packages: &Packages) -> Wanted {
+pub fn wanted(listed: Option<&String>, packages: &AllChosen) -> Wanted {
     if let Some(listed) = listed {
         return Wanted::Listed(listed.clone());
     }
     let mut needed: BTreeSet<String> = packages
         .values()
-        .filter_map(|p| p.manifest.launch.command.clone())
+        .filter_map(|p| p.variant.launch.command.clone())
         .collect();
     let env = overrides(packages);
     if needed.is_empty() && env.is_some() {
@@ -58,10 +58,10 @@ pub fn wanted(listed: Option<&String>, packages: &Packages) -> Wanted {
 }
 
 /// Tells Proton to use the mods' DLLs. Windows always looks in the game folder first.
-fn overrides(packages: &Packages) -> Option<String> {
+fn overrides(packages: &AllChosen) -> Option<String> {
     let dlls: BTreeSet<&DllName> = packages
         .values()
-        .flat_map(|p| &p.manifest.launch.dll_overrides)
+        .flat_map(|p| &p.variant.launch.dll_overrides)
         .collect();
     let names: Vec<String> = dlls.into_iter().map(ToString::to_string).collect();
     (cfg!(target_os = "linux") && !names.is_empty())
@@ -201,7 +201,9 @@ fn details_js(app: AppId, done: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::choice::Choices;
     use crate::manifest::{Origin, Package};
+    use crate::platform;
 
     #[test]
     fn never_replaces_the_players_own_option() {
@@ -244,16 +246,18 @@ mod tests {
     #[test]
     fn joins_dll_overrides() -> Result<()> {
         let wanted = |manifests: &[&str]| -> Result<Wanted> {
-            let mut packages = Packages::new();
+            let mut packages = crate::resolve::Packages::new();
             for (i, text) in manifests.iter().enumerate() {
-                let manifest = toml::from_str(&format!("description = ''\n{text}"))?;
+                let manifest =
+                    toml::from_str(&format!("description = ''\nplatform.any = {{ {text} }}"))?;
                 let origin = Origin::Local("".into());
                 packages.insert(
                     format!("github:t/p{i}").try_into()?,
                     Package { origin, manifest },
                 );
             }
-            Ok(super::wanted(None, &packages))
+            let chosen = platform::choose(&packages, &Choices::new(), None)?;
+            Ok(super::wanted(None, &chosen))
         };
         let (a, b) = (
             "launch.dll-overrides = ['dwmapi']",

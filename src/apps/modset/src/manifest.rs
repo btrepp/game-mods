@@ -6,6 +6,7 @@ use crate::dll_name::DllName;
 use crate::link::Link;
 use crate::lock::Locked;
 use crate::package_id::PackageId;
+use crate::platform::Platform;
 use crate::rel_path::RelPath;
 use crate::settings::Settings;
 use crate::written::Written;
@@ -22,17 +23,27 @@ pub struct Manifest {
     pub target: Target,
     /// Each with the settings to override in it.
     pub requires: BTreeMap<PackageId, Settings>,
-    pub launch: Launch,
     /// Why modset can't install it yet, and what to do instead.
     pub by_hand: Option<String>,
-    /// Someone else's archive that the files are in, if they're not in the package itself.
-    pub source: Option<Source>,
-    /// Path in the package → where it goes; folders bring everything in them.
-    pub files: BTreeMap<RelPath, RelPath>,
+    /// What it has for which builds of the game. Never empty.
+    pub platforms: BTreeMap<Platform, Variant>,
     /// Its settings file, which is ini-style.
     pub settings_file: Option<RelPath>,
     /// Values for that file, unless a mod that requires this or the player's list says otherwise.
     pub settings: Settings,
+}
+
+/// What a package has for one build of the game.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Variant {
+    /// Someone else's archive that the files are in, if they're not in the package itself.
+    pub source: Option<Source>,
+    /// Path in the package → where it goes; folders bring everything in them.
+    #[serde(default)]
+    pub files: BTreeMap<RelPath, RelPath>,
+    #[serde(default)]
+    pub launch: Launch,
 }
 
 /// What Steam's launch option has to do.
@@ -53,9 +64,6 @@ pub struct Target {
     pub steam: Option<AppId>,
     /// The folder with the game's program, which `%EXE_DIR%` stands for in every package.
     pub exe_dir: Option<RelPath>,
-    /// Files the game must have, such as ones that only its Linux build has.
-    #[serde(default)]
-    pub has: Vec<RelPath>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

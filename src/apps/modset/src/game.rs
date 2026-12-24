@@ -7,8 +7,6 @@ use crate::dest::{Dest, Root};
 use crate::dirs;
 use crate::game_id::GameId;
 use crate::lock::Lock;
-use crate::manifest::Package;
-use crate::rel_path::RelPath;
 use crate::resolve::Packages;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
@@ -79,17 +77,6 @@ pub fn check_roots<'a>(game: &Game, dests: impl Iterator<Item = &'a Dest>) -> Re
     for kind in roots {
         if !root(game, kind)?.is_dir() {
             bail!("start the game once first, so that it has its settings folders");
-        }
-    }
-    Ok(())
-}
-
-/// Stops if a package can't work here.
-pub fn check(game: &Game, packages: &Packages) -> Result<()> {
-    for (id, Package { manifest, .. }) in packages {
-        let missing = |path: &&RelPath| !game.dir.join(path.as_str()).exists();
-        if let Some(missing) = manifest.target.has.iter().find(missing) {
-            bail!("{id} needs {missing}, which this build of the game doesn't have");
         }
     }
     Ok(())

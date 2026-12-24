@@ -1,7 +1,8 @@
 //! `modset.toml` as it's written, where requirements have short names.
 
-use crate::manifest::{Launch, Manifest, Source, Target};
+use crate::manifest::{Manifest, Target, Variant};
 use crate::package_id::PackageId;
+use crate::platform::Platform;
 use crate::rel_path::RelPath;
 use crate::settings::Settings;
 use anyhow::{Result, bail};
@@ -22,11 +23,9 @@ pub struct Written {
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
-    source: Option<Source>,
+    /// By build of the game. A package has to say, even if it's `any`.
     #[serde(default)]
-    files: BTreeMap<RelPath, RelPath>,
-    #[serde(default)]
-    launch: Launch,
+    platform: BTreeMap<Platform, Variant>,
     /// By a name from `requires`, or `self`.
     #[serde(default)]
     settings: BTreeMap<String, Settings>,
@@ -35,15 +34,18 @@ pub struct Written {
 impl TryFrom<Written> for Manifest {
     type Error = anyhow::Error;
     fn try_from(mut written: Written) -> Result<Self> {
+        if written.platform.is_empty() {
+            bail!(
+                "it doesn't say which builds of the game it's for: it needs a [platform.any], or ones like [platform.windows-x64]"
+            );
+        }
         let settings = written.settings.remove(SELF).unwrap_or_default();
         Ok(Self {
             description: written.description,
             target: written.target,
             requires: by_package(written.requires, written.settings)?,
-            launch: written.launch,
             by_hand: written.by_hand,
-            source: written.source,
-            files: written.files,
+            platforms: written.platform,
             settings_file: written.settings_file,
             settings,
         })
@@ -76,7 +78,9 @@ mod tests {
     use super::*;
 
     fn read(text: &str) -> Result<Manifest> {
-        Ok(toml::from_str(&format!("description = ''\n{text}"))?)
+        Ok(toml::from_str(&format!(
+            "description = ''\nplatform.any = {{}}\n{text}"
+        ))?)
     }
 
     #[test]
@@ -109,5 +113,9 @@ mod tests {
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }
+        assert!(
+            toml::from_str::<Manifest>("description = ''").is_err(),
+            "no platform"
+        );
     }
 }

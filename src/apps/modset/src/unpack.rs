@@ -147,7 +147,7 @@ pub mod tests {
     use std::io::Write as _;
 
     const RUN: (&str, &[u8]) = ("mod/run.sh", b"#!/bin/sh");
-    const TEXT: (&str, &[u8]) = ("mod/modset.toml", b"description = 'x'");
+    const TEXT: (&str, &[u8]) = ("mod/modset.toml", b"description = 'x'\nplatform.any = {}");
 
     fn tar_gz() -> Result<Vec<u8>> {
         let mut tar = tar::Builder::new(GzEncoder::new(Vec::new(), Compression::fast()));

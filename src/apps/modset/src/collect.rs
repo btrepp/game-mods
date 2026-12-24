@@ -7,10 +7,10 @@ use crate::digest::{self, Digest};
 use crate::download;
 use crate::folder;
 use crate::link::Link;
-use crate::manifest::{Manifest, Origin, Package};
+use crate::manifest::{Origin, Variant};
 use crate::package_id::PackageId;
+use crate::platform::{AllChosen, Chosen};
 use crate::rel_path::RelPath;
-use crate::resolve::{self, Packages};
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
@@ -32,21 +32,24 @@ pub struct Wanted {
 
 pub type WantedFiles = BTreeMap<Dest, Wanted>;
 
-pub fn files(packages: &Packages, choices: &Choices) -> Result<WantedFiles> {
-    let exe_dir = resolve::exe_dir(packages)?;
+pub fn files(
+    packages: &AllChosen,
+    exe_dir: Option<&RelPath>,
+    choices: &Choices,
+) -> Result<WantedFiles> {
     let mut all = WantedFiles::new();
     let mut from: BTreeMap<Dest, &PackageId> = BTreeMap::new();
-    for (id, package) in packages {
+    for (id, chosen) in packages {
         let choice = choices.get(id);
         if choice.is_some_and(|choice| choice.external) {
             continue;
         }
-        if let Some(by_hand) = &package.manifest.by_hand {
+        if let Some(by_hand) = &chosen.package.manifest.by_hand {
             bail!("modset can't install {id} yet: {by_hand}");
         }
         let mirror = choice.and_then(|choice| choice.source.as_ref());
         for (path, wanted) in
-            package_files(package, mirror, exe_dir).with_context(|| format!("package {id}"))?
+            package_files(chosen, mirror, exe_dir).with_context(|| format!("package {id}"))?
         {
             if let Some(other) = from.insert(path.clone(), id) {
                 bail!("{other} and {id} both install {path}");
@@ -59,20 +62,20 @@ pub fn files(packages: &Packages, choices: &Choices) -> Result<WantedFiles> {
 
 /// Files that a package the player installed themselves would have, but aren't there.
 pub fn missing(
-    package: &Package,
+    variant: &Variant,
     exe_dir: Option<&RelPath>,
     exists: impl Fn(&Dest) -> bool,
 ) -> Result<Vec<Dest>> {
-    let named = package.manifest.files.values();
+    let named = variant.files.values();
     let dests = named
         .map(|path| dest::resolve(path, exe_dir))
         .collect::<Result<Vec<_>>>()?;
     Ok(dests.into_iter().filter(|dest| !exists(dest)).collect())
 }
 
-fn shipped(package: &Package, mirror: Option<&Link>) -> Result<Vec<Picked>> {
-    let Manifest { files, source, .. } = &package.manifest;
-    match (source, &package.origin) {
+fn shipped(chosen: &Chosen, mirror: Option<&Link>) -> Result<Vec<Picked>> {
+    let Variant { files, source, .. } = chosen.variant;
+    match (source, &chosen.package.origin) {
         (Some(source), _) => archive::pick(
             &download::archive(mirror.unwrap_or(&source.url), &source.sha256)?,
             &RelPath::folder(),
@@ -88,13 +91,13 @@ fn shipped(package: &Package, mirror: Option<&Link>) -> Result<Vec<Picked>> {
         ) => archive::pick(&own.bytes, &own.root, files),
         (None, Origin::Download { archive: None, .. }) if files.is_empty() => Ok(Vec::new()),
         (None, Origin::Download { archive: None, .. }) => {
-            bail!("it's only a modset.toml, so it needs a [source] to get its files from")
+            bail!("it's only a modset.toml, so it needs a source to get its files from")
         }
     }
 }
 
 fn package_files(
-    package: &Package,
+    chosen: &Chosen,
     mirror: Option<&Link>,
     exe_dir: Option<&RelPath>,
 ) -> Result<Vec<(Dest, Wanted)>> {
@@ -115,5 +118,5 @@ fn package_files(
             },
         ))
     };
-    shipped(package, mirror)?.into_iter().map(wanted).collect()
+    shipped(chosen, mirror)?.into_iter().map(wanted).collect()
 }

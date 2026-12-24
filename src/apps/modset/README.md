@@ -74,11 +74,22 @@ Instead of `true`, say where to get it:
 # a fork or mirror
 "github:someone/their-mod" = { from = "https://my.host/their-mod.zip" }
 # a mirror of the download a package points at; its checksum still has to match
-"github:btrepp/game-mods#bepinex-il2cpp-linux" = { source = "https://my.host/bepinex.zip" }
+"github:btrepp/game-mods#bepinex-il2cpp" = { source = "https://my.host/bepinex.zip" }
 ```
 
 This also goes for a package that only other mods require, like the last one. Add
 `enabled = false` to install it only while one does.
+
+## Which build of the game
+
+Packages can differ by build: a mod loader for a game's Linux build is a different download from
+the one for Windows. modset looks at the game's program to see which it is, so a Windows game on
+Proton gets the Windows files. To use another, say so. This works for required packages too:
+
+```toml
+[mods]
+"github:btrepp/game-mods#bepinex-il2cpp" = { platform = "windows-x64", enabled = false }
+```
 
 ## Something you installed yourself
 
@@ -110,7 +121,7 @@ can be relative to the list's folder.
 Packages say where their settings file is and what they need in it. Your list can override that:
 
 ```toml
-[mods."github:btrepp/game-mods#bepinex-il2cpp-linux"]
+[mods."github:btrepp/game-mods#bepinex-il2cpp"]
 enabled = false # only while a mod requires it
 settings.Logging.UnityLogListening = false
 ```
@@ -146,9 +157,9 @@ description = "One button in the song list jumps to a random song."
 steam = 4452700
 
 [requires] # a name to use in this file = where it is
-bepinex = "github:btrepp/game-mods#bepinex-il2cpp-linux"
+bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 
-[files] # path in the package = path in the game folder
+[platform.any.files] # path in the package = path in the game folder
 "RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 
 [settings.bepinex.Logging] # overrides that package's settings
@@ -158,7 +169,14 @@ UnityLogListening = false
 Put it on a GitHub release, or anywhere else, and it can be installed.
 
 To package someone else's mod, there's nothing to zip or rehost. Put only a `modset.toml` online,
-with a `[source]` that points at their download. In a GitHub release, call it `<package>.toml`.
+with a `source` that points at their download. In a GitHub release, call it `<package>.toml`.
+
+Every package says which builds of the game it's for, with a section for each:
+
+- `[platform.any]` is for everything without a section of its own. Use it for scripts, settings,
+  textures, most .NET mods and anything else that isn't tied to a build.
+- `linux-`, `windows-` and `macos-`, with `x64` or `arm64`, are for one build. So are `linux-x86`
+  and `windows-x86`. Only that section is used then, not `any` as well.
 
 The rest is optional:
 
@@ -168,10 +186,10 @@ The rest is optional:
 | `by-hand` | says why modset can't install it yet |
 | `[target]` `steam` | the game; left out for a mod loader that works with several |
 | `exe-dir` | the folder with the game's program: `%EXE_DIR%` in any package's paths |
-| `has` | files the game must have, e.g. ones only its Linux build has |
-| `[source]` `url`, `sha256` | someone else's download that has the files, so you needn't rehost it |
-| `[launch]` `command` | a Steam launch option |
-| `dll-overrides` | DLLs in the game folder that Proton should use over its own |
+| `[platform.<build>]` `files` | what to install: path in the package = path in the game folder |
+| `source.url`, `source.sha256` | someone else's download that has the files, so you needn't rehost it |
+| `launch.command` | a Steam launch option |
+| `launch.dll-overrides` | DLLs in the game folder that Proton should use over its own |
 | `[settings.<name>]` | values to override in a package from `requires`, by section |
 | `[settings.self]` | values it needs in its own `settings-file`, by section |
 

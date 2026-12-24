@@ -81,7 +81,9 @@ mod tests {
             "github:t/pong" => ("", "{ ping = 'github:t/ping' }"),
             other => bail!("no {other}"),
         };
-        let manifest = toml::from_str(&format!("description = ''\nrequires = {requires}\n{game}"))?;
+        let manifest = toml::from_str(&format!(
+            "description = ''\nplatform.any = {{}}\nrequires = {requires}\n{game}"
+        ))?;
         Ok(Package {
             origin: Origin::Local("".into()),
             manifest,

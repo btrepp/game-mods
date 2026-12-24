@@ -6,7 +6,7 @@ steam = 3357650
 [requires]
 reframework = "github:btrepp/game-mods#reframework"
 
-[files]
+[platform.any.files]
 "reframework" = "reframework"
 
 # Its menu captures the mouse (and so gyro aim) while open, so start with it closed.

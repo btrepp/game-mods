@@ -242,7 +242,8 @@ mod tests {
         let loader = "settings-file = 'a.cfg'\nsettings.self.S.k = 0";
         let mut packages = Packages::new();
         for (i, text) in std::iter::once(&loader).chain(others).enumerate() {
-            let manifest = toml::from_str(&format!("description = ''\n{text}"))?;
+            let manifest =
+                toml::from_str(&format!("description = ''\nplatform.any = {{}}\n{text}"))?;
             let origin = Origin::Local("".into());
             packages.insert(
                 format!("github:t/p{i}").try_into()?,

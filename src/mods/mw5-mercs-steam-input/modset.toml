@@ -7,13 +7,13 @@ exe-dir = "MW5Mercs/Binaries/Win64"
 [requires]
 ue4ss = "github:btrepp/game-mods#ue4ss"
 
-[files]
+[platform.windows-x64]
+launch.dll-overrides = ["xinput1_3"]
+
+[platform.windows-x64.files]
 "xinput1_3.dll" = "%EXE_DIR%/xinput1_3.dll"
 "controller_config" = "controller_config"
 "ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
-
-[launch]
-dll-overrides = ["xinput1_3"]
 
 # These hooks crash MW5: Clans; off here too, which is how it was tested.
 [settings.ue4ss.Hooks]
