@@ -21,5 +21,6 @@ modset leaves files that it didn't write, and ones you changed since.
 
 `unapply` your sets, then delete the program and these folders:
 
-- Linux and macOS: `~/.config/modset`, `~/.cache/modset` and `~/.local/state/modset`
+- Linux and macOS: `~/.config/modset`, `~/.cache/modset`, `~/.local/state/modset` and
+  `~/.local/share/modset`
 - Windows: `%APPDATA%\modset` and `%LOCALAPPDATA%\modset`

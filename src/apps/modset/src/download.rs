@@ -3,6 +3,7 @@
 use crate::digest::{self, Digest};
 use crate::dirs;
 use crate::link::Link;
+use crate::manual;
 use anyhow::{Context, Result, bail};
 use std::fmt::Display;
 use std::io::Read;
@@ -51,7 +52,7 @@ pub fn archive(url: &Link, sha256: &Digest) -> Result<Vec<u8>> {
     })
 }
 
-/// What has this checksum, from the cache or else from `place`.
+/// What has this checksum: from the cache, the player's own downloads, or else from `place`.
 pub fn keep(
     sha256: &Digest,
     place: &impl Display,
@@ -62,6 +63,12 @@ pub fn keep(
     {
         return Ok(bytes);
     }
+    if let Some(file) = manual::file(sha256)? {
+        let bytes = std::fs::read(file).with_context(|| file.display().to_string())?;
+        if digest::of(&bytes) == *sha256 {
+            return Ok(bytes);
+        }
+    }
     let bytes = get()?;
     let got = digest::of(&bytes);
     if got != *sha256 {
@@ -69,6 +76,11 @@ pub fn keep(
     }
     store(&bytes)?;
     Ok(bytes)
+}
+
+/// Whether `keep` has it without getting it.
+pub fn have(sha256: &Digest) -> Result<bool> {
+    Ok(cached(sha256)?.is_file() || manual::file(sha256)?.is_some())
 }
 
 pub fn store(bytes: &[u8]) -> Result<()> {

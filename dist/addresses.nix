@@ -1,5 +1,5 @@
 # Where modset finds each of our packages. One that has files of its own is in a release. The rest are
-# only a modset.toml, which modset reads from the repo, so those needn't be released.
+# only a modset.toml, which modset reads from the repo.
 { lib, definitions }:
 let
   release = "github:btrepp/game-mods#";

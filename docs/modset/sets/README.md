@@ -22,8 +22,6 @@ description = "Mercs with gyro aim."
 
 [requires] # any short name = where the mod is
 input = "github:btrepp/game-mods#mw5-mercs-steam-input"
-
-[platform.any]
 ```
 
 Then see what would change, and do it:
@@ -35,7 +33,7 @@ modset apply mercs
 
 Only list the mods you want. modset gets what they require, and removes it when nothing needs it.
 
-Every set needs a `description` and `[platform.any]`. The [format reference](../format/sets.md) has the
+Every set needs a `description`. The [format reference](../format/sets.md) has the
 rest.
 
 ## More
@@ -44,6 +42,7 @@ rest.
 - [Modpacks and sets in sets](in-sets.md)
 - [Settings](settings.md)
 - [Launch options](launch-options.md)
+- [Mods you download yourself](manual-downloads.md)
 - [Updating and going back](updating.md)
 - [Uninstalling](uninstalling.md)
 - [When it stops](when-it-stops.md)

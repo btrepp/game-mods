@@ -19,7 +19,7 @@ format = "ini"
 - `exe-dir` is the folder its program is in. Mods use it as `%EXE_DIR%`. Leave it out if no mod needs it.
 - `[settings.<file>]` names a settings file, so that mods can change it.
 
-Commit it to a git repo, for example as `their-game/modset.toml`. Mods then use its address:
+[Publish it](publish.md) like any other package. Mods then use its address:
 
 ```toml
 game = "git+https://github.com/someone/song-mods#their-game"

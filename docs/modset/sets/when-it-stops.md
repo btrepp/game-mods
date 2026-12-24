@@ -5,6 +5,7 @@ If something's wrong, `apply` says why and changes no files.
 | It says | Do |
 |---|---|
 | `in the way (not modset's, or changed since)` | If you installed that mod yourself, uninstall it, or make it [external](../overrides/installed-yourself.md). Otherwise move the file it names. |
+| `download these yourself` | Put the files it lists in [the folder it names](manual-downloads.md). |
 | `quit the game first` | Quit it, and apply again. |
 | `start the game once first` | The game hasn't made its settings folder yet. Start it, quit, and apply again. |
 | `… and … disagree on …` | Pick a value in [your set's settings](settings.md). |

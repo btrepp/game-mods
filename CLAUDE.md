@@ -34,7 +34,8 @@ Rules:
   game, requires, platform, settings, values. A game is its own package, with only description,
   `[game]` and its settings files; mods name it as `game`. Each platform is one
   block, without sub-headings: `launch.…`, `source.…`, then `files.…` lines.
-  Use `[platform.any]` for what isn't tied to a build of the game.
+  Use `[platform.any]` for files that aren't tied to a build of the game, and leave it out if there's
+  nothing to install.
 - FINDINGS.md says which game build it was worked out on. That's a note, not something to keep
   current.
 - An input mod must work with a stock Steam Input template (e.g. Gamepad +

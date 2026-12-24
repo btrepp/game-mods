@@ -1,10 +1,13 @@
 # A mod with several builds
 
-If the builds of the game need different files, give each a section:
+`[platform.any]` is for every build of the game. Sections for one build add to it:
 
 ```toml
 description = "Smoother frame pacing."
 game = "github:someone/their-game"
+
+[platform.any]
+files."pacing.cfg" = "pacing.cfg"
 
 [platform.linux-x64]
 launch.command = "./pacing.sh %command%"
@@ -17,8 +20,9 @@ files."windows/winmm.dll" = "winmm.dll"
 
 It goes by the game's build, not the computer. A Windows game on Proton gets `windows-x64`.
 
-modset uses one section. `any` is for builds that don't have their own. Without a section that fits, it
-stops.
+- If both install the same file or have a `launch.command`, the build's own wins.
+- With `any`, the mod installs on every build. If it only works on some, leave `any` out and list those. On
+  the others, modset stops.
 
 Each section can have its own `source`, like [bepinex-il2cpp](https://github.com/btrepp/game-mods/blob/main/src/mods/bepinex-il2cpp/modset.toml)
 does.

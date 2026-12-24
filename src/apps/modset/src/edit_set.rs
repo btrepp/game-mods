@@ -10,10 +10,6 @@ pub fn start(set: &mut DocumentMut, name: &SetName) {
     if set.is_empty() {
         set.insert("description", Item::Value(name.to_string().into()));
         set.insert("requires", Item::Table(Table::new()));
-        let mut platform = Table::new();
-        platform.set_implicit(true); // so there's only a [platform.any]
-        platform.insert("any", Item::Table(Table::new()));
-        set.insert("platform", Item::Table(platform));
     }
 }
 
@@ -90,11 +86,11 @@ mod tests {
         let one = add("", "github:a/b#c")?;
         assert_eq!(
             one,
-            "description = \"vr\"\n\n[requires]\nc = \"github:a/b#c\"\n\n[platform.any]\n"
+            "description = \"vr\"\n\n[requires]\nc = \"github:a/b#c\"\n"
         );
         assert_eq!(add(&one, "github:A/B#c")?, one);
         let two = add(&one, "https://x.y/c.tar.gz")?;
-        assert!(two.contains("#c\"\nc-2 = \"https://x.y/c.tar.gz\"\n\n[platform.any]"));
+        assert!(two.contains("#c\"\nc-2 = \"https://x.y/c.tar.gz\"\n"));
         let set = format!("{two}\n[settings.c-2.S]\nk = 1\n");
         assert_eq!(
             remove(&set, "https://x.y/c.tar.gz")?.trim_end(),

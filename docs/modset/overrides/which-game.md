@@ -9,6 +9,4 @@ game = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour"
 
 [requires]
 random-song = "github:btrepp/game-mods#stage-tour-random-song"
-
-[platform.any]
 ```

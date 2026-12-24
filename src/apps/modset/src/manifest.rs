@@ -3,6 +3,8 @@
 use crate::app_id::AppId;
 use crate::choice::Choices;
 use crate::digest::Digest;
+use crate::git_folder::GitFolder;
+use crate::git_object::ObjectId;
 use crate::link::Link;
 use crate::lock::Locked;
 use crate::package_id::PackageId;
@@ -25,8 +27,7 @@ pub struct Manifest {
     pub game: Option<Game>,
     /// Each with the values to set in its files.
     pub requires: BTreeMap<PackageId, Asked>,
-    /// What it has for which builds of the game. Empty for a game, or a
-    /// set of mods that has nothing of its own.
+    /// What it has for which builds of the game. Only empty for a game.
     pub platforms: BTreeMap<Platform, Variant>,
     /// Changes to the packages it brings in. Only for a set, and only the one that's applied has
     /// a say.
@@ -135,11 +136,20 @@ impl TryFrom<WrittenSource> for Source {
 pub enum Origin {
     Download {
         locked: Box<Locked>,
-        /// Only a `modset.toml` when absent.
-        archive: Option<OwnArchive>,
+        files: OwnFiles,
     },
     /// A folder.
     Local(PathBuf),
+}
+
+/// Where a downloaded package's own files are.
+#[derive(Clone, Debug)]
+pub enum OwnFiles {
+    /// It's only a `modset.toml`.
+    Nowhere,
+    Archive(OwnArchive),
+    /// Next to its `modset.toml`, in that commit.
+    Git(GitFolder, ObjectId),
 }
 
 /// The archive that a package came in.

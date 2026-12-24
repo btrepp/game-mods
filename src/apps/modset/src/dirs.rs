@@ -15,6 +15,11 @@ pub fn cache() -> Result<PathBuf> {
     Ok(base(&["XDG_CACHE_HOME", "LOCALAPPDATA"], ".cache")?.join("downloads"))
 }
 
+/// Downloads that the player put there. Unlike the cache, modset can't get these again.
+pub fn manual() -> Result<PathBuf> {
+    Ok(base(&["XDG_DATA_HOME", "LOCALAPPDATA"], ".local/share")?.join("manual"))
+}
+
 /// Not with the config, which players may copy to another computer.
 pub fn state() -> Result<PathBuf> {
     Ok(base(&["XDG_STATE_HOME", "LOCALAPPDATA"], ".local/state")?.join("games"))

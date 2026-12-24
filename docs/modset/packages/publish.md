@@ -1,36 +1,49 @@
-# Publish it on GitHub
+# Publish it
 
-1. Make a zip, 7z or tar.gz with `modset.toml` at the top. In the `song-timer` folder, on Linux or
-   macOS:
+Any package can go in any of these places. Players add it by the [address](../format/addresses.md):
 
-   ```sh
-   zip -r ../song-timer.zip .
-   ```
+| Where | Address |
+|---|---|
+| a folder in a git repo | `git+https://gitlab.com/someone/mods#song-timer` |
+| a GitHub release | `github:someone/song-timer` |
+| any other web host | `https://my.host/song-timer.zip` |
 
-   Or on Windows:
+Then tell them how to install it:
 
-   ```powershell
-   tar -a -cf ..\song-timer.zip modset.toml SongTimer.dll
-   ```
+```
+modset add stage-tour git+https://gitlab.com/someone/mods#song-timer
+modset apply stage-tour
+```
 
-2. Name it after your repo: `song-timer.zip` for `github.com/someone/song-timer`.
-3. Add it to a release in your repo, on GitHub's page or with its command-line tool:
+## In a git repo
 
-   ```sh
-   gh release create v1 ../song-timer.zip --repo someone/song-timer
-   ```
+Commit the folder with the `modset.toml` and its files. Players get what's in the default branch, so push
+to update it. GitHub, GitLab and Codeberg work. SourceHut doesn't, as its server can't send part of a repo.
 
-4. Tell people how to install it:
+This suits scripts, settings and other small files. It doesn't work with Git LFS, or files over 64 MB.
 
-   ```
-   modset add stage-tour github:someone/song-timer
-   modset apply stage-tour
-   ```
+## In a GitHub release
 
-To update it, make another release. modset uses the newest one that has the file, and skips drafts and
-pre-releases.
+Put the folder in a zip, 7z or tar.gz, named after your repo. In the `song-timer` folder, on Linux or macOS:
+
+```sh
+zip -r ../song-timer.zip .
+gh release create v1 ../song-timer.zip --repo someone/song-timer
+```
+
+Or on Windows:
+
+```powershell
+tar -a -cf ..\song-timer.zip modset.toml SongTimer.dll
+gh release create v1 ..\song-timer.zip --repo someone/song-timer
+```
+
+You can also make the release on GitHub's website. To update it, make another. modset uses the newest one
+that has the file, and skips drafts and pre-releases.
 
 For several packages in one repo, name each file after its package. `big-notes.zip` in a release of
 `someone/song-mods` is `github:someone/song-mods#big-notes`.
 
-If you don't use GitHub, any `https://` link to the archive works as an address.
+## On any other host
+
+Upload the same archive anywhere with an `https://` link. To update it, replace the file at that link.

@@ -40,6 +40,7 @@ mod format;
 mod game;
 mod game_dir;
 mod git;
+mod git_files;
 mod git_folder;
 mod git_object;
 mod github;
@@ -52,6 +53,7 @@ mod link;
 mod lock;
 mod manage;
 mod manifest;
+mod manual;
 mod package_id;
 mod pick;
 mod pkt_line;
@@ -200,7 +202,7 @@ fn warn_missing(
     };
     for (id, chosen) in packages {
         if choices.get(id).is_some_and(|choice| choice.external) {
-            for dest in collect::missing(chosen.variant, exe_dir, exists)? {
+            for dest in collect::missing(chosen, exe_dir, exists)? {
                 say!("  warning: your set says {id} is already installed, but {dest} isn't there");
             }
         }

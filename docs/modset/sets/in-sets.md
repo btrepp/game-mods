@@ -1,6 +1,6 @@
 # Modpacks and sets in sets
 
-A modpack is somebody's set, online. Add it like a mod:
+A modpack is a setup that somebody shared: a list of mods, and maybe settings. Add it like a mod:
 
 ```
 modset add mercs git+https://github.com/someone/song-mods#their-pack

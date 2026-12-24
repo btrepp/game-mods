@@ -1,6 +1,8 @@
 # A modpack
 
-A modpack is a set that you share:
+A modpack is a mod like any other. It just lists other mods, and maybe some settings, instead of having
+files of its own. Your [sets](../sets/README.md) are already that, in a folder on your computer. This one
+could be either:
 
 ```toml
 description = "Clans with a controller: gyro aim and the game's own actions in Steam."
@@ -10,15 +12,26 @@ game = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans"
 input = "github:btrepp/game-mods#mw5-clans-steam-input"
 console = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-console-mode"
 
-[platform.any]
-
 [values.game.engine.SystemSettings]
 "r.MotionBlurQuality" = 0
 ```
 
-- Only set `game` if you use `[values.game]`.
-- Remove any `set:` addresses, which are sets on your computer.
-- Remove `[override]`, which does nothing in a modpack.
+## Send it to a friend
 
-Commit it to a git repo as `clans-pack/modset.toml`. Its address is then
-`git+https://github.com/someone/song-mods#clans-pack`.
+Send them the set's `.toml`. They put it [with their sets](../sets/README.md#where-sets-are) and apply it:
+
+```
+modset apply clans
+```
+
+They get the newest version of each mod. To give them the same versions as yours, send the `.lock` too.
+
+## Share it with everyone
+
+[Publish it](publish.md) like any other package. People add it to a set of their own, so they can change its
+settings, and get your changes with `modset update`.
+
+## Before you share it
+
+- Remove any `set:` addresses, which are other sets on your computer.
+- Remove any `[override]` with a path on your computer. In a published modpack, `[override]` does nothing.

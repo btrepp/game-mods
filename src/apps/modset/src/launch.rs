@@ -7,7 +7,7 @@ use crate::game::{Game, InSteam};
 use crate::launch_debug;
 use crate::launch_file;
 use crate::package_id::PackageId;
-use crate::platform::AllChosen;
+use crate::platform::{self, AllChosen};
 use crate::resolve::{self, Packages};
 use crate::steam_client;
 use anyhow::{Result, bail};
@@ -41,10 +41,10 @@ pub fn wanted(
     env: Option<String>,
 ) -> Wanted {
     let listed = packages.get(set);
-    let listed = listed.is_some_and(|set| set.variant.launch.command.is_some());
+    let listed = listed.is_some_and(|set| platform::command(set).is_some());
     let said = packages
         .iter()
-        .filter_map(|(id, p)| Some((*id, p.variant.launch.command.clone()?)))
+        .filter_map(|(id, p)| Some((*id, platform::command(p)?.clone())))
         .collect();
     let mut needed: BTreeSet<String> = resolve::outermost(all, said)
         .into_iter()

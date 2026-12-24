@@ -11,7 +11,7 @@ use crate::git;
 use crate::github::{self, Found};
 use crate::link::Link;
 use crate::lock::{self, Locked};
-use crate::manifest::{Origin, OwnArchive, Package};
+use crate::manifest::{Origin, OwnArchive, OwnFiles, Package};
 use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
 use std::path::Path;
@@ -41,11 +41,18 @@ fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Resul
         None => newest(id, from)?,
     };
     let opened = archive::open(&bytes).with_context(|| locked.url.to_string())?;
+    let files = match (opened.root, from.unwrap_or(id), &locked.commit) {
+        (Some(root), ..) => OwnFiles::Archive(OwnArchive { root, bytes }),
+        (None, PackageId::Git(folder), Some(commit)) => {
+            OwnFiles::Git(folder.clone(), commit.clone())
+        }
+        (None, ..) => OwnFiles::Nowhere,
+    };
     Ok(Package {
         manifest: opened.manifest,
         origin: Origin::Download {
             locked: Box::new(locked),
-            archive: opened.root.map(|root| OwnArchive { root, bytes }),
+            files,
         },
     })
 }

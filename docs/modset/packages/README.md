@@ -1,17 +1,16 @@
 # Making a package
 
-A package is a `modset.toml` that says what goes where:
+A package is a folder with a `modset.toml`, which says what goes where, and any files of its own. A mod, a
+loader, a game and a modpack are all packages, and only differ in what's in the `modset.toml`.
 
-- **With files:** put both in an archive, in a GitHub release or at any link.
-- **Without files,** like a loader that someone else hosts: put the `modset.toml` in a git repo.
-
-People add it by its address. There's nowhere to register it.
+You can [publish it](publish.md) in a git repo, in a GitHub release or on any web host. People add it by
+its address, and there's nowhere to register it.
 
 ## More
 
 - [A mod of your own](your-mod.md)
 - [Try it before you publish](try-it.md)
-- [Publish it on GitHub](publish.md)
+- [Publish it](publish.md)
 - [Someone else's mod](someone-elses-mod.md)
 - [Building on someone else's mod](building-on.md)
 - [A mod with several builds](several-builds.md)

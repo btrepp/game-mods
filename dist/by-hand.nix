@@ -11,7 +11,15 @@ let
     lib.unique (lib.concatMap (a: everything (nameOf a)) (needs definitions.${name}) ++ [ name ]);
 
   # The builds of the game that all of them have something for.
-  variant = build: name: with definitions.${name}; platform.${build} or platform.any or null;
+  variant = build: name:
+    let
+      p = definitions.${name}.platform;
+      both = build != "any" && p ? ${build} && p ? any;
+    in
+    if both && (p.any ? source || p.${build} ? source)
+    then throw "${name}: the steps by hand can't tell files from several places apart yet"
+    else if both then lib.recursiveUpdate p.any p.${build}
+    else p.${build} or p.any or null;
   builds = names:
     let
       own = lib.unique (lib.concatMap (n: lib.attrNames definitions.${n}.platform) names);

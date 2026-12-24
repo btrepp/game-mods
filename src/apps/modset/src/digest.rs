@@ -4,9 +4,10 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use std::fmt;
+use std::path::Path;
 
 /// Invariant: 64 lowercase hex digits.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct Digest(String);
 
@@ -36,4 +37,11 @@ impl fmt::Display for Digest {
 
 pub fn of(bytes: &[u8]) -> Digest {
     Digest(format!("{:x}", Sha256::digest(bytes)))
+}
+
+/// Without having all of it in memory.
+pub fn of_file(path: &Path) -> std::io::Result<Digest> {
+    let mut sha256 = Sha256::new();
+    std::io::copy(&mut std::fs::File::open(path)?, &mut sha256)?;
+    Ok(Digest(format!("{:x}", sha256.finalize())))
 }

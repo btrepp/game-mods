@@ -1,14 +1,15 @@
 # Platform sections
 
-The `<build>` in `[platform.<build>]` is one of the [platforms](platforms.md). Everything in it is
-optional.
+The `<build>` in `[platform.<build>]` is one of the [platforms](platforms.md). It has what to install
+for that build, on top of what `[platform.any]` has. A mod with no sections is for every build. [Settings](settings.md) don't go here, as they're the
+same for all of them.
 
 | Key | Is |
 |---|---|
 | `files."from" = "to"` | a file or folder in the package, and its [path](paths.md) in the game folder. A folder brings everything in it. `"."` is the top |
 | `patches."file" = "patch"` | the [path](paths.md) of a file that this or another package installs, and a BPS patch for it in this package. See [an example](../packages/building-on.md) |
 | `source.url` | someone else's archive to take the files from, instead of the package. An `https://` or `file:///` link |
-| `source.page` | instead of `source.url`, the web page it's on, for a download that needs an account. Players [get it themselves](../overrides/account-downloads.md) |
+| `source.page` | instead of `source.url`, the web page it's on, for a download that needs an account. Players [get it themselves](../sets/manual-downloads.md) |
 | `source.sha256` | that archive's checksum, in lower case. Needed with a `source` |
 | `launch.command` | a Steam launch option, where `%command%` is the game |
 

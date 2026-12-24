@@ -7,7 +7,7 @@ use sha1::{Digest as _, Sha1};
 use std::fmt;
 use std::io::Read;
 
-/// No package's definition is near this, nor a folder's list.
+/// For one file, or a folder's list.
 const MAX_SIZE: u64 = 64 << 20;
 
 /// An object's name, which is a checksum of it.
@@ -63,8 +63,11 @@ pub fn in_pack(pack: &[u8], id: &ObjectId) -> Result<(Kind, Vec<u8>)> {
     };
     let mut bytes = Vec::new();
     ZlibDecoder::new(rest)
-        .take(MAX_SIZE)
+        .take(MAX_SIZE.saturating_add(1))
         .read_to_end(&mut bytes)?;
+    if u64::try_from(bytes.len())? > MAX_SIZE {
+        bail!("it's over 64 MB, which is too big for modset to read from git");
+    }
     let got = name(kind, &bytes)?;
     if got != *id {
         bail!("asked for {id}, but the server sent {got}");
@@ -87,7 +90,7 @@ fn object_type(rest: &mut &[u8]) -> Result<u8> {
     Ok((first >> 4) & 7)
 }
 
-fn name(kind: Kind, bytes: &[u8]) -> Result<ObjectId> {
+pub fn name(kind: Kind, bytes: &[u8]) -> Result<ObjectId> {
     let kind = match kind {
         Kind::Commit => "commit",
         Kind::Tree => "tree",
@@ -106,21 +109,43 @@ pub fn tree(commit: &[u8]) -> Result<ObjectId> {
     id.context("the commit has no tree")?.to_owned().try_into()
 }
 
-/// What's called `name` in a folder.
-pub fn entry(tree: &[u8], name: &str) -> Result<Option<ObjectId>> {
-    let mut rest = tree;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    File,
+    Program,
+    Folder,
+    /// A link or a submodule.
+    Other,
+}
+
+/// Something in a folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub mode: Mode,
+    pub id: ObjectId,
+}
+
+/// What's in a folder, by name.
+pub fn entries(tree: &[u8]) -> Result<Vec<(String, Entry)>> {
+    let (mut entries, mut rest) = (Vec::new(), tree);
     // Each is `mode name`, a zero byte, and the 20 bytes of its id.
     while let Some(end) = rest.iter().position(|b| *b == 0) {
         let (head, after) = rest.split_at_checked(end).context("it's cut short")?;
         let (id, after) = after.split_at_checked(21).context("it's cut short")?;
-        let found = head.splitn(2, |b| *b == b' ').nth(1);
-        if found == Some(name.as_bytes()) {
-            let hex: String = id.iter().skip(1).map(|b| format!("{b:02x}")).collect();
-            return hex.try_into().map(Some);
-        }
+        let head = std::str::from_utf8(head).context("a file name isn't text")?;
+        let (mode, name) = head.split_once(' ').context("it isn't a folder")?;
+        let mode = match mode {
+            "100644" | "100664" => Mode::File,
+            "100755" => Mode::Program,
+            "40000" => Mode::Folder,
+            _ => Mode::Other,
+        };
+        let id: String = id.iter().skip(1).map(|b| format!("{b:02x}")).collect();
+        let id = id.try_into()?;
+        entries.push((name.to_owned(), Entry { mode, id }));
         rest = after;
     }
-    Ok(None)
+    Ok(entries)
 }
 
 #[cfg(test)]
@@ -157,11 +182,13 @@ mod tests {
         folder.extend([1; 20]);
         folder.extend(b"40000 mods\0");
         folder.extend([0xab; 20]);
-        let found = |name| anyhow::Ok(entry(&folder, name)?.map(String::from));
-        assert_eq!(found("mods")?, Some("ab".repeat(20)));
-        assert_eq!(found("a.toml")?, Some("01".repeat(20)));
-        assert_eq!(found("mod")?, None);
-        assert!(entry(b"100644 a\0short", "b").is_err());
+        let found = entries(&folder)?;
+        let found = found
+            .iter()
+            .map(|(n, e)| (n.as_str(), e.mode, e.id.to_string()));
+        let toml = ("a.toml", Mode::File, "01".repeat(20));
+        assert!(found.eq([toml, ("mods", Mode::Folder, "ab".repeat(20))]));
+        assert!(entries(b"100644 a\0short").is_err());
         let id = "0".repeat(40);
         let commit = format!("tree {id}\nparent x\n");
         assert_eq!(tree(commit.as_bytes())?.to_string(), id);

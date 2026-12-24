@@ -9,8 +9,6 @@ description = "Random songs, with a console window."
 random-song = "github:btrepp/game-mods#stage-tour-random-song"
 bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
 
-[platform.any]
-
 [values.bepinex.config."Logging.Console"] # the name from [requires], its settings file, the section
 Enabled = true
 ```
@@ -26,8 +24,6 @@ game = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans"
 
 [requires]
 input = "github:btrepp/game-mods#mw5-clans-steam-input"
-
-[platform.any]
 
 [values.game.engine.SystemSettings]
 "r.MotionBlurQuality" = 0

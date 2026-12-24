@@ -6,7 +6,7 @@ Packages and sets are [TOML](https://toml.io) files with the same format. Unknow
 
 There are two kinds of package:
 
-- A **mod** has a `description` and at least one `[platform.<build>]`, which can be empty.
+- A **mod** has a `description`, and everything else is optional.
 - A **game** has a `description` and `[game]`, and can have `[settings.<file>]`.
 
 Loaders, sets and modpacks are all mods.

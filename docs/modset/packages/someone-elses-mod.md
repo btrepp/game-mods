@@ -69,9 +69,9 @@ example is REFramework:
 
 5. [Try it](try-it.md), with the `modset.toml` alone in a folder.
 
-6. Commit it to a git repo, in its own folder. It doesn't need a release. Its address is `git+https://github.com/someone/song-mods#reframework`.
+6. [Publish it](publish.md).
 
 For a new version, change `url` and `sha256`, and check that `files` is still right.
 
 If the download needs an account, like on Nexus, use `source.page` with the address of its page instead
-of `source.url`. Players then [download it themselves](../overrides/account-downloads.md).
+of `source.url`. Players then [download it themselves](../sets/manual-downloads.md).

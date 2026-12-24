@@ -34,11 +34,11 @@ UnityLogListening = false
 - `game` is the address of the game's package. Look in the [catalogue](../catalogue/README.md), or
   [make one](game.md).
 - `[requires]` is what your mod needs, like its loader.
-- `[platform.any]` means every build of the game. If builds need different files, see
+- `[platform.any]` has the files for every build of the game. If builds also need their own files, see
   [A mod with several builds](several-builds.md).
 - `files` lists what to install. A folder brings everything in it. For a file, give the full new name.
 - `[settings.<file>]` is a settings file that players or other mods can change. Optional.
 - `[values]` is for settings the mod needs to work. Optional.
 
-A mod that only changes settings still needs an empty `[platform.any]`, like
+A mod that only changes settings doesn't need a `[platform.any]`, like
 [mw5-clans-console-mode](https://github.com/btrepp/game-mods/blob/main/src/mods/mw5-clans-console-mode/modset.toml).

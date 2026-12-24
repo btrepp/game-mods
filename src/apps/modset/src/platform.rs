@@ -13,7 +13,7 @@ use std::fmt;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Platform {
-    /// Every build that has no section of its own.
+    /// Every build. The others add to it.
     Any,
     #[serde(rename = "linux-arm64")]
     LinuxArm64,
@@ -50,10 +50,17 @@ impl fmt::Display for Platform {
 }
 
 /// A package, and what it has for this game.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Chosen<'a> {
     pub package: &'a Package,
-    pub variant: &'a Variant,
+    /// What's for any build, then what's for this one. The later goes over the earlier.
+    pub parts: Vec<&'a Variant>,
+}
+
+/// The launch command it has for this build.
+pub fn command<'a>(chosen: &Chosen<'a>) -> Option<&'a String> {
+    let mut commands = chosen.parts.iter().rev();
+    commands.find_map(|part| part.launch.command.as_ref())
 }
 
 pub type AllChosen<'a> = BTreeMap<&'a PackageId, Chosen<'a>>;
@@ -72,13 +79,17 @@ pub fn choose<'a>(
         let choice = choices.get(id);
         let forced = choice.and_then(|choice| choice.platform);
         let has = &package.manifest.platforms;
-        let variant = match forced {
-            Some(platform) => has.get(&platform),
-            None => game
-                .and_then(|platform| has.get(&platform))
-                .or_else(|| has.get(&Platform::Any)),
+        let any = has.get(&Platform::Any);
+        let only_any = any.is_some() && has.len() == 1;
+        let build = forced.or(game).filter(|build| *build != Platform::Any);
+        let own = build.and_then(|build| has.get(&build));
+        let fits = match (forced, game) {
+            (Some(platform), _) => has.contains_key(&platform),
+            (None, Some(_)) => own.is_some() || any.is_some(),
+            // It may have something for this build, so leaving that out could break it.
+            (None, None) => only_any,
         };
-        let Some(variant) = variant else {
+        if !fits {
             if choice.is_some_and(|choice| choice.external) {
                 continue; // the player saw to it
             }
@@ -91,12 +102,13 @@ pub fn choose<'a>(
                      to use one anyway, give it platform = \"…\" in your set's [override]"
                 ),
                 (None, None) => bail!(
-                    "modset can't tell which build of the game this is, and {id} is only for \
+                    "modset can't tell which build of the game this is, and {id} has files for \
                      {has}; give it platform = \"…\" in your set's [override]"
                 ),
             }
-        };
-        all.insert(id, Chosen { package, variant });
+        }
+        let parts = any.into_iter().chain(own).collect();
+        all.insert(id, Chosen { package, parts });
     }
     Ok(all)
 }
@@ -106,7 +118,7 @@ mod tests {
     use super::*;
     use crate::manifest::Origin;
 
-    fn command(platforms: &str, choice: &str, game: Option<Platform>) -> Result<Option<String>> {
+    fn chosen(platforms: &str, choice: &str, game: Option<Platform>) -> Result<Option<String>> {
         let id: PackageId = "github:t/a".to_owned().try_into()?;
         let package = Package {
             origin: Origin::Local("".into()),
@@ -116,25 +128,29 @@ mod tests {
         let choices = toml::from_str(&format!("'github:t/a' = {choice}"))?;
         let all = choose(&packages, &choices, game)?;
         let first = all.into_values().next();
-        Ok(first.and_then(|chosen| chosen.variant.launch.command.clone()))
+        Ok(first.and_then(|chosen| command(&chosen).cloned()))
     }
 
     #[test]
-    fn its_own_build_then_any() -> Result<()> {
+    fn a_build_goes_over_any() -> Result<()> {
         let both = "platform.any.launch.command = 'any'\nplatform.linux-x64.launch.command = 'lin'";
+        let same = "platform.any.launch.command = 'any'\nplatform.linux-x64 = {}";
+        let any = "platform.any.launch.command = 'any'";
         let lin = "platform.linux-x64.launch.command = 'lin'";
         let (linux, windows) = (Some(Platform::LinuxX64), Some(Platform::WindowsX64));
         let is = |found: Result<Option<String>>, name: &str| {
             assert_eq!(found.ok().flatten().as_deref(), Some(name));
         };
-        is(command(both, "{}", linux), "lin");
-        is(command(both, "{}", windows), "any");
-        is(command(both, "{}", None), "any");
-        is(command(both, "{ platform = 'any' }", linux), "any");
-        is(command(lin, "{ platform = 'linux-x64' }", windows), "lin");
-        assert!(command(lin, "{}", windows).is_err());
-        assert!(command(lin, "{}", None).is_err());
-        assert!(command(lin, "{ platform = 'any' }", linux).is_err());
+        is(chosen(both, "{}", linux), "lin");
+        is(chosen(same, "{}", linux), "any");
+        is(chosen(both, "{}", windows), "any");
+        is(chosen(any, "{}", None), "any");
+        is(chosen(both, "{ platform = 'any' }", linux), "any");
+        is(chosen(lin, "{ platform = 'linux-x64' }", windows), "lin");
+        assert!(chosen(both, "{}", None).is_err());
+        assert!(chosen(lin, "{}", windows).is_err());
+        assert!(chosen(lin, "{}", None).is_err());
+        assert!(chosen(lin, "{ platform = 'any' }", linux).is_err());
         Ok(())
     }
 

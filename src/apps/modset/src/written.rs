@@ -21,7 +21,7 @@ pub struct Written {
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
-    /// By build of the game. Every mod has to say, even if it's `any`.
+    /// By build of the game.
     #[serde(default)]
     platform: BTreeMap<Platform, Variant>,
     /// Any name → a settings file. Other packages use the name too.
@@ -40,9 +40,8 @@ impl TryFrom<Written> for Manifest {
         if matches!(written.game, Some(Game::Is(_))) {
             check_game(&written)?;
         } else if written.platform.is_empty() {
-            bail!(
-                "it doesn't say which builds of the game it's for: it needs a [platform.any], or ones like [platform.windows-x64]"
-            );
+            // It only has settings or requirements, which are for every build.
+            written.platform.insert(Platform::Any, Variant::default());
         }
         let values = written.values.remove(SELF).unwrap_or_default();
         let game_values = written.values.remove(GAME).unwrap_or_default();
@@ -102,9 +101,7 @@ mod tests {
     use super::*;
 
     fn read(text: &str) -> Result<Manifest> {
-        Ok(toml::from_str(&format!(
-            "description = ''\nplatform.any = {{}}\n{text}"
-        ))?)
+        Ok(toml::from_str(&format!("description = ''\n{text}"))?)
     }
 
     #[test]
@@ -127,6 +124,17 @@ mod tests {
     }
 
     #[test]
+    fn a_mod_without_platforms_is_for_any() -> Result<()> {
+        let platforms = |text| -> Result<Vec<Platform>> {
+            let manifest: Manifest = toml::from_str(text)?;
+            Ok(manifest.platforms.into_keys().collect())
+        };
+        assert_eq!(platforms("description = ''")?, [Platform::Any]);
+        assert!(platforms("description = ''\ngame.steam = 1")?.is_empty());
+        Ok(())
+    }
+
+    #[test]
     fn refuses_unclear_names() {
         for bad in [
             "values.x.config.k = 1",
@@ -140,12 +148,11 @@ mod tests {
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }
-        for bad in ["", "requires.x = 'github:t/a'"] {
-            let text = format!("description = ''\n{bad}");
-            assert!(toml::from_str::<Manifest>(&text).is_err(), "no platform");
-        }
         assert!(toml::from_str::<Manifest>("description = ''\ngame.steam = 1").is_ok());
-        assert!(read("game.steam = 1").is_err(), "a mod that's a game");
+        assert!(
+            read("platform.any = {}\ngame.steam = 1").is_err(),
+            "a mod that's a game"
+        );
         for good in [
             "[requires]",
             "[requires]\n[override]\n'github:t/a'.external = true",

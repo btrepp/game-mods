@@ -1,13 +1,15 @@
 //! Reads single files from git repos over HTTPS, without git itself, or any host's own ways.
 //! This is git's protocol, version 2: <https://git-scm.com/docs/protocol-v2>.
 
+use crate::dirs;
 use crate::git_folder::GitFolder;
-use crate::git_object::{self, Kind, ObjectId};
+use crate::git_object::{self, Entry, Kind, Mode, ObjectId};
 use crate::link::Link;
 use crate::manifest;
 use crate::pkt_line::{self, DELIMITER, FLUSH, line};
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};
+use std::cell::OnceCell;
 use std::io::Read;
 
 const SERVICE: &str = "git-upload-pack";
@@ -37,21 +39,79 @@ pub fn newest(package: &GitFolder) -> Result<ObjectId> {
     find().with_context(|| format!("asking for {}: is it there, and public?", package.repo()))
 }
 
+/// A repo to read from, which is only asked for what modset doesn't have yet.
+pub struct Repo {
+    link: Link,
+    remote: OnceCell<Remote>,
+}
+
+impl Repo {
+    pub fn new(link: &Link) -> Self {
+        Self {
+            link: link.clone(),
+            remote: OnceCell::new(),
+        }
+    }
+}
+
 /// The package's `modset.toml`, as it is in a commit.
 pub fn manifest(package: &GitFolder, commit: &ObjectId) -> Result<Vec<u8>> {
     let read = || {
-        let remote = connect(package.repo())?;
-        let mut id = git_object::tree(&object(&remote, commit, Kind::Commit)?)?;
-        let folders = package.folder().as_str().split('/');
-        let folders = folders.filter(|_| *package.folder() != RelPath::folder());
-        for name in folders.chain([manifest::FILE]) {
-            let folder = object(&remote, &id, Kind::Tree)?;
-            id = git_object::entry(&folder, name)?
-                .with_context(|| format!("there's no {name} there"))?;
-        }
-        object(&remote, &id, Kind::Blob)
+        let repo = Repo::new(package.repo());
+        let top = folder(&repo, package, commit)?;
+        let found = find(&repo, &top, &manifest::FILE.to_owned().try_into()?)?;
+        file(&repo, &found.id)
     };
     read().with_context(|| format!("reading {package} at {commit}"))
+}
+
+/// The package's folder in a commit.
+pub fn folder(repo: &Repo, package: &GitFolder, commit: &ObjectId) -> Result<ObjectId> {
+    let top = git_object::tree(&object(repo, commit, Kind::Commit)?)?;
+    Ok(find(repo, &top, package.folder())?.id)
+}
+
+/// What's at `path` in a folder.
+pub fn find(repo: &Repo, top: &ObjectId, path: &RelPath) -> Result<Entry> {
+    let mut found = Entry {
+        mode: Mode::Folder,
+        id: top.clone(),
+    };
+    for name in path.as_str().split('/').filter(|name| !name.is_empty()) {
+        let inside = entries(repo, &found.id)?;
+        let entry = inside.into_iter().find(|(entry, _)| entry == name);
+        found = entry.with_context(|| format!("there's no {name} there"))?.1;
+    }
+    Ok(found)
+}
+
+pub fn entries(repo: &Repo, folder: &ObjectId) -> Result<Vec<(String, Entry)>> {
+    git_object::entries(&object(repo, folder, Kind::Tree)?)
+}
+
+pub fn file(repo: &Repo, id: &ObjectId) -> Result<Vec<u8>> {
+    object(repo, id, Kind::Blob)
+}
+
+/// From the cache, or else the repo.
+fn object(repo: &Repo, id: &ObjectId, kind: Kind) -> Result<Vec<u8>> {
+    let cached = dirs::cache()?.join(id.to_string());
+    if let Ok(bytes) = std::fs::read(&cached)
+        && git_object::name(kind, &bytes)? == *id
+    {
+        return Ok(bytes);
+    }
+    let remote = match repo.remote.get() {
+        Some(remote) => remote,
+        None => {
+            let remote = connect(&repo.link)?;
+            repo.remote.get_or_init(|| remote)
+        }
+    };
+    let bytes = fetch(remote, id, kind)?;
+    std::fs::create_dir_all(dirs::cache()?)?;
+    std::fs::write(&cached, &bytes).with_context(|| format!("writing {}", cached.display()))?;
+    Ok(bytes)
 }
 
 fn connect(repo: &Link) -> Result<Remote> {
@@ -83,7 +143,7 @@ fn connect(repo: &Link) -> Result<Remote> {
 }
 
 /// Only this one, and not what it refers to.
-fn object(remote: &Remote, id: &ObjectId, kind: Kind) -> Result<Vec<u8>> {
+fn fetch(remote: &Remote, id: &ObjectId, kind: Kind) -> Result<Vec<u8>> {
     let want = format!("want {id}");
     let args = [&want, "deepen 1", "filter tree:0", "ofs-delta", "done"];
     let reply = ask(remote, "fetch", &args)?;

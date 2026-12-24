@@ -9,8 +9,6 @@ description = "Trying out song-timer."
 [requires]
 song-timer = "github:someone/song-timer"
 
-[platform.any]
-
 [override]
 "github:someone/song-timer" = { path = "/home/me/song-timer" }
 ```
@@ -32,8 +30,6 @@ description = "Trying out song-timer's zip."
 
 [requires]
 song-timer = "github:someone/song-timer"
-
-[platform.any]
 
 [override]
 "github:someone/song-timer" = { from = "file:///home/me/song-timer.zip" }
