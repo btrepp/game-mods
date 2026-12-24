@@ -1,6 +1,7 @@
 //! The player's files: `games/<name>.toml` for each game they mod.
 
-use crate::choice::{self, Choices, GamePlace};
+use crate::choice::{self, Choices};
+use crate::game_choice::GameChoice;
 use crate::game_id::GameId;
 use crate::package_id::PackageId;
 use anyhow::{Context, Result, bail};
@@ -11,8 +12,9 @@ use std::path::{Path, PathBuf};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ModList {
-    /// Which game it is, if no mod says, or where, if it's not Steam's.
-    pub target: Option<GamePlace>,
+    /// For a game that no mod says, or that they get wrong here.
+    #[serde(default)]
+    pub game: GameChoice,
     #[serde(default)]
     pub launch: LaunchChoice,
     #[serde(default)]
@@ -66,7 +68,7 @@ pub fn list(dir: &Path, game: &GameId) -> Result<ModList> {
     let mut list: ModList =
         toml::from_str(&text).with_context(|| format!("in {}", file.display()))?;
     let base = file.parent().unwrap_or(Path::new("/"));
-    choice::anchor(&mut list.mods, list.target.as_mut(), base);
+    choice::anchor(&mut list.mods, list.game.place.as_mut(), base);
     Ok(list)
 }
 
@@ -86,7 +88,7 @@ mod tests {
     fn reads_a_mod_list() -> Result<()> {
         let list: ModList = toml::from_str(
             r#"
-            target = { path = "/games/one" }
+            game = { path = "/games/one" }
             launch.command = "mangohud %command%"
             [mods]
             "github:a/on" = { path = "dev" }

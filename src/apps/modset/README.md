@@ -105,13 +105,17 @@ Its files are then yours to install, update and remove. modset only warns if som
 missing. It still handles the rest: settings, launch options and whatever else the mod requires.
 If modset had installed it before, it removes its own copy first, so apply before installing yours.
 
-## A game that isn't in Steam
+## Which game
 
-If Steam's copy of the game isn't the one you mean, say so at the top, above `[mods]`:
+Mods say which game they're for by requiring its package, which knows its Steam ID and where its
+program is. You can override that at the top, above `[mods]`, such as for a copy that isn't
+Steam's:
 
 ```toml
-target = { path = "/home/me/Games/STAGE TOUR" }
+game.path = "/home/me/Games/STAGE TOUR"
 ```
+
+`game.steam` and `game.exe-dir` work too. Or replace the whole package, as above.
 
 Before moving to another copy, apply with an empty list, or the old one keeps its files. Paths
 can be relative to the list's folder.
@@ -153,10 +157,8 @@ A zip, 7z or tar.gz with a `modset.toml`, at the top or in its one folder:
 ```toml
 description = "One button in the song list jumps to a random song."
 
-[target]
-steam = 4452700
-
 [requires] # a name to use in this file = where it is
+game = "github:btrepp/game-mods#stage-tour"
 bepinex = "github:btrepp/game-mods#bepinex-il2cpp"
 
 [platform.any]
@@ -185,8 +187,6 @@ The rest is optional:
 |---|---|
 | `settings-file` | where its settings are, if that file is ini-style |
 | `by-hand` | says why modset can't install it yet |
-| `[target]` `steam` | the game; left out for a mod loader that works with several |
-| `exe-dir` | the folder with the game's program: `%EXE_DIR%` in any package's paths |
 | `[platform.<build>]` `files` | what to install: path in the package = path in the game folder |
 | `source.url`, `source.sha256` | someone else's download that has the files, so you needn't rehost it |
 | `launch.command` | a Steam launch option |
@@ -197,7 +197,18 @@ The rest is optional:
 Paths are in the game folder, unless they start with `%EXE_DIR%/` or with `%LOCALAPPDATA%/`, the
 player's local app data. For a Windows game on Linux, that's in its Proton prefix.
 
-A mod loader is a package like any other. `src/mods/` has examples of both.
+A game is a package too, so that every mod for it needn't repeat this. It has nothing else:
+
+```toml
+description = "MechWarrior 5: Clans"
+
+[game]
+steam = 2000890
+exe-dir = "MW5Clans/Binaries/Win64" # where its program is: %EXE_DIR% in any package's paths
+```
+
+If there isn't one for your game yet, put one online next to your mod. A mod loader that works
+with several games doesn't require one. `src/mods/` has examples of mods, loaders and games.
 
 ## Not there yet
 

@@ -222,7 +222,7 @@ mod tests {
             manifest,
         };
         let id = "github:t/mod".to_owned().try_into()?;
-        settings::merge(&Choices::new(), &Packages::from([(id, package)]))
+        settings::merge(&Choices::new(), &Packages::from([(id, package)]), None)
     }
 
     fn path() -> Result<Dest> {

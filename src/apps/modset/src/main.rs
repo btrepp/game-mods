@@ -32,6 +32,7 @@ mod download;
 mod fetch;
 mod folder;
 mod game;
+mod game_choice;
 mod game_dir;
 mod game_id;
 mod github;
@@ -106,7 +107,7 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         let choice = list.mods.get(id);
         fetch::package(id, choice.and_then(|c| c.place.as_ref()), keep)
     })?;
-    let place = game::which(resolve::steam_app(&packages)?, &list, &lock, &packages)?;
+    let place = game::which(&list, &lock, &packages)?;
     let picked = lock::of(place.clone(), &packages);
     if args.command != Command::Plan && picked != lock {
         lock::save(&lock_file, &picked)?;
@@ -116,7 +117,7 @@ fn run_game(setup: &Setup, id: &GameId) -> Result<Option<std::path::PathBuf>> {
         return Ok(None);
     }
     let place = place.context(
-        "which game is this? None of its mods say, so put target = { steam = <app ID> } at the top",
+        "which game is this? None of its mods say, so put game = { steam = <app ID> } at the top",
     )?;
     let game = game::locate(id, place, steam)?;
     update(&setup.args, &game, &list, &packages)?;
@@ -131,7 +132,10 @@ fn update(
     packages: &resolve::Packages,
 ) -> Result<()> {
     report::game(game, packages, &list.mods);
-    let exe_dir = resolve::exe_dir(packages)?;
+    let exe_dir = match &list.game.exe_dir {
+        Some(dir) => Some(dir),
+        None => resolve::exe_dir(packages)?,
+    };
     let platform = detect::platform(&game.dir, exe_dir);
     let chosen = platform::choose(packages, &list.mods, platform)?;
     // With every mod off, their settings and launch option go too.
@@ -139,7 +143,7 @@ fn update(
         (settings::Fixed::new(), None)
     } else {
         (
-            settings::merge(&list.mods, packages)?,
+            settings::merge(&list.mods, packages, exe_dir)?,
             list.launch.command.as_ref(),
         )
     };

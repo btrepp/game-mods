@@ -1,7 +1,7 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
 
-[target]
-steam = 3357650
+[requires]
+game = "github:btrepp/game-mods#pragmata"
 
 [platform.windows-x64]
 launch.dll-overrides = ["xinput1_4"]

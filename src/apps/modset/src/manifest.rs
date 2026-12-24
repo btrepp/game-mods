@@ -20,12 +20,13 @@ pub const FILE: &str = "modset.toml";
 #[serde(try_from = "Written")]
 pub struct Manifest {
     pub description: String,
-    pub target: Target,
+    /// What it says about a game, if it's a game's own package rather than a mod.
+    pub game: Option<GameFacts>,
     /// Each with the settings to override in it.
     pub requires: BTreeMap<PackageId, Settings>,
     /// Why modset can't install it yet, and what to do instead.
     pub by_hand: Option<String>,
-    /// What it has for which builds of the game. Never empty.
+    /// What it has for which builds of the game. Only empty for a game.
     pub platforms: BTreeMap<Platform, Variant>,
     /// Its settings file, which is ini-style.
     pub settings_file: Option<RelPath>,
@@ -57,10 +58,10 @@ pub struct Launch {
     pub dll_overrides: Vec<DllName>,
 }
 
-/// The game it's for. A mod loader for many games leaves out what it doesn't know.
-#[derive(Clone, Debug, Default, Deserialize)]
+/// What mods need to know about a game. They require its package, like any other.
+#[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
-pub struct Target {
+pub struct GameFacts {
     pub steam: Option<AppId>,
     /// The folder with the game's program, which `%EXE_DIR%` stands for in every package.
     pub exe_dir: Option<RelPath>,

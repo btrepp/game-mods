@@ -7,7 +7,7 @@ use crate::dest::{Dest, Root};
 use crate::dirs;
 use crate::game_id::GameId;
 use crate::lock::Lock;
-use crate::resolve::Packages;
+use crate::resolve::{self, Packages};
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -28,23 +28,14 @@ pub struct InSteam {
     pub build: u32,
 }
 
-/// Which game the mods are for. An emptied list falls back on the lock.
-pub fn which(
-    mods: Option<AppId>,
-    list: &ModList,
-    lock: &Lock,
-    packages: &Packages,
-) -> Result<Option<GamePlace>> {
-    let listed = list.target.clone();
-    Ok(match (mods, listed) {
-        (Some(app), Some(GamePlace::Steam(listed))) if app != listed => {
-            bail!("its mods are for {app}, not {listed}")
-        }
-        (Some(app), None) => Some(GamePlace::Steam(app)),
-        (_, Some(listed)) => Some(listed),
-        (None, None) if packages.is_empty() => lock.target.clone(),
-        (None, None) => None,
-    })
+/// Which game the mods are for. The list has the last word; an emptied one falls back on the
+/// lock.
+pub fn which(list: &ModList, lock: &Lock, packages: &Packages) -> Result<Option<GamePlace>> {
+    match &list.game.place {
+        Some(place) => Ok(Some(place.clone())),
+        None if packages.is_empty() => Ok(lock.game.clone()),
+        None => Ok(resolve::steam_app(packages)?.map(GamePlace::Steam)),
+    }
 }
 
 pub fn locate(id: &GameId, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {
@@ -55,7 +46,7 @@ pub fn locate(id: &GameId, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> R
             Ok(Game { name: id.to_string(), dir, local_app_data, steam: None })
         }
         GamePlace::Steam(app) => steam.get(&app).cloned().with_context(|| {
-            format!("Steam doesn't have {app} installed; if it's elsewhere, put target = {{ path = \"…\" }} at the top")
+            format!("Steam doesn't have {app} installed; if it's elsewhere, put game = {{ path = \"…\" }} at the top")
         }),
     }
 }

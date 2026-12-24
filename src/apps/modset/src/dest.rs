@@ -9,7 +9,7 @@ use std::fmt;
 /// Windows' own name for it. Under Proton it's in the game's prefix.
 const LOCAL_APP_DATA: &str = "%LOCALAPPDATA%";
 
-/// The folder with the game's program, which a mod's `target` gives.
+/// The folder with the game's program, which the game's package gives.
 const EXE_DIR: &str = "%EXE_DIR%";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -33,7 +33,7 @@ pub fn resolve(path: &RelPath, exe_dir: Option<&RelPath>) -> Result<Dest> {
         None => path.to_string().try_into(),
         Some(rest) => {
             let dir = exe_dir.with_context(|| {
-                format!("{path}: no mod here says what {EXE_DIR} is, as target.exe-dir")
+                format!("{path}: no mod here says what {EXE_DIR} is; the game's package should, as exe-dir")
             })?;
             let path = relocate(&rest, &RelPath::folder(), dir).context("it's a folder")?;
             path.to_string().try_into()
@@ -96,7 +96,7 @@ mod tests {
     }
 
     #[test]
-    fn exe_dir_is_whatever_the_target_says() -> Result<()> {
+    fn exe_dir_is_whatever_the_game_says() -> Result<()> {
         let path = |text: &str| RelPath::try_from(text.to_owned());
         let dll = path("%EXE_DIR%/a.dll")?;
         let resolved = |dir: Option<&RelPath>| resolve(&dll, dir).map(|dest| dest.to_string());

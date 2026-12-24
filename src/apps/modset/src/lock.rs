@@ -16,7 +16,7 @@ const HEADER: &str = "# Written by modset. Run `modset update` to pick the newes
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Lock {
     /// The game the mods were for, to find it again once none are listed.
-    pub target: Option<GamePlace>,
+    pub game: Option<GamePlace>,
     #[serde(default, rename = "package")]
     pub packages: Vec<Locked>,
 }
@@ -46,7 +46,7 @@ pub fn save(path: &Path, lock: &Lock) -> Result<()> {
 }
 
 /// Packages from folders aren't locked: they're whatever is in there.
-pub fn of(target: Option<GamePlace>, packages: &Packages) -> Lock {
+pub fn of(game: Option<GamePlace>, packages: &Packages) -> Lock {
     let locked = packages
         .values()
         .filter_map(|package| match &package.origin {
@@ -54,7 +54,7 @@ pub fn of(target: Option<GamePlace>, packages: &Packages) -> Lock {
             Origin::Local(_) => None,
         });
     Lock {
-        target,
+        game,
         packages: locked.collect(),
     }
 }

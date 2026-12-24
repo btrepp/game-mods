@@ -38,7 +38,7 @@ for code mods refuse untested game builds unless you pass `--force`; config mods
 ## Also here
 
 - `src/mods/` also has the mod loaders these mods require (BepInEx, REFramework, UE4SS), as
-  packages that point at the official downloads.
+  packages that point at the official downloads, and a small package describing each game.
 - `src/apps/re-engine/`: REFramework plugin that dumps every method and field (with
   addresses), plus a disassembler that labels calls with those names. Finds code in RE
   Engine games.

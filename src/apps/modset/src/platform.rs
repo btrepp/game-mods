@@ -66,6 +66,9 @@ pub fn choose<'a>(
 ) -> Result<AllChosen<'a>> {
     let mut all = AllChosen::new();
     for (id, package) in packages {
+        if package.manifest.game.is_some() {
+            continue; // nothing to install
+        }
         let choice = choices.get(id);
         let forced = choice.and_then(|choice| choice.platform);
         let has = &package.manifest.platforms;

@@ -106,13 +106,13 @@ impl TryFrom<Written> for Choice {
 }
 
 /// Makes relative paths relative to the list's folder.
-pub fn anchor(choices: &mut Choices, target: Option<&mut GamePlace>, base: &Path) {
+pub fn anchor(choices: &mut Choices, game: Option<&mut GamePlace>, base: &Path) {
     for choice in choices.values_mut() {
         if let Some(PackagePlace::Folder(path)) = &mut choice.place {
             *path = base.join(&path);
         }
     }
-    if let Some(GamePlace::Path(path)) = target {
+    if let Some(GamePlace::Path(path)) = game {
         *path = base.join(&path);
     }
 }

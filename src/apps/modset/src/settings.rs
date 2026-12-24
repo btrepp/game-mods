@@ -7,7 +7,8 @@ use crate::digest;
 use crate::ini;
 use crate::manifest::Package;
 use crate::package_id::PackageId;
-use crate::resolve::{self, Packages};
+use crate::rel_path::RelPath;
+use crate::resolve::Packages;
 use crate::state::Setting;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
@@ -126,8 +127,7 @@ fn text(bytes: &[u8]) -> Result<String> {
 }
 
 /// Every package's settings, in the file it keeps them in.
-pub fn merge(choices: &Choices, packages: &Packages) -> Result<Fixed> {
-    let exe_dir = resolve::exe_dir(packages)?;
+pub fn merge(choices: &Choices, packages: &Packages, exe_dir: Option<&RelPath>) -> Result<Fixed> {
     let mut all = Fixed::new();
     for (id, package) in packages {
         let values = values(id, package, choices, packages)?;
@@ -250,7 +250,7 @@ mod tests {
                 Package { origin, manifest },
             );
         }
-        let all = merge(&toml::from_str(list)?, &packages)?;
+        let all = merge(&toml::from_str(list)?, &packages, None)?;
         Ok(all.values().flat_map(BTreeMap::values).next().cloned())
     }
 

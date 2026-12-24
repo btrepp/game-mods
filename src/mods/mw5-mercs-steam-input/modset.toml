@@ -1,10 +1,7 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
 
-[target]
-steam = 784080
-exe-dir = "MW5Mercs/Binaries/Win64"
-
 [requires]
+game = "github:btrepp/game-mods#mw5-mercs"
 ue4ss = "github:btrepp/game-mods#ue4ss"
 
 [platform.windows-x64]

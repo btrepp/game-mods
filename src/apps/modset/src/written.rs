@@ -1,6 +1,6 @@
 //! `modset.toml` as it's written, where requirements have short names.
 
-use crate::manifest::{Manifest, Target, Variant};
+use crate::manifest::{GameFacts, Manifest, Variant};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
 use crate::rel_path::RelPath;
@@ -18,12 +18,11 @@ pub struct Written {
     description: String,
     settings_file: Option<RelPath>,
     by_hand: Option<String>,
-    #[serde(default)]
-    target: Target,
+    game: Option<GameFacts>,
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
-    /// By build of the game. A package has to say, even if it's `any`.
+    /// By build of the game. A mod has to say, even if it's `any`.
     #[serde(default)]
     platform: BTreeMap<Platform, Variant>,
     /// By a name from `requires`, or `self`.
@@ -34,7 +33,9 @@ pub struct Written {
 impl TryFrom<Written> for Manifest {
     type Error = anyhow::Error;
     fn try_from(mut written: Written) -> Result<Self> {
-        if written.platform.is_empty() {
+        if written.game.is_some() {
+            check_game(&written)?;
+        } else if written.platform.is_empty() {
             bail!(
                 "it doesn't say which builds of the game it's for: it needs a [platform.any], or ones like [platform.windows-x64]"
             );
@@ -42,7 +43,7 @@ impl TryFrom<Written> for Manifest {
         let settings = written.settings.remove(SELF).unwrap_or_default();
         Ok(Self {
             description: written.description,
-            target: written.target,
+            game: written.game,
             requires: by_package(written.requires, written.settings)?,
             by_hand: written.by_hand,
             platforms: written.platform,
@@ -50,6 +51,19 @@ impl TryFrom<Written> for Manifest {
             settings,
         })
     }
+}
+
+/// A game's package only says things about it, so that mods needn't.
+fn check_game(written: &Written) -> Result<()> {
+    let only_game = written.platform.is_empty()
+        && written.requires.is_empty()
+        && written.settings.is_empty()
+        && written.settings_file.is_none()
+        && written.by_hand.is_none();
+    if !only_game {
+        bail!("a package with [game] only describes the game; a mod requires that package instead");
+    }
+    Ok(())
 }
 
 /// Each required package, with the settings to override in it.
@@ -117,5 +131,7 @@ mod tests {
             toml::from_str::<Manifest>("description = ''").is_err(),
             "no platform"
         );
+        assert!(read("game.steam = 1").is_err(), "a mod that's a game");
+        assert!(toml::from_str::<Manifest>("description = ''\ngame.steam = 1").is_ok());
     }
 }

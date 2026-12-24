@@ -1,10 +1,7 @@
 description = "Native Steam Input: the game's own actions and a default layout, with gyro aim."
 
-[target]
-steam = 2000890
-exe-dir = "MW5Clans/Binaries/Win64"
-
 [requires]
+game = "github:btrepp/game-mods#mw5-clans"
 ue4ss = "github:btrepp/game-mods#ue4ss"
 
 [platform.windows-x64]

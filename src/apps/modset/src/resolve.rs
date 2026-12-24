@@ -1,7 +1,7 @@
 //! A list of mods plus everything they require.
 
 use crate::app_id::AppId;
-use crate::manifest::{Package, Target};
+use crate::manifest::{GameFacts, Package};
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};
@@ -38,27 +38,31 @@ pub fn packages<'a>(
 
 /// The game they're all for, if any of them says.
 pub fn steam_app(packages: &Packages) -> Result<Option<AppId>> {
-    Ok(agreed(packages, |target| target.steam.as_ref())?.copied())
+    Ok(agreed(packages, "steam", |game| game.steam.as_ref())?.copied())
 }
 
 /// The folder with the game's program, if any of them says.
 pub fn exe_dir(packages: &Packages) -> Result<Option<&RelPath>> {
-    agreed(packages, |target| target.exe_dir.as_ref())
+    agreed(packages, "exe-dir", |game| game.exe_dir.as_ref())
 }
 
-/// The one answer that every package gives, if it gives one.
-fn agreed<T: PartialEq + Display>(
-    packages: &Packages,
-    get: impl Fn(&Target) -> Option<&T>,
-) -> Result<Option<&T>> {
+/// The one answer that every game package gives, if it gives one.
+fn agreed<'a, T: PartialEq + Display>(
+    packages: &'a Packages,
+    key: &str,
+    get: impl Fn(&'a GameFacts) -> Option<&'a T>,
+) -> Result<Option<&'a T>> {
     let mut answers = packages
         .iter()
-        .filter_map(|(id, p)| Some((id, get(&p.manifest.target)?)));
+        .filter_map(|(id, p)| Some((id, get(p.manifest.game.as_ref()?)?)));
     let Some((first, answer)) = answers.next() else {
         return Ok(None);
     };
     match answers.find(|(_, other)| *other != answer) {
-        Some((id, other)) => bail!("{first} has the target {answer}, but {id} has {other}"),
+        Some((id, other)) => bail!(
+            "these mods are for different games: {first} has {key} = {answer}, but {id} has \
+             {other}; if it's the same game, put game.{key} = … at the top of your list"
+        ),
         None => Ok(Some(answer)),
     }
 }
@@ -69,24 +73,27 @@ mod tests {
     use crate::manifest::Origin;
 
     fn fake(id: &PackageId) -> Result<Package> {
-        let (game, requires) = match id.to_string().as_str() {
-            "github:t/song" => (
-                "target.steam = 1",
-                "{ menu = 'github:t/menu', loader = 'github:t/loader' }",
-            ),
-            "github:t/menu" => ("target.steam = 1", "{ loader = 'github:t/loader' }"),
-            "github:t/mixed" => ("target.steam = 2", "{ menu = 'github:t/menu' }"),
-            "github:t/loader" => ("", "{}"),
-            "github:t/ping" => ("", "{ pong = 'github:t/pong' }"),
-            "github:t/pong" => ("", "{ ping = 'github:t/ping' }"),
+        let requires = match id.to_string().as_str() {
+            "github:t/song" => "menu loader one",
+            "github:t/menu" => "loader one",
+            "github:t/mixed" => "menu two",
+            "github:t/ping" => "pong",
+            "github:t/pong" => "ping",
+            "github:t/loader" | "github:t/one" | "github:t/two" => "",
             other => bail!("no {other}"),
         };
-        let manifest = toml::from_str(&format!(
-            "description = ''\nplatform.any = {{}}\nrequires = {requires}\n{game}"
-        ))?;
+        let mut text = match id.to_string().as_str() {
+            "github:t/one" => "description = ''\ngame.steam = 1\n",
+            "github:t/two" => "description = ''\ngame.steam = 2\n",
+            _ => "description = ''\nplatform.any = {}\n",
+        }
+        .to_owned();
+        for name in requires.split_whitespace() {
+            text.push_str(&format!("requires.{name} = 'github:t/{name}'\n"));
+        }
         Ok(Package {
             origin: Origin::Local("".into()),
-            manifest,
+            manifest: toml::from_str(&text)?,
         })
     }
 
@@ -99,7 +106,12 @@ mod tests {
         let names = |p: &Packages| p.keys().map(ToString::to_string).collect::<Vec<_>>();
         assert_eq!(
             names(&resolve("github:t/song")?),
-            ["github:t/loader", "github:t/menu", "github:t/song"]
+            [
+                "github:t/loader",
+                "github:t/menu",
+                "github:t/one",
+                "github:t/song"
+            ]
         );
         assert_eq!(
             names(&resolve("github:t/ping")?),
