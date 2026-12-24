@@ -58,9 +58,30 @@ pub fn restore(
         }
         (Found::Key { at, value: now, .. }, None) if now == value => {
             lines.remove(at);
+            drop_empty_section(&mut lines, at);
             Ok(Some(lines.concat()))
         }
         (Found::Key { .. } | Found::Section { .. } | Found::Nothing, _) => Ok(None),
+    }
+}
+
+/// Takes out the heading just before `at` if nothing is left under it, and the blank line that `set`
+/// puts above one.
+fn drop_empty_section(lines: &mut Vec<String>, at: usize) {
+    let is_heading = |line: &String| line.trim().starts_with('[') && line.trim().ends_with(']');
+    let is_blank = |line: &String| line.trim().is_empty();
+    let next = lines.iter().skip(at).find(|line| !is_blank(line));
+    let Some(heading) = at.checked_sub(1) else {
+        return;
+    };
+    if next.is_some_and(|line| !is_heading(line)) || !lines.get(heading).is_some_and(is_heading) {
+        return;
+    }
+    lines.remove(heading);
+    if let Some(gap) = heading.checked_sub(1)
+        && lines.get(gap).is_some_and(is_blank)
+    {
+        lines.remove(gap);
     }
 }
 
@@ -219,6 +240,24 @@ mod tests {
             Some(FILE)
         );
         assert_eq!(restore(FILE, "Logging", "New", "x", None)?, None);
+        Ok(())
+    }
+
+    #[test]
+    fn takes_out_the_section_it_added() -> Result<()> {
+        for text in ["[A]\r\nk=1\r\n", "[A]\nk = 1\n", ""] {
+            let added = change(text, "B", "n", "2")?;
+            assert_eq!(restore(&added, "B", "n", "2", None)?.as_deref(), Some(text));
+        }
+        // Not one with something else in it.
+        for text in ["[B]\n; mine\n", "[B]\nm=1\n"] {
+            let added = change(text, "B", "n", "2")?;
+            assert_eq!(restore(&added, "B", "n", "2", None)?.as_deref(), Some(text));
+        }
+        assert_eq!(
+            restore("[B]\nn=2\n; mine\n", "B", "n", "2", None)?.as_deref(),
+            Some("[B]\n; mine\n")
+        );
         Ok(())
     }
 }
