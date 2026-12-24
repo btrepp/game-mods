@@ -8,5 +8,8 @@ runCommand "modset-dist" { nativeBuildInputs = [ zip ]; } ''
   pack() { tar -C "$1" --sort=name --mtime=@1 --owner=0 --group=0 -czf "$out/$2" modset; }
   pack linux modset-linux-x64.tar.gz
   pack mac modset-macos.tar.gz
+  # A zip has times in it, in local time, and its oldest is 1980.
+  export TZ=UTC
+  touch -d 1980-01-01 windows/modset.exe
   (cd windows && zip -qX $out/modset-windows-x64.zip modset.exe)
 ''
