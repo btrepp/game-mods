@@ -10,8 +10,8 @@ flat inside each folder (no grouping by engine or platform):
 - `src/mods/*`: one package per folder. Our mods are named `<game>-<what it does>`. Other people's
   mod loaders, which our mods require, go by their own names and are only a `modset.toml` that
   points at the official download. A mod has:
-  - `modset.toml`: what it is, the game, what it requires and what
-    it installs. [modset](../src/apps/modset/README.md) reads it.
+  - `modset.toml`: what it is, which game it's for, what it requires and what it
+    installs. [modset](../src/apps/modset/README.md) reads it.
   - `default.nix` builds it, `README.md` is how to use it, and `FINDINGS.md` is how the game
     works where the mod hooks in.
   - `install.sh` installs it without modset: finds the game in any Steam library, checks the
@@ -20,9 +20,10 @@ flat inside each folder (no grouping by engine or platform):
 - `src/apps/*`: things you build or run to *make* a mod (type-dump plugin, disassembler,
   mod-loader probe). As in world, an app produces something runnable. Apps are shared
   across mods, so they never name a game.
-- `dist/`: how mods are distributed. It builds the release zips from the mod packages,
+- `dist/`: how mods are distributed. It builds a release zip from each mod package (only the
+  `modset.toml` for the loaders),
   leaving out `vendor/`, because install.sh downloads its pinned dependencies itself and
   the zips should only redistribute our own files.
 
 Each mod and app has a `default.nix` (its package); the root `flake.nix` only wires them
-up. A Steam Workshop item would also belong under `dist/`.
+up, and finds mods by their folder. A Steam Workshop item would also belong under `dist/`.

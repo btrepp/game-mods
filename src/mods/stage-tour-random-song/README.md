@@ -37,5 +37,6 @@ Change the button in `BepInEx/config/stage-tour-random-song.cfg`.
 
 ## Uninstall
 
-With modset, set it to `false` and apply. With the script: quit the game, clear the launch option, then `./install.sh --uninstall`. Add `--all` to
-remove BepInEx too (and any other plugins in it). No original game files are changed.
+With modset, set it to `false` and apply. With the script: quit the game, clear the launch
+option, then `./install.sh --uninstall`. Add `--all` to remove BepInEx too (and any other
+plugins in it). No original game files are changed.

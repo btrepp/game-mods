@@ -1,7 +1,8 @@
 # modset
 
-Makes a game's folder match a list of mods. Working name, first version. Tested on Linux with stand-in
-game folders; not yet with the real games.
+Makes a game's folder match a list of mods. Working name, first version. It has installed and
+updated the MechWarrior 5: Clans mods in the real game on Linux; the other mods have only been
+installed in stand-in game folders.
 
 Each game you mod has its own list, called whatever you like:
 

@@ -14,7 +14,7 @@ src/mods/<game>-<what>/  → a mod, named for what it does
 src/mods/<loader>/       → someone else's mod loader: only a modset.toml that points at
                            the official download
 src/apps/<app>/          → reverse-engineering helpers; never name a game
-dist/                    → how mods are distributed (release zips)
+dist/                    → how mods are distributed (release files)
 docs/                    → repo-wide docs (steam-input-layouts.md: the layout
                            format; tag every fact verified/seen/exists/unverified)
 ```
@@ -43,7 +43,7 @@ style, free functions, small files, parse-don't-validate, effects at the edges) 
 its lint wall, which is in the workspace Cargo.toml.
 Each mod and app has a `default.nix`; the root flake exposes them as packages:
 `nix build .#<mod>` (mod folder, deps pinned in vendor/), `.#tdb-dump`, `.#dist`
-(release zips, without vendor/). A new mod = a folder with a `default.nix`; the flake finds it.
+(release files, without vendor/). A new mod = a folder with a `default.nix`; the flake finds it.
 
 ## Git commits
 
