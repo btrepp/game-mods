@@ -5,6 +5,7 @@ use crate::digest::{self, Digest};
 use crate::dirs;
 use crate::format::Format;
 use crate::game::Game;
+use crate::hide::Hidden;
 use crate::set_name::SetName;
 use crate::settings::Path as Name;
 use anyhow::{Context, Result};
@@ -52,6 +53,9 @@ pub struct State {
     pub files: OwnedFiles,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub settings: Vec<Setting>,
+    /// The game's own files that are out of the way.
+    #[serde(default, skip_serializing_if = "Hidden::is_empty")]
+    pub hidden: Hidden,
     /// The Steam launch option modset set, or told the player to.
     pub launch: Option<String>,
     /// The set that was applied.

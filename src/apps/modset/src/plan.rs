@@ -3,6 +3,7 @@
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::dest::Dest;
 use crate::digest;
+use crate::hide::Hiding;
 use crate::settings::{self, Change, Fixed, Path, Values};
 use crate::state::{Owned, OwnedFiles, Setting, State, is_untouched, owned};
 use anyhow::{Context, Result};
@@ -17,6 +18,8 @@ pub struct Plan {
     pub left_behind: Vec<Dest>,
     /// In the way: not modset's, or changed since.
     pub blocked: Vec<Dest>,
+    /// The game's own files to move. `make` leaves this empty.
+    pub hiding: Hiding,
     /// What modset owns afterwards.
     pub owned: OwnedFiles,
     /// The settings to put back later.
@@ -389,9 +392,7 @@ mod tests {
             let after = State {
                 files,
                 settings: plan.settings,
-                launch: None,
-                set: None,
-                build: None,
+                ..State::default()
             };
             Ok((text.unwrap_or_else(|| disk.to_owned()), after))
         };

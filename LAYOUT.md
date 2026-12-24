@@ -20,9 +20,6 @@ docs/                    modset's docs, and the Steam Input reference
 | `FINDINGS.md` | how the game works where the mod hooks in, and which build that was worked out on |
 | `default.nix` | how to build it, if there's something to build |
 
-`mw5-mercs-vr` has an `INSTALL.md` and scripts instead of a `modset.toml`. That's temporary, until modset can do
-what it needs.
-
 ## dist
 
 - `default.nix` makes a zip of each mod that has files, and `modset.nix` makes modset's downloads.

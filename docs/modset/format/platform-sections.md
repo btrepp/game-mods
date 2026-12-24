@@ -8,6 +8,7 @@ same for all of them.
 |---|---|
 | `files."from" = "to"` | a file or folder in the package, and its [path](paths.md) in the game folder. A folder brings everything in it. `"."` is the top |
 | `patches."file" = "patch"` | the [path](paths.md) of a file that this or another package installs, and a BPS patch for it in this package. See [an example](../packages/building-on.md) |
+| `hide = ["path"]` | the game's own files or folders that have to be out of the way, by their [path](paths.md). modset renames them, and puts them back when you uninstall the mod |
 | `source.url` | someone else's archive to take the files from, instead of the package. An `https://` or `file:///` link |
 | `source.page` | instead of `source.url`, the web page it's on, for a download that needs an account. Players [get it themselves](../sets/manual-downloads.md) |
 | `source.sha256` | that archive's checksum, in lower case. Needed with a `source` |

@@ -1,6 +1,6 @@
-# The mod folder as a package, with the uevr-loader DLL and MechWarriorVR's UEVR plugins (built
+# The mod folder as a package, with MechWarriorVR's UEVR plugins (built
 # from source) in it.
-{ runCommand, callPackage, uevr-loader }:
+{ runCommand, callPackage }:
 let
   mwvr-plugins = callPackage ./plugins { };
 in
@@ -9,5 +9,4 @@ runCommand "mw5-mercs-vr" { } ''
   chmod -R u+w $out
   rm -r $out/default.nix $out/plugins
   cp -r ${mwvr-plugins}/plugins $out/profile/plugins
-  cp ${uevr-loader}/version.dll $out/
 ''

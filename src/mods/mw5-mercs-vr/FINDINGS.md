@@ -20,8 +20,8 @@ once or indirectly, [unverified] believed.
   Dropped from the pak; missions run with the VR HUD. [verified]
 - Removing any one MechWarriorVR pak disables the whole mod (bisecting by pak means
   nothing). [verified]
-- repak's output isn't byte-reproducible (entry order varies run to run), so
-  patch-paks.sh checks the repacked file list instead of a hash. [verified]
+- repak's output isn't byte-reproducible (entry order varies run to run), so `patches/` holds
+  the differences from one repack, and modset checks the hash of what they make. [verified]
 
 ## UEVR under Proton
 
@@ -33,7 +33,7 @@ once or indirectly, [unverified] believed.
 - The engine's Oculus/OpenVR plugins make UEVR ask for `-nohmd`; moved aside plus
   `-nohmd`, it attaches without that prompt. [verified]
 - OpenVR (xrizer) is the runtime used; Proton finds it while WiVRn's headset is connected,
-  which is also how launch.sh tells VR from flat (`~/.config/openxr/1/active_runtime.json`
+  which is also how mw5-mercs-vr.sh tells VR from flat (`~/.config/openxr/1/active_runtime.json`
   exists only then). [verified]
 
 ## The HUD is unreadable on bright maps
@@ -111,4 +111,4 @@ once or indirectly, [unverified] believed.
   replace them with a decal plus MechWarriorVR's minimap perimeter and have no ring.
   MechBay_DeploymentScreen's override has no MapBuildData (baked lighting). [seen]
 - The InstantActionSceneManager override, the one that broke Instant Action, is dropped by
-  patch-paks.sh (see above). [verified]
+  the patch (see above). [verified]

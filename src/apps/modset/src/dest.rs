@@ -1,4 +1,4 @@
-//! Where a file goes: in the game folder, or in the player's local app data, where many
+//! Where a file goes: in the game folder, or in the player's app data, where many
 //! Windows games keep settings.
 
 use crate::rel_path::{self, RelPath, relocate};
@@ -7,8 +7,9 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::fmt;
 
-/// Windows' own name for it. Under Proton it's in the game's prefix.
+/// Windows' own names for them. Under Proton they're in the game's prefix.
 const LOCAL_APP_DATA: &str = "%LOCALAPPDATA%";
+const ROAMING_APP_DATA: &str = "%APPDATA%";
 
 /// The folder with the game's program, which the game's package gives.
 const EXE_DIR: &str = "%EXE_DIR%";
@@ -17,6 +18,7 @@ const EXE_DIR: &str = "%EXE_DIR%";
 pub enum Root {
     Game,
     LocalAppData,
+    AppData,
 }
 
 /// Written `BepInEx/x.cfg`, or `%LOCALAPPDATA%/Game/x.ini`.
@@ -73,8 +75,14 @@ impl TryFrom<String> for Dest {
                 root: Root::LocalAppData,
                 path: path.to_owned().try_into()?,
             }),
+            Some((ROAMING_APP_DATA, path)) => Ok(Self {
+                root: Root::AppData,
+                path: path.to_owned().try_into()?,
+            }),
             None | Some(_) if text.starts_with('%') => {
-                bail!("{text:?} isn't in the game folder, {EXE_DIR}/ or {LOCAL_APP_DATA}/")
+                bail!(
+                    "{text:?} isn't in the game folder, {EXE_DIR}/, {LOCAL_APP_DATA}/ or {ROAMING_APP_DATA}/"
+                )
             }
             None | Some(_) => Ok(Self {
                 root: Root::Game,
@@ -95,6 +103,7 @@ impl fmt::Display for Dest {
         match self.root {
             Root::Game => self.path.fmt(f),
             Root::LocalAppData => write!(f, "{LOCAL_APP_DATA}/{}", self.path),
+            Root::AppData => write!(f, "{ROAMING_APP_DATA}/{}", self.path),
         }
     }
 }
@@ -105,15 +114,10 @@ mod tests {
 
     #[test]
     fn reads_back_as_written() -> Result<()> {
-        for text in ["a/b.cfg", "%LOCALAPPDATA%/Game/x.ini"] {
+        for text in ["a/b.cfg", "%LOCALAPPDATA%/Game/x.ini", "%APPDATA%/x"] {
             assert_eq!(Dest::try_from(text.to_owned())?.to_string(), text);
         }
-        for bad in [
-            "%APPDATA%/x",
-            "%LOCALAPPDATA%",
-            "%LOCALAPPDATA%/../x",
-            "../x",
-        ] {
+        for bad in ["%TEMP%/x", "%LOCALAPPDATA%", "%LOCALAPPDATA%/../x", "../x"] {
             assert!(Dest::try_from(bad.to_owned()).is_err(), "{bad}");
         }
         Ok(())

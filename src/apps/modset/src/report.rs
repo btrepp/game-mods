@@ -52,13 +52,25 @@ pub fn plan(plan: &Plan) {
     for path in &plan.left_behind {
         say!("  leaving {path}: changed since modset wrote it");
     }
+    for path in &plan.hiding.hide {
+        say!("  moving the game's {path} out of the way");
+    }
+    for path in &plan.hiding.put_back {
+        say!("  putting the game's {path} back");
+    }
     for edit in &plan.edit {
         for change in &edit.changes {
             say!("  {} {change}", edit.path);
         }
     }
     match (plan.write.len(), plan.remove.len()) {
-        (0, 0) if plan.edit.is_empty() => say!("  no files to change"),
+        (0, 0)
+            if plan.edit.is_empty()
+                && plan.hiding.hide.is_empty()
+                && plan.hiding.put_back.is_empty() =>
+        {
+            say!("  no files to change")
+        }
         (0, 0) => {}
         (write, remove) => say!("  {write} files to write, {remove} to remove"),
     }

@@ -58,6 +58,13 @@ pub fn fold(text: &str) -> String {
     text.to_lowercase()
 }
 
+/// Whether it's that folder, or something in it.
+pub fn is_in(path: &RelPath, folder: &RelPath) -> bool {
+    let (path, folder) = (fold(path.as_str()), fold(folder.as_str()));
+    let rest = path.strip_prefix(&folder);
+    rest.is_some_and(|rest| folder.is_empty() || rest.is_empty() || rest.starts_with('/'))
+}
+
 /// Where `path` lands when `from` is copied to `to`, or `None` if it isn't under `from`.
 pub fn relocate(path: &RelPath, from: &RelPath, to: &RelPath) -> Option<RelPath> {
     let rest = if from.0.is_empty() {
@@ -90,6 +97,15 @@ mod tests {
         for bad in ["", "/etc", "../x", "a/../b", "a//b", "a/", "C:/x", "a\\b"] {
             assert!(p(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn knows_what_is_in_a_folder() -> Result<()> {
+        assert!(is_in(&p("a/B/c")?, &p("A/b")?));
+        assert!(is_in(&p("a")?, &p("a")?));
+        assert!(is_in(&p("a")?, &p(".")?));
+        assert!(!is_in(&p("ab")?, &p("a")?));
+        Ok(())
     }
 
     #[test]

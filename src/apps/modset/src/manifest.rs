@@ -16,7 +16,7 @@ use crate::tag::Tag;
 use crate::written::Written;
 use anyhow::{Result, bail};
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 #[derive(Clone, Debug, Deserialize)]
@@ -62,6 +62,9 @@ pub struct Variant {
     /// A file that this or another package installs → the patch for it, in the package itself.
     #[serde(default)]
     pub patches: BTreeMap<RelPath, RelPath>,
+    /// The game's own files or folders that have to be out of the way.
+    #[serde(default)]
+    pub hide: BTreeSet<RelPath>,
     #[serde(default)]
     pub launch: Launch,
 }

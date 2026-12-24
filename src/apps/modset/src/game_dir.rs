@@ -38,6 +38,74 @@ pub fn remove(game: &Path, path: &RelPath) -> Result<()> {
     Ok(())
 }
 
+pub fn is_there(game: &Path, path: &RelPath) -> Result<bool> {
+    Ok(inside(game, path)?.exists())
+}
+
+pub fn is_aside(game: &Path, path: &RelPath) -> Result<bool> {
+    Ok(aside(&inside(game, path)?).exists())
+}
+
+/// Renames the game's own file or folder, so that the game doesn't find it. What's there is newer
+/// than what's aside already, if Steam brought it back.
+pub fn set_aside(game: &Path, path: &RelPath) -> Result<()> {
+    let from = inside(game, path)?;
+    move_all(&from, &aside(&from), true).with_context(|| format!("moving {path} out of the way"))
+}
+
+pub fn put_back(game: &Path, path: &RelPath) -> Result<()> {
+    let to = inside(game, path)?;
+    move_all(&aside(&to), &to, false).with_context(|| format!("putting {path} back"))
+}
+
+/// A file in a folder that's aside, or that file itself.
+pub fn read_aside(game: &Path, folder: &RelPath, file: &RelPath) -> Result<Option<Vec<u8>>> {
+    let away = RelPath::try_from(format!("{folder}{ASIDE}"))?;
+    let names = file
+        .as_str()
+        .split('/')
+        .skip(folder.as_str().split('/').count());
+    let rest: Vec<&str> = names.collect();
+    let file = match rest.as_slice() {
+        [] => away,
+        rest => RelPath::try_from(format!("{away}/{}", rest.join("/")))?,
+    };
+    read(game, &file)
+}
+
+const ASIDE: &str = ".modset-off";
+
+fn aside(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(ASIDE);
+    name.into()
+}
+
+/// Moves a file, or all in a folder. For what's at both, either the one that moves is `newer`, or the
+/// one that's there. The other is deleted.
+fn move_all(from: &Path, to: &Path, newer: bool) -> Result<()> {
+    let is = |path: &Path| path.symlink_metadata().ok();
+    match (is(from), is(to)) {
+        (None, _) => {}
+        (Some(_), None) => std::fs::rename(from, to)?,
+        (Some(a), Some(b)) if a.is_dir() && b.is_dir() => {
+            for entry in from.read_dir()? {
+                let name = entry?.file_name();
+                move_all(&from.join(&name), &to.join(&name), newer)?;
+            }
+            std::fs::remove_dir(from)?;
+        }
+        (Some(a), Some(b)) if a.is_dir() || b.is_dir() => bail!(
+            "{} and {} should both be files, or both folders",
+            from.display(),
+            to.display()
+        ),
+        (Some(_), Some(_)) if newer => std::fs::rename(from, to)?,
+        (Some(_), Some(_)) => std::fs::remove_file(from)?,
+    }
+    Ok(())
+}
+
 /// Swaps the whole file in at once, so an interrupted write never leaves half of it.
 pub fn replace(file: &Path, bytes: &[u8], executable: bool) -> Result<()> {
     let mut temp = file.as_os_str().to_owned();
@@ -108,6 +176,33 @@ fn make_executable(_: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn puts_the_newest_back() -> Result<()> {
+        let game = std::env::temp_dir().join(format!("modset-hide-{}", std::process::id()));
+        let path = |text: &str| RelPath::try_from(text.to_owned());
+        let (folder, both, old) = (path("x")?, path("x/both")?, path("x/deep/old")?);
+        let text =
+            |file| read(&game, file).map(|b| b.map(|b| String::from_utf8_lossy(&b).into_owned()));
+        write(&game, &both, b"old", false)?;
+        write(&game, &old, b"old", false)?;
+        set_aside(&game, &folder)?;
+        assert!(!is_there(&game, &folder)? && is_aside(&game, &folder)?);
+        assert_eq!(read_aside(&game, &folder, &old)?, Some(b"old".to_vec()));
+        // Steam brings one back, before modset runs again and after.
+        write(&game, &both, b"new", false)?;
+        set_aside(&game, &folder)?;
+        assert_eq!(read_aside(&game, &folder, &both)?, Some(b"new".to_vec()));
+        write(&game, &both, b"newer", false)?;
+        put_back(&game, &folder)?;
+        assert_eq!(text(&both)?.as_deref(), Some("newer"));
+        assert_eq!(text(&old)?.as_deref(), Some("old"));
+        assert!(!is_aside(&game, &folder)?);
+        remove(&game, &both)?;
+        remove(&game, &old)?;
+        std::fs::remove_dir(&game)?;
+        Ok(())
+    }
 
     #[test]
     fn uses_the_letter_case_that_is_there() -> Result<()> {

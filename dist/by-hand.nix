@@ -36,18 +36,20 @@ let
     if full == "." then "the top of the game folder" else "`${full}`";
   file = path: if path == "." then "everything" else "`${path}`";
 
-  copy = game: build: number: name:
+  copy = game: build: count: number: name:
     let v = variant build name; p = definitions.${name}; in
     lib.optional (v.files or { } != { }) (''
-      ### ${toString number}. ${if v ? source then name else "The mod"}
+      ### ${toString number}. ${if number == count then "The mod" else name}
 
     '' + (if v ? source then ''
       ${p.description}
 
       ${if v.source ? page then "Get the file from <${v.source.page}>" else "Download <${v.source.url}>"} and unpack it.
       Its SHA-256 checksum should be `${v.source.sha256}`.
-    '' else ''
+    '' else if number == count then ''
       These are in the zip that this file came in.
+    '' else ''
+      Download the zip from <https://github.com/btrepp/game-mods/releases?q=${name}-> and unpack it.
     '') + ''
 
       | Copy | To |
@@ -68,6 +70,14 @@ let
     | File | Patch |
     |---|---|
     ${lib.concatStringsSep "\n" rows}
+  '';
+
+  hide = game: rows: lib.optional (rows != [ ]) ''
+    ### The game's own files
+
+    Rename these in the game folder, by adding `.modset-off` to the end:
+
+    ${lib.concatMapStringsSep "\n" (path: "- ${place game path}") rows}
   '';
 
   # What's set in each of a package's settings files. Whatever requires a package goes over it.
@@ -136,12 +146,13 @@ let
 
   steps = game: names: build:
     let
-      copies = lib.concatLists (lib.imap1 (copy game build) names);
+      copies = lib.concatLists (lib.imap1 (copy game build (lib.length names)) names);
       sets = lib.concatMap (setting game names) ([ (nameOf definitions.${lib.last names}.game) ] ++ names);
     in lib.concatStringsSep "\n" (
       lib.optional (build != "any") "## ${buildNames.${build}}\n"
       ++ copies
       ++ patches (lib.concatMap (patch game build) names)
+      ++ hide game (lib.concatMap (n: (variant build n).hide or [ ]) names)
       ++ lib.optional (sets != [ ]) ''
         ### Settings
 
@@ -155,7 +166,7 @@ let
       names = everything name;
       game = (define p.game).game;
       text = lib.concatMapStringsSep "\n" (steps game names) (builds names);
-      localData = lib.hasInfix "%LOCALAPPDATA%" text;
+      appData = lib.hasInfix "APPDATA%" text;
     in writeText "INSTALL.md" ''
       # Installing ${name}
 
@@ -175,17 +186,17 @@ let
 
       For ${(define p.game).description}.
 
-      ${if localData then "Start the game once so that it makes its settings folders, then quit it." else "Quit the game first."} To find its folder, right-click it in Steam, then Manage > Browse local files.
+      ${if appData then "Start the game once so that it makes its settings folders, then quit it." else "Quit the game first."} To find its folder, right-click it in Steam, then Manage > Browse local files.
       Paths below are in there. If a folder already exists, add to it.
-      ${lib.optionalString localData ''
+      ${lib.optionalString appData ''
 
-        On Windows, type `%LOCALAPPDATA%` in Explorer to open it. With Proton, it's
-        `compatdata/${toString game.steam}/pfx/drive_c/users/steamuser/AppData/Local`, in the `steamapps` folder that has the game.
+        On Windows, type `%LOCALAPPDATA%` or `%APPDATA%` in Explorer to open it. With Proton, they're `Local` and `Roaming` in
+        `compatdata/${toString game.steam}/pfx/drive_c/users/steamuser/AppData`, in the `steamapps` folder that has the game.
       ''}
       ${text}
       ## Taking it out
 
-      Quit the game, ${lib.optionalString (lib.hasInfix "### Launch options" text) "clear the launch options, "}${lib.optionalString (lib.hasInfix "### Settings" text) "put the settings back, "}${if lib.hasInfix "| Copy |" text then "then delete what you copied. Keep anything that another mod still uses." else "and that's it."}
+      Quit the game, ${lib.optionalString (lib.hasInfix "### Launch options" text) "clear the launch options, "}${lib.optionalString (lib.hasInfix "### Settings" text) "put the settings back, "}${lib.optionalString (lib.hasInfix "### The game's own files" text) "name the game's files as they were, "}${if lib.hasInfix "| Copy |" text then "then delete what you copied. Keep anything that another mod still uses." else "and that's it."}
     '';
 in
 lib.mapAttrs guide

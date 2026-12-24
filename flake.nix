@@ -8,7 +8,6 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       steam-input-bridge = pkgs.callPackage ./src/apps/steam-input-bridge { };
-      uevr-loader = pkgs.callPackage ./src/apps/uevr-loader { };
       # One file each, for computers without nix.
       modset-static = pkgs.pkgsStatic.callPackage ./src/apps/modset { };
       modset-windows = pkgs.pkgsCross.mingw-msvcrt-x86_64.callPackage ./src/apps/modset { };
@@ -26,7 +25,7 @@
         // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
       addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
       by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; inherit definitions addresses; };
-      build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge uevr-loader; });
+      build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge; });
       package = name: _:
         let
           dir = ./src/mods + "/${name}";
@@ -48,7 +47,6 @@
         inherit modset-static modset-windows modset-mac modset-dist;
         inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
-        inherit uevr-loader;
         inherit dist releases;
         docs = pkgs.callPackage ./docs/modset.nix {
           releases = releases.override { mods = builtins.intersectAttrs definitions released; };

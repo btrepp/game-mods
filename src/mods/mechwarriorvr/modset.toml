@@ -1,0 +1,11 @@
+description = "MechWarriorVR 2.60: cockpits and a HUD for VR. New games don't start with it on game 1.16 without mw5-mercs-vr's patches."
+tags = ["vr"]
+game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
+
+[platform.windows-x64]
+source.page = "https://www.nexusmods.com/mechwarrior5mercenaries/mods/1009"
+source.sha256 = "c033f2dadf96c96c6b451a0a90a69620f7e78eca30201adc3f01a8793c3e980f"
+files."MechWarriorVR" = "MW5Mercs/Mods/MechWarriorVR"
+
+[values.game.modlist.modStatus.MechWarriorVR]
+bEnabled = true

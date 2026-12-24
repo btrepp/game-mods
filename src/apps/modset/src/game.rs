@@ -1,5 +1,6 @@
 //! A game's folder, and whether packages can go in it.
 
+use crate::app_data::{self, AppData};
 use crate::app_id::AppId;
 use crate::choice::{Choices, GamePlace};
 use crate::dest::{Dest, Root};
@@ -16,8 +17,7 @@ use std::path::{Path, PathBuf};
 pub struct Game {
     pub name: String,
     pub dir: PathBuf,
-    /// `%LOCALAPPDATA%` as the game sees it, whether or not it's there yet.
-    pub local_app_data: Option<PathBuf>,
+    pub app_data: Option<AppData>,
     /// If it came from Steam.
     pub steam: Option<InSteam>,
 }
@@ -49,8 +49,7 @@ pub fn locate(id: &SetName, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> 
     match place {
         GamePlace::Path(path) => {
             let dir = dirs::full(&path).with_context(|| path.display().to_string())?;
-            let local_app_data = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
-            Ok(Game { name: id.to_string(), dir, local_app_data, steam: None })
+            Ok(Game { name: id.to_string(), dir, app_data: app_data::windows(), steam: None })
         }
         GamePlace::Steam(app) => steam.get(&app).cloned().with_context(|| {
             format!("Steam doesn't have {app} installed; if it's elsewhere, give its package a game-path in your set's [override]")
@@ -60,12 +59,15 @@ pub fn locate(id: &SetName, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> 
 
 /// The folder that a kind of destination is in.
 pub fn root(game: &Game, root: Root) -> Result<&Path> {
+    let app_data = || {
+        game.app_data
+            .as_ref()
+            .context("modset only knows where a game keeps its app data if it's from Steam")
+    };
     match root {
         Root::Game => Ok(&game.dir),
-        Root::LocalAppData => game
-            .local_app_data
-            .as_deref()
-            .context("modset only knows where a game keeps its app data if it's from Steam"),
+        Root::LocalAppData => app_data().map(|all| all.local.as_path()),
+        Root::AppData => app_data().map(|all| all.roaming.as_path()),
     }
 }
 
@@ -138,7 +140,7 @@ mod tests {
         let game = |build: Option<u32>| Game {
             name: String::new(),
             dir: PathBuf::new(),
-            local_app_data: None,
+            app_data: None,
             steam: build.map(|build| InSteam {
                 app: AppId(1),
                 build,

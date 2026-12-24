@@ -12,11 +12,19 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
     if !plan.blocked.is_empty() {
         bail!("nothing changed: move the files marked \"in the way\" first");
     }
-    let changes = !(plan.write.is_empty() && plan.edit.is_empty() && plan.remove.is_empty());
+    let hiding = &plan.hiding;
+    let changes = !(plan.write.is_empty()
+        && plan.edit.is_empty()
+        && plan.remove.is_empty()
+        && hiding.hide.is_empty()
+        && hiding.put_back.is_empty());
     if changes && game::is_running(game) {
         bail!("nothing changed: quit the game first");
     }
     state::save(game, &claimed(plan, before, set.clone()))?;
+    for path in &hiding.put_back {
+        game_dir::put_back(game::root(game, path.root)?, &path.path)?;
+    }
     for (path, file) in &plan.write {
         game_dir::write(
             game::root(game, path.root)?,
@@ -36,9 +44,14 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
     for path in &plan.remove {
         game_dir::remove(game::root(game, path.root)?, &path.path)?;
     }
+    // Last, as modset's own files can be in there from before.
+    for path in &hiding.hidden {
+        game_dir::set_aside(game::root(game, path.root)?, &path.path)?;
+    }
     let after = State {
         files: plan.owned.clone(),
         settings: plan.settings.clone(),
+        hidden: hiding.hidden.clone(),
         launch: before.launch.clone(),
         set,
         build: before.build,
@@ -66,6 +79,7 @@ fn claimed(plan: &Plan, before: &State, set: Option<SetName>) -> State {
         .settings
         .retain(|old| !plan.settings.iter().any(|new| same(old, new)));
     claimed.settings.extend(plan.settings.iter().cloned());
+    claimed.hidden.extend(plan.hiding.hidden.iter().cloned());
     claimed.set = set.or(claimed.set);
     claimed
 }

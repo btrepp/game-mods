@@ -22,7 +22,7 @@ modset apply pragmata
 | MechWarrior 5: Clans | [mw5-clans-steam-input](src/mods/mw5-clans-steam-input/) | Native Steam Input, with gyro aim |
 | | [mw5-clans-console-mode](src/mods/mw5-clans-console-mode/) | Gyro aim doesn't flip the game to keyboard and mouse |
 | MechWarrior 5: Mercenaries | [mw5-mercs-steam-input](src/mods/mw5-mercs-steam-input/) | Native Steam Input, with gyro aim |
-| | [mw5-mercs-vr](src/mods/mw5-mercs-vr/) | VR with a WiVRn headset. Installed by hand for now, until modset can do it |
+| | [mw5-mercs-vr](src/mods/mw5-mercs-vr/) | VR with a WiVRn headset, with a readable HUD |
 | PRAGMATA | [pragmata-steam-input](src/mods/pragmata-steam-input/) | Native Steam Input, with gyro aim |
 | | [pragmata-suppress-mouse-switch](src/mods/pragmata-suppress-mouse-switch/) | Mouse input doesn't switch the game out of controller mode |
 | STAGE TOUR | [stage-tour-random-song](src/mods/stage-tour-random-song/) | One button jumps to a random song |
@@ -36,7 +36,6 @@ modset apply pragmata
   controllers for testing without one
 - [re-engine](src/apps/re-engine/): list the methods and fields of an RE Engine game
 - [ue4ss](src/apps/ue4ss/): list the classes of an Unreal game
-- [uevr-loader](src/apps/uevr-loader/): start UEVR with the game, without an injector
 
 ## Contributing
 

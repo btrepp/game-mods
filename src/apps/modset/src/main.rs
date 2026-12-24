@@ -18,6 +18,7 @@ macro_rules! say {
     }};
 }
 
+mod app_data;
 mod app_id;
 mod archive;
 mod args;
@@ -45,6 +46,7 @@ mod git_files;
 mod git_folder;
 mod git_object;
 mod github;
+mod hide;
 mod ini;
 mod json;
 mod launch;
@@ -162,11 +164,20 @@ fn update(args: &Args, game: &Game, overrides: &Choices, packages: &Packages) ->
     let mut wanted = collect::files(&chosen, exe_dir, overrides)?;
     settings::overlay(&settings, &mut wanted)?;
     settings::mark(packages, exe_dir, &mut wanted)?;
+    let hidden = hide::wanted(&chosen, exe_dir, overrides)?;
+    hide::check(&hidden, &wanted)?;
+    let hiding = hide::plan(
+        hidden,
+        &state.hidden,
+        |dest| game_dir::is_there(game::root(game, dest.root)?, &dest.path),
+        |dest| game_dir::is_aside(game::root(game, dest.root)?, &dest.path),
+    )?;
     game::check_roots(game, wanted.keys())?;
     let installs: Vec<dest::Dest> = wanted.keys().cloned().collect();
-    let plan = plan::make(wanted, &settings, &state, |dest| {
-        game_dir::read(game::root(game, dest.root)?, &dest.path)
+    let mut plan = plan::make(wanted, &settings, &state, |dest| {
+        hide::read(game, &hiding, dest)
     })?;
+    plan.hiding = hiding;
     report::plan(&plan);
     let theirs = collect::external(&chosen, exe_dir, overrides)?;
     let env = proton::overrides(installs.iter().chain(&theirs), exe_dir, platform);

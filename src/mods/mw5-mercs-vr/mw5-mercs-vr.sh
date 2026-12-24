@@ -1,6 +1,5 @@
 #!/bin/sh
 # Steam launch wrapper for MW5 Mercenaries: VR when a WiVRn headset is connected, else flat.
-# Steam launch options:  ~/.local/share/mw5-mercs-vr/launch.sh %command% -nohmd
 # WiVRn sets the active OpenXR runtime only while a headset is connected.
 log="${XDG_STATE_HOME:-$HOME/.local/state}/mw5-mercs-vr.log"
 mkdir -p "$(dirname "$log")"

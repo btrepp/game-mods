@@ -1,0 +1,10 @@
+description = "UEVR (nightly 01143), which makes Unreal games VR. Needs something to load it, like uevr-loader."
+tags = ["unreal", "vr"]
+
+[platform.windows-x64]
+source.url = "https://github.com/praydog/UEVR-nightly/releases/download/nightly-01143-4ee5c6b6162dee2291fc75f9dfc57667f6d45a2d/uevr.zip"
+source.sha256 = "4cd6932d1d01168178aef70499d40b101ea6f19868cf76099d8e0087ef8dc6d8"
+files."UEVRBackend.dll" = "%EXE_DIR%/uevr/UEVRBackend.dll"
+files."UEVRPluginNullifier.dll" = "%EXE_DIR%/uevr/UEVRPluginNullifier.dll"
+files."openvr_api.dll" = "%EXE_DIR%/uevr/openvr_api.dll"
+files."LuaVR.dll" = "%EXE_DIR%/uevr/LuaVR.dll"

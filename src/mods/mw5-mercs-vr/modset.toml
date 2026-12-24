@@ -1,0 +1,53 @@
+description = "VR with a WiVRn headset: MechWarriorVR and UEVR, working on game 1.16 and with a readable HUD."
+tags = ["vr"]
+game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
+
+[requires]
+mechwarriorvr = "git+https://github.com/btrepp/game-mods#src/mods/mechwarriorvr"
+ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
+uevr-loader = "github:btrepp/game-mods#uevr-loader"
+
+[platform.windows-x64]
+launch.command = "./mw5-mercs-vr.sh %command% -nohmd"
+# The engine's own VR, which gets in UEVR's way.
+hide = ["Engine/Binaries/ThirdParty/Oculus", "Engine/Binaries/ThirdParty/OpenVR"]
+files."mw5-mercs-vr.sh" = "mw5-mercs-vr.sh"
+files."profile" = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping"
+files."ue4ss/HudContrast" = "%EXE_DIR%/ue4ss/Mods/HudContrast"
+patches."MW5Mercs/Mods/MechWarriorVR/Paks/BATTLETECH_3015_Interfaces.pak" = "patches/BATTLETECH_3015_Interfaces.bps"
+patches."MW5Mercs/Mods/MechWarriorVR/Paks/MechWarriorVR.pak" = "patches/MechWarriorVR.bps"
+patches."MW5Mercs/Mods/MechWarriorVR/Paks/MechWarriorVR_Overrides.pak" = "patches/MechWarriorVR_Overrides.bps"
+
+# UEVR saves its settings here, from its menu in the game.
+[settings.uevr]
+path = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping/config.txt"
+format = "ini"
+
+[settings.cameras]
+path = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping/cameras.txt"
+format = "ini"
+
+[settings.cvars]
+path = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping/cvars_standard.txt"
+format = "ini"
+
+[settings.cvars-data]
+path = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping/cvars_data.txt"
+format = "ini"
+
+# Your head only looks, and doesn't aim.
+[values.game.settings.MechWarriorVR]
+enableHeadAim = "False"
+
+# These hooks crash MW5: Clans; off here too, which is how it was tested.
+[values.ue4ss.config.Hooks]
+HookInitGameState = 0
+HookLoadMap = 0
+HookCallFunctionByNameWithArguments = 0
+HookBeginPlay = 0
+HookEndPlay = 0
+HookLocalPlayerExec = 0
+HookAActorTick = 0
+HookGameViewportClientTick = 0
+HookProcessConsoleExec = 0
+HookUStructLink = 0
