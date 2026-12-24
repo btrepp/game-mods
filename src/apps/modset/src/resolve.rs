@@ -110,7 +110,7 @@ fn needs(packages: &Packages, id: &PackageId, other: &PackageId) -> bool {
 }
 
 fn changes_anything(variant: &Variant) -> bool {
-    !variant.files.is_empty() || variant.launch.command.is_some()
+    !variant.files.is_empty() || !variant.patches.is_empty() || variant.launch.command.is_some()
 }
 
 /// Whether there are none, only the game or the player's sets with nothing in them.

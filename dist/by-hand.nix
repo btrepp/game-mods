@@ -48,6 +48,20 @@ let
         (from: to: "| ${file from} | ${place game to} |") v.files)}
     '');
 
+  patch = game: build: name:
+    lib.mapAttrsToList (to: patch: "| ${place game to} | `${patch}` |")
+      ((variant build name).patches or { });
+  patches = rows: lib.optional (rows != [ ]) ''
+    ### Patches
+
+    Patch these files where you've copied them to, with a tool for BPS patches like
+    [Flips](https://github.com/Alcaro/Flips). The patches are in the zip.
+
+    | File | Patch |
+    |---|---|
+    ${lib.concatStringsSep "\n" rows}
+  '';
+
   # What's set in each of a package's settings files. Whatever requires a package goes over it.
   values = names: name:
     let
@@ -119,6 +133,7 @@ let
     in lib.concatStringsSep "\n" (
       lib.optional (build != "any") "## ${buildNames.${build}}\n"
       ++ copies
+      ++ patches (lib.concatMap (patch game build) names)
       ++ lib.optional (sets != [ ]) ''
         ### Settings
 

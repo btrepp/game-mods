@@ -56,6 +56,9 @@ pub struct Variant {
     /// Path in the package → where it goes; folders bring everything in them.
     #[serde(default)]
     pub files: BTreeMap<RelPath, RelPath>,
+    /// A file that this or another package installs → the patch for it, in the package itself.
+    #[serde(default)]
+    pub patches: BTreeMap<RelPath, RelPath>,
     #[serde(default)]
     pub launch: Launch,
 }

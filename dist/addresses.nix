@@ -4,7 +4,7 @@
 let
   release = "github:btrepp/game-mods#";
   folder = "git+https://github.com/btrepp/game-mods#src/mods/";
-  hasFiles = v: v.files or { } != { } && !(v ? source);
+  hasFiles = v: v.files or { } != { } && !(v ? source) || v.patches or { } != { };
 in rec {
   isReleased = name: !(definitions ? ${name}) || lib.any hasFiles (lib.attrValues (definitions.${name}.platform or { }));
   address = name: (if isReleased name then release else folder) + name;

@@ -23,7 +23,8 @@ get a new computer, and nobody remembers what was done.
 modset has you write that down once, in a file that it can apply, check and undo:
 
 - **You have the last word.** Any setting, download or whole package that a mod brings in can be
-  [overridden](sets.md#overrides) in your set, without forking the mod.
+  [overridden](sets.md#overrides) in your set, without forking the mod. To share
+  that, or to fix the mod itself, [wrap it in one of your own](packages.md#building-on-someone-elses-mod).
 - **Nobody is in charge.** There's no account, no central list and nobody to ask. A package's name is
   where it is: a git repo, a release or any link. Host your own, or point at someone else's.
 - **It's the same next time.** The exact downloads are locked with their checksums, so a set works the
@@ -152,8 +153,7 @@ These can go with any command:
 
 - Files outside the game folder and the player's local app data.
 - Settings in files that aren't ini-style or JSON.
-- Patching. Some mods need a small change inside someone else's file, like a fix for a newer version of the
-  game. For now, that still takes a fork or a tool.
+- Patching the game's own files. It can [patch other mods](packages.md#building-on-someone-elses-mod).
 - Logging in anywhere. For a download that needs an account, like those on Nexus, you
   [get the file yourself](sets.md#a-download-that-needs-an-account), and modset does the rest.
 - Finding games from stores other than Steam. You can

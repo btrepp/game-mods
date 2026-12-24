@@ -22,6 +22,7 @@ mod app_id;
 mod archive;
 mod args;
 mod ask;
+mod bps;
 mod choice;
 mod collect;
 mod config;

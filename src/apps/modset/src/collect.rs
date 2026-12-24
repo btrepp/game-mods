@@ -1,6 +1,7 @@
 //! Every file a set of packages installs.
 
 use crate::archive::{self, Picked};
+use crate::bps;
 use crate::choice::Choices;
 use crate::dest::{self, Dest};
 use crate::digest::{self, Digest};
@@ -56,6 +57,7 @@ pub fn files(
             all.insert(path, wanted);
         }
     }
+    patch(&mut all, packages, exe_dir, choices)?;
     Ok(all)
 }
 
@@ -100,21 +102,59 @@ fn archive(source: &Source, mirror: Option<&Link>) -> Result<Vec<u8>> {
 
 fn shipped(chosen: &Chosen, mirror: Option<&Link>) -> Result<Vec<Picked>> {
     let Variant { files, source, .. } = chosen.variant;
-    match (source, &chosen.package.origin) {
-        (Some(source), _) => archive::pick(&archive(source, mirror)?, &RelPath::folder(), files),
-        (None, _) if mirror.is_some() => bail!("it has no separate download to give a source for"),
-        (None, Origin::Local(folder)) => folder::pick(folder, files),
-        (
-            None,
-            Origin::Download {
-                archive: Some(own), ..
-            },
-        ) => archive::pick(&own.bytes, &own.root, files),
-        (None, Origin::Download { archive: None, .. }) if files.is_empty() => Ok(Vec::new()),
-        (None, Origin::Download { archive: None, .. }) => {
-            bail!("it's only a modset.toml, so it needs a source to get its files from")
+    match source {
+        Some(source) => archive::pick(&archive(source, mirror)?, &RelPath::folder(), files),
+        None if mirror.is_some() => bail!("it has no separate download to give a source for"),
+        None => own(chosen, files),
+    }
+}
+
+/// Files in the package itself.
+fn own(chosen: &Chosen, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<Picked>> {
+    match &chosen.package.origin {
+        _ if files.is_empty() => Ok(Vec::new()),
+        Origin::Local(folder) => folder::pick(folder, files),
+        Origin::Download {
+            archive: Some(own), ..
+        } => archive::pick(&own.bytes, &own.root, files),
+        Origin::Download { archive: None, .. } => {
+            bail!("it's only a modset.toml, so it has no files of its own")
         }
     }
+}
+
+/// Changes files that are about to be installed, whichever package they're from.
+fn patch(
+    all: &mut WantedFiles,
+    packages: &AllChosen,
+    exe_dir: Option<&RelPath>,
+    choices: &Choices,
+) -> Result<()> {
+    let mut from: BTreeMap<Dest, &PackageId> = BTreeMap::new();
+    for (id, chosen) in packages {
+        if choices.get(id).is_some_and(|choice| choice.external) {
+            continue;
+        }
+        for (path, patch) in &chosen.variant.patches {
+            let dest = dest::resolve(path, exe_dir).with_context(|| format!("package {id}"))?;
+            if let Some(other) = from.insert(dest.clone(), id) {
+                bail!("{other} and {id} both patch {dest}");
+            }
+            let context = || format!("{id}'s patch for {dest}");
+            let file = all
+                .get_mut(&dest)
+                .context("no package installs that file, and modset doesn't patch the game's own")
+                .with_context(context)?;
+            let patch = own(chosen, &BTreeMap::from([(patch.clone(), patch.clone())]))?;
+            let patch = patch
+                .first()
+                .context("it isn't in the package")
+                .with_context(context)?;
+            file.bytes = bps::apply(&patch.bytes, &file.bytes).with_context(context)?;
+            file.sha256 = digest::of(&file.bytes);
+        }
+    }
+    Ok(())
 }
 
 fn package_files(
