@@ -1,3 +1,7 @@
 description = "Sets values in ini files: key = value lines, and [section] headings."
 tags = ["tool"]
 tool = "ini.wasm"
+
+[args."*"]
+description = "any key, with its new value. Keys in a [section] go under its name"
+example = { top = 1, Display = { Size = 3, FullScreen = "True" } }

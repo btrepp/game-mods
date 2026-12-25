@@ -38,6 +38,9 @@ pub fn collect(
         for (by, name, values) in asked(id, &package.manifest, packages) {
             let SettingsFile { path, tool } = file(id, &package.manifest, name)?;
             let dest = dest::resolve(path, exe_dir).with_context(|| format!("package {id}"))?;
+            let names = values.as_object().into_iter().flat_map(|all| all.keys());
+            tools::check(packages, tool, names, [])
+                .with_context(|| format!("{by}'s values for {dest}"))?;
             let tool = tools::find(tools, packages, tool)?;
             if !tool.editor.can_undo() {
                 bail!("{} can't undo, so it can't be for settings", tool.name);

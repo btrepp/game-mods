@@ -65,6 +65,7 @@ fn steps(
         }
         for edit in chosen.parts.iter().flat_map(|part| &part.edits) {
             let mut read = || {
+                tools::check(packages, &edit.tool, edit.args.keys(), edit.with.keys())?;
                 let step = Step {
                     by: PackageId::clone(id),
                     tool: tools::find(tools, packages, &edit.tool)?,
@@ -167,6 +168,21 @@ mod tests {
         let error = ends(&[&b.replace("with.a", "with.b")]).err();
         let error = error.map(|e| format!("{e:#}")).unwrap_or_default();
         assert!(error.contains("no use for with.b"), "{error}");
+        let says = "tool = 'join.wasm'\nwith.b = { description = 'more', example = 'b' }";
+        let its = |with: &str| format!("requires.says = 'github:t/p2'\n{}", with);
+        let good = its(&edit("x/a.txt", "says", "b").replace("with.a", "with.b"));
+        let error = ends(&[says, &its(&edit("x/a.txt", "says", "b"))]).err();
+        let error = error.map(|e| format!("{e:#}")).unwrap_or_default();
+        assert!(
+            error.contains("has no with.a. It takes:\n  with.b: more"),
+            "{error}"
+        );
+        let error = ends(&[says, &good]).err();
+        let error = error.map(|e| format!("{e:#}")).unwrap_or_default();
+        assert!(
+            error.contains("no use for with.b"),
+            "what it says is wrong: {error}"
+        );
         for (file, tool, with) in [
             ("x/other.txt", "join", "b"),
             ("x/a.txt", "base", "b"),

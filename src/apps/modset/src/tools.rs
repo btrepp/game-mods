@@ -11,6 +11,7 @@ use crate::own_files;
 use crate::package_id::PackageId;
 use crate::resolve::Packages;
 use crate::sandbox::{self, Program};
+use crate::takes;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -49,6 +50,19 @@ pub fn find(tools: &mut Tools, packages: &Packages, id: &PackageId) -> Result<To
     let tool = tool.with_context(|| id.to_string())?;
     tools.0.insert(id.clone(), tool.clone());
     Ok(tool)
+}
+
+/// Whether a tool has all that a mod gives it.
+pub fn check<'a>(
+    packages: &Packages,
+    id: &PackageId,
+    args: impl IntoIterator<Item = &'a String>,
+    with: impl IntoIterator<Item = &'a String>,
+) -> Result<()> {
+    match packages.get(id) {
+        Some(package) => takes::check(&id.to_string(), &package.manifest.takes, args, with),
+        None => Ok(()),
+    }
 }
 
 fn program(package: &Package) -> Result<Vec<u8>> {

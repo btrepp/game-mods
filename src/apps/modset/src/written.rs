@@ -7,6 +7,7 @@ use crate::platform::Platform;
 use crate::rel_path::RelPath;
 use crate::settings::Asked;
 use crate::tag::Tag;
+use crate::takes::{Input, Takes};
 use crate::written_settings::{self, WrittenSettingsFile};
 use crate::written_variant::{self, WrittenVariant};
 use anyhow::{Result, bail};
@@ -28,6 +29,11 @@ pub struct Written {
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
     tool: Option<RelPath>,
+    /// What the tool takes, by the names that mods give it with.
+    #[serde(default)]
+    args: BTreeMap<String, Input>,
+    #[serde(default)]
+    with: BTreeMap<String, Input>,
     /// By build of the game.
     #[serde(default)]
     platform: BTreeMap<Platform, WrittenVariant>,
@@ -55,6 +61,13 @@ impl TryFrom<Written> for Manifest {
         if written.game.is_none() && !game_values.is_empty() {
             bail!("values.{GAME} needs game =");
         }
+        let takes = Takes {
+            args: written.args,
+            with: written.with,
+        };
+        if written.tool.is_none() && !(takes.args.is_empty() && takes.with.is_empty()) {
+            bail!("args and with say what a tool takes, so they need tool =");
+        }
         let mut platforms = BTreeMap::new();
         for (build, variant) in written.platform {
             platforms.insert(build, written_variant::read(variant, &written.requires)?);
@@ -66,6 +79,7 @@ impl TryFrom<Written> for Manifest {
             game: written.game,
             requires: by_package(written.requires, written.values)?,
             tool: written.tool,
+            takes,
             platforms,
             overrides: written.overrides,
             settings,
@@ -147,12 +161,15 @@ mod tests {
             "game = './other.toml'",
             "values.game.config.k = 1",
             "tags = ['Big Mods']",
+            "args.a = { description = '', example = 1 }",
+            "tool = 'a.wasm'\nargs.a = 1",
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }
         for good in [
             "[requires]",
             "tags = ['loader', 'steam-input']",
+            "tool = 'a.wasm'\nargs.'*' = { description = '', example.a.b = 1 }",
             "[requires]\n[override]\n'github:t/a'.external = true",
             "game = './game.toml'\nvalues.game.config.k = 1",
             "game = 'github:t/g'\nrequires.x = 'github:t/a'\nvalues.x.config.k = 1",

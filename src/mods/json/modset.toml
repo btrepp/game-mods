@@ -1,3 +1,7 @@
 description = "Sets values in JSON files, and leaves the rest as it is."
 tags = ["tool"]
 tool = "json.wasm"
+
+[args."*"]
+description = "any name, with its new value: text, a number, true or false. It can be in a group, as deep as the file goes"
+example = { display = { size = 3, colours = { text = "#ffffff" } } }

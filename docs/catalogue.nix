@@ -18,6 +18,9 @@ let
       needs = map nameOf (lib.attrValues (p.requires or { }));
       builds = lib.attrNames (p.platform or { });
       steam = if isGame name then p.game.steam or null else null;
+      isTool = p ? tool;
+      args = p.args or { };
+      "with" = p."with" or { };
       settings = lib.mapAttrs (_: file: file.path) (p.settings or { });
       links = lib.optionalAttrs (builtins.pathExists (../. + "/${path}/README.md")) {
         README = "${repo}/blob/main/${path}/README.md";

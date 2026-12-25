@@ -1,3 +1,7 @@
 description = "Applies BPS patches, so that a mod can change any file without sharing the original."
 tags = ["tool"]
 tool = "bps.wasm"
+
+[with.patch]
+description = "the BPS patch. It only fits the exact file it was made from"
+example = "their-file.bps"

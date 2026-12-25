@@ -14,10 +14,33 @@ so yours can do whatever ours can.
 description = "Sets values in YAML files."
 tags = ["tool"]
 tool = "yaml.wasm"
+
+[args."*"]
+description = "any name, with its new value"
+example = { display = { size = 3 } }
 ```
 
 `tool` is a WebAssembly program in the package. Mods use it for [edits](building-on.md#compatibility-fixes) of files that
 mods install or of the game itself, or for [settings files](../format/settings.md).
+
+## Saying what it takes
+
+Say what mods can give it, so that people can see how to use it. The
+[catalogue](https://btrepp.github.io/game-mods/catalogue/#pak-drop) shows that for ours, with an example made from it.
+
+```toml
+[args.drop]
+description = "files to drop, or folders to drop everything in, by their paths in the pak"
+example = ["TheirGame/Content/Old"]
+
+[with.patch]
+description = "the patch"
+example = "their-file.bps"
+```
+
+- `args` are values and `with` are files, by the names that mods use. `"*"` is for any name, like in a settings file.
+- Each needs a `description`, and an `example` of what a mod would write.
+- modset stops if a mod gives anything else, and shows this list. If you say nothing, it leaves that to the tool.
 
 ## Requests
 
@@ -58,7 +81,7 @@ Both make a file from start to end, out of inputs that have names:
 | `made` | what it's made so far |
 
 If a mod gives `args` or a file that `edit` never asks for, modset stops, as the name is likely misspelled. For names
-in `args`, the tool has to check that itself.
+in `args`, the tool has to check that itself, unless it [says what it takes](#saying-what-it-takes).
 
 The program does all of it by calling these, imported from `modset`:
 

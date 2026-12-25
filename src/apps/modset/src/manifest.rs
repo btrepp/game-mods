@@ -14,6 +14,7 @@ use crate::platform::Platform;
 use crate::rel_path::RelPath;
 use crate::settings::{Asked, SettingsFile};
 use crate::tag::Tag;
+use crate::takes::Takes;
 use crate::unpack::Archive;
 use crate::written::Written;
 use anyhow::{Result, bail};
@@ -33,6 +34,8 @@ pub struct Manifest {
     pub requires: BTreeMap<PackageId, Asked>,
     /// The program in it that edits files for other packages, if it's a tool.
     pub tool: Option<RelPath>,
+    /// What other packages can give that.
+    pub takes: Takes,
     /// What it has for which builds of the game. Only empty for a game.
     pub platforms: BTreeMap<Platform, Variant>,
     /// Changes to the packages it brings in. Only for a set, and only the one that's applied has

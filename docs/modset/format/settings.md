@@ -33,7 +33,7 @@ bSmoothFrameRate = "True"
 
 - `<name>` is from `[requires]`, or `game` for the package that `game` names, or `self`.
 - `<file>` is the name that package gave the file.
-- What's in there is up to the tool. Its README says what it takes.
+- What's in there is up to the tool. It [says what it takes](../packages/tool.md#saying-what-it-takes).
 - Names with a `.` or `/` need quotes.
 - If the file doesn't exist, modset makes it.
 

@@ -103,6 +103,7 @@ mod state;
 mod steam;
 mod steam_client;
 mod tag;
+mod takes;
 mod tools;
 mod tree;
 mod undo;

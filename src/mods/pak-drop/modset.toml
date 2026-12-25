@@ -1,3 +1,7 @@
 description = "Drops files from an Unreal pak, which another pak cannot do."
 tags = ["tool", "unreal"]
 tool = "pak-drop.wasm"
+
+[args.drop]
+description = "files to drop, or folders to drop everything in, by their paths in the pak"
+example = ["TheirGame/AssetRegistry.bin", "TheirGame/Content/Old"]

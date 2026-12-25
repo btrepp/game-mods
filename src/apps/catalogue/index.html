@@ -118,6 +118,26 @@ function code(lines) {
     line.split(/( )/).map(word => word === " " ? word : el("span", { class: "word" }, word))))), copy);
 }
 
+// A value as TOML, one line for each that isn't a group.
+const key = name => /^[\w-]+$/.test(name) ? name : JSON.stringify(name);
+const toml = (name, value) => value && typeof value === "object" && !Array.isArray(value)
+  ? Object.entries(value).flatMap(([inner, v]) => toml(`${name}.${key(inner)}`, v))
+  : [`${name} = ${Array.isArray(value) ? `[${value.map(v => JSON.stringify(v)).join(", ")}]` : JSON.stringify(value)}`];
+
+// What a mod has to write to use a tool. One that takes any name is for settings files.
+function toolUse(p) {
+  const any = p.args["*"];
+  const inputs = ["args", "with"].flatMap(kind => Object.entries(p[kind]).map(([name, input]) => ({ kind, name, ...input })));
+  const example = any
+    ? ["[settings.config]", 'path = "TheirMod/its-settings-file"', `tool = "${p.name}"`, "", "[values.self]", ...toml("config", any.example)]
+    : ["[[platform.any.edits]]", 'file = "path/in/the/game/folder"', `tool = "${p.name}"`,
+       ...inputs.flatMap(i => toml(`${i.kind}.${key(i.name)}`, i.example))];
+  const rows = inputs.map(i => el("tr", {},
+    el("th", {}, i.name === "*" ? "Any name" : el("code", {}, `${i.kind}.${i.name}`)), el("td", {}, i.description)));
+  return [el("h2", {}, "Use it in a mod"), code(["[requires]", `${p.name} = "${p.address}"`, "", ...example]),
+    ...(rows.length ? [el("h2", {}, "What it takes"), el("table", { class: "details" }, el("tbody", {}, rows))] : [])];
+}
+
 function details(p) {
   const its = p.isGame ? mods.filter(m => m.game === p.name) : [];
   const set = p.game ?? "my-set";
@@ -144,6 +164,7 @@ function details(p) {
     ...(p.isGame
       ? [...(its.length ? [el("h2", {}, "Mods"), table(its, false)] : []),
          el("h2", {}, "Use it in a mod"), code([`game = "${p.address}"`])]
+      : p.isTool ? toolUse(p)
       : [el("h2", {}, "Install"), code([`modset add ${set} ${p.address}`, `modset apply ${set}`]),
          ...(p.game ? [] : [el("p", {}, "If nothing else in the set is for a game, also put ", el("code", {}, "game ="), " and the game's address in it."), el("h2", {}, "Use it in a mod"), code(["[requires]", `${p.name} = "${p.address}"`])])]),
     el("h2", {}, "Details"),
