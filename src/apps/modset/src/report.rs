@@ -2,14 +2,15 @@
 
 use crate::choice::Choices;
 use crate::game::{self, Game};
-use crate::held_at::Held;
 use crate::lock::{self, Locked};
 use crate::manifest::{Origin, Package};
+use crate::newer;
 use crate::over::Replaced;
 use crate::package_id::{self, PackageId};
 use crate::plan::Plan;
 use crate::resolve::{self, Packages};
 use crate::set_name::SetName;
+use crate::versions::Clash;
 use std::path::Path;
 
 /// A set's game goes over what its mods say, which can be a mistake.
@@ -19,9 +20,15 @@ pub fn for_others(packages: &Packages) {
     }
 }
 
-pub fn game(game: &Game, packages: &Packages, overrides: &Choices, held: &Held) {
+pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
     say!("{} ({})", game.name, game.dir.display());
-    for (id, Package { origin, manifest }) in packages {
+    for (
+        id,
+        Package {
+            origin, manifest, ..
+        },
+    ) in packages
+    {
         let from = match origin {
             Origin::Local(folder) => format!(" (from {})", folder.display()),
             Origin::Download { locked, .. } => locked
@@ -38,9 +45,7 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices, held: &Held) 
             .map(|tag| format!(" [{tag}]"))
             .collect();
         let tags = tags.concat();
-        let at = held.get(id).map(|at| format!(" (stays at {at})"));
-        let at = at.unwrap_or_default();
-        say!("  {id}{from}{at}{external}: {}{tags}", manifest.description);
+        say!("  {id}{from}{external}: {}{tags}", manifest.description);
     }
     for_others(packages);
     let used = |id: &PackageId| {
@@ -59,6 +64,37 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices, held: &Held) 
         for other in choice.over.iter().filter(|other| !used(other)) {
             say!("  (override for {id} is over {other}, but nothing here has that)");
         }
+    }
+}
+
+/// Not about the same files in another commit, which don't matter to anybody.
+pub fn clashes(clashes: &[Clash]) {
+    for Clash { id, said, used } in clashes {
+        let others = said.iter().filter(|(_, its)| !newer::is_same(its, used));
+        let others: Vec<String> = others
+            .map(|(by, its)| format!("{by} was made with {}", dated(its)))
+            .collect();
+        if !others.is_empty() {
+            say!(
+                "  careful: {}, but this uses {id} {}, the newer one. To choose, give it an at in your set's [override]",
+                others.join(", "),
+                dated(used)
+            );
+        }
+    }
+}
+
+/// Like `v1.2`, or `891caeb of 2026-12-25`.
+fn dated(locked: &Locked) -> String {
+    let commit = locked.commit.as_ref().map(ToString::to_string);
+    let commit = commit.map(|commit| commit.chars().take(7).collect());
+    let name: String = commit.unwrap_or_else(|| version(locked));
+    match &locked.date {
+        Some(date) => {
+            let day: String = date.to_string().chars().take(10).collect();
+            format!("{name} of {day}")
+        }
+        None => name,
     }
 }
 
@@ -155,6 +191,10 @@ pub fn updated(set: &SetName, old: &[Locked], new: &[Locked]) {
         return;
     }
     say!("{set}: changed; run `modset apply {set}` to install");
+    versions(old, new);
+}
+
+pub fn versions(old: &[Locked], new: &[Locked]) {
     for p in new.iter().filter(|p| !old.contains(p)) {
         match lock::get(old, &p.name) {
             Some(was) => say!("  {}: {} -> {}", p.name, version(was), version(p)),

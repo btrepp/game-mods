@@ -13,6 +13,7 @@ use crate::held;
 use crate::home;
 use crate::known_game;
 use crate::lock::{self, Locked};
+use crate::lock_folder;
 use crate::manifest::{Manifest, Origin, game_facts};
 use crate::package_id::PackageId;
 use crate::pick::{self, Picked};
@@ -21,6 +22,7 @@ use crate::self_update;
 use crate::set_name::SetName;
 use crate::state;
 use crate::steam;
+use crate::version::Want;
 use anyhow::Result;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -33,6 +35,7 @@ pub fn run(asked: &Manage) -> Result<()> {
             list(config, game.as_deref(), &steam)
         }
         Task::AutoUpdate => auto_update::run(config, asked.steam.as_deref()),
+        Task::Lock(folder, only) => lock_folder::run(config, folder, only.as_ref()),
         Task::SelfUpdate => self_update::run(&config::preferences(config)?.channel),
         Task::Add(set, package) => add(config, set, package),
         Task::Remove(set, package) => {
@@ -71,7 +74,7 @@ fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
 
 fn put(config: &Path, set: &SetName, package: &PackageId, mut keep: Vec<Locked>) -> Result<Picked> {
     let file = config::set_file(config, set);
-    let found = fetch::package(package, None, None, &keep, config)?.package;
+    let found = fetch::package(package, &Want::Newest, None, &keep, config)?.package;
     if let Origin::Download { locked, .. } = &found.origin {
         keep.push((**locked).clone()); // so that it isn't looked up again
     }

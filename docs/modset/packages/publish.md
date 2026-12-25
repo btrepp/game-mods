@@ -15,6 +15,24 @@ modset add stage-tour git+https://gitlab.com/someone/mods#song-timer
 modset apply stage-tour
 ```
 
+## Lock its versions
+
+If your package needs others, write down which versions it works with:
+
+```
+modset lock song-timer
+```
+
+That's the folder with the `modset.toml`. It makes a `modset.lock` there, with the newest version of what you require, and
+the versions that those were made with in turn. Publish it with the rest. Everyone who installs your package gets those,
+until you run it again. Try your package with them first.
+
+To move on only one of them, name it: `modset lock song-timer github:btrepp/game-mods#ini`. The others stay as they are,
+like one whose newest version doesn't work with yours.
+
+A single `modset.toml` at a link has no place for a lock,
+so it can't require anything.
+
 ## In a git repo
 
 Commit the folder with the `modset.toml` and its files. Players get what's in the default branch, so push
@@ -34,7 +52,7 @@ gh release create v1 ../song-timer.zip --repo someone/song-timer
 Or on Windows:
 
 ```powershell
-tar -a -cf ..\song-timer.zip modset.toml SongTimer.dll
+tar -a -cf ..\song-timer.zip modset.toml modset.lock SongTimer.dll
 gh release create v1 ..\song-timer.zip --repo someone/song-timer
 ```
 

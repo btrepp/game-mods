@@ -243,6 +243,7 @@ pub mod tests {
                 .collect();
             let package = Package {
                 origin: Origin::Local("".into()),
+                lock: Vec::new(),
                 manifest: toml::from_str(&format!("description = ''\n{requires}"))?,
             };
             packages.insert(format!("github:t/{name}").try_into()?, package);

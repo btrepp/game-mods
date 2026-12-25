@@ -115,11 +115,10 @@ def checked(archive, files):
     return hashlib.sha256(archive).hexdigest()
 
 
-def replace_all(old, new):
-    """Everywhere, as a mod can be built against the same download that another gives to players."""
-    for file in SRC.glob("mods/**/*"):
-        if file.suffix in (".toml", ".nix") and old in (text := file.read_text()):
-            file.write_text(text.replace(old, new))
+def replace(name, old, new):
+    """Only in that mod. Others stay with what's in their modset.lock."""
+    file = SRC / "mods" / name / "modset.toml"
+    file.write_text(file.read_text().replace(old, new))
 
 
 def users(name, all_mods):
@@ -157,16 +156,16 @@ def update(name):
         url, new = found
         old = version(source["url"])
         sha256 = checked(get(url), platform["files"])
-        replace_all(source["url"], url)
-        replace_all(source["sha256"], sha256)
+        replace(name, source["url"], url)
+        replace(name, source["sha256"], sha256)
     if not new:
         sys.exit(f"nothing newer for {name}")
     file = SRC / "mods" / name / "modset.toml"
     first, rest = file.read_text().split("\n", 1)
     file.write_text(re.sub(rf"\b{re.escape(old)}\b", new, first) + "\n" + rest)
     print(f"chore({name}): {old} to {new}\n")
-    print(f"{url}\n\nNobody has tried games with it yet. If one breaks, what requires it for that game can stay")
-    print("at the last commit that worked, with at. Used by:\n")
+    print(f"{url}\n\nNobody has tried games with it yet, so what requires it stays with the one in its modset.lock.")
+    print("Once a game works with it, run dist/lock-mods.py on the mods for that. Used by:\n")
     for game, users_of in sorted(users(name, all_mods).items()):
         print(f"- {game_name(game)} ({', '.join(sorted(users_of))})")
 

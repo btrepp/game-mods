@@ -28,7 +28,8 @@ They get the newest version of each mod. To give them the same versions as yours
 
 ## Share it with everyone
 
-[Publish it](publish.md) like any other package. People add it to a set of their own, so they can change its
+[Publish it](publish.md) like any other package, with its [lock](publish.md#lock-its-versions), so that everyone gets the
+versions you tried. People add it to a set of their own, so they can change its
 settings, and get your changes with `modset update`.
 
 ## Before you share it

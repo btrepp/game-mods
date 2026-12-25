@@ -49,6 +49,6 @@
   - [Paths](format/paths.md)
   - [Platforms](format/platforms.md)
   - [Archives](format/archives.md)
-  - [The lock](format/lock.md)
+  - [Locks](format/lock.md)
   - [What it keeps track of](format/records.md)
 - [Catalogue](catalogue.md)

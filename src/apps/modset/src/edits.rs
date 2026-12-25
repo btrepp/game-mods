@@ -123,6 +123,7 @@ mod tests {
             );
             let package = Package {
                 origin: Origin::Local(dir.to_owned()),
+                lock: Vec::new(),
                 manifest: toml::from_str(&text)?,
             };
             packages.insert(format!("github:t/p{i}").try_into()?, package);

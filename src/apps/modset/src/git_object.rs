@@ -109,6 +109,19 @@ pub fn tree(commit: &[u8]) -> Result<ObjectId> {
     id.context("the commit has no tree")?.to_owned().try_into()
 }
 
+/// When a commit was made, in seconds since 1970.
+pub fn time(commit: &[u8]) -> Result<u64> {
+    let mut lines = commit
+        .split(|b| *b == b'\n')
+        .take_while(|line| !line.is_empty());
+    let line = lines.find_map(|line| line.strip_prefix(b"committer "));
+    let line = line.context("the commit has no committer")?;
+    // `Name <mail> seconds zone`, and the name doesn't have to be UTF-8.
+    let mut from_end = line.rsplit(|b| *b == b' ').skip(1);
+    let seconds = from_end.next().context("the commit has no time")?;
+    Ok(std::str::from_utf8(seconds)?.parse()?)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     File,

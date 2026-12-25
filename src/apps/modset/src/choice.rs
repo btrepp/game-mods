@@ -4,6 +4,7 @@ use crate::app_id::AppId;
 use crate::link::Link;
 use crate::package_id::PackageId;
 use crate::platform::Platform;
+use crate::version::At;
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,6 +18,8 @@ pub type Choices = BTreeMap<PackageId, Choice>;
 pub struct Choice {
     /// Where to get it instead.
     pub place: Option<PackagePlace>,
+    /// Which version, whatever its mods were made with.
+    pub at: Option<At>,
     /// A mirror of the download it points at.
     pub source: Option<Link>,
     /// The player installed its files some other way, so leave those to them.
@@ -51,6 +54,7 @@ pub enum GamePlace {
 struct Written {
     path: Option<PathBuf>,
     from: Option<PackageId>,
+    at: Option<At>,
     source: Option<Link>,
     #[serde(default)]
     external: bool,
@@ -78,6 +82,9 @@ impl TryFrom<Written> for Choice {
             (None, Some(from)) => Some(PackagePlace::Package(from)),
             (None, None) => None,
         };
+        if written.at.is_some() && matches!(place, Some(PackagePlace::Folder(_))) {
+            bail!("a folder has no versions, so leave out at");
+        }
         if written.external && written.source.is_some() {
             bail!("it's external, so its download isn't used");
         }
@@ -86,6 +93,7 @@ impl TryFrom<Written> for Choice {
         }
         Ok(Self {
             place,
+            at: written.at,
             source: written.source,
             external: written.external,
             off: written.off,
@@ -126,6 +134,7 @@ mod tests {
             |name: &str| Ok::<_, anyhow::Error>(choices.get(&name.to_owned().try_into()?).cloned());
         let song = Choice {
             place: Some(PackagePlace::Folder("/lists/dev".into())),
+            at: None,
             source: None,
             external: false,
             off: false,
@@ -152,6 +161,8 @@ mod tests {
             "{ enabled = true }",
             "{ pth = '/x' }",
             "{ path = '/x', from = 'github:a/b' }",
+            "{ path = '/x', at = 'newest' }",
+            "{ at = '' }",
             "{ from = 'a/b' }",
             "{ platform = 'windows' }",
             "{ over = 'github:a/b' }",

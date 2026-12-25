@@ -6,6 +6,7 @@ use crate::game_dir;
 use crate::git_object::ObjectId;
 use crate::link::Link;
 use crate::manifest::Origin;
+use crate::moment::Moment;
 use crate::package_id::PackageId;
 use crate::resolve::Packages;
 use anyhow::{Context, Result};
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::io::ErrorKind;
 use std::path::Path;
 
+/// Of a set's.
 const HEADER: &str = "# Written by modset. Run `modset update` to pick the newest releases.\n\n";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -30,6 +32,9 @@ pub struct Locked {
     pub from: Option<PackageId>,
     /// Its GitHub release, for people to read.
     pub release: Option<String>,
+    /// When that version came out, if there's telling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<Moment>,
     /// If it's in a git repo, which is then the `url`.
     pub commit: Option<ObjectId>,
     pub url: Link,
@@ -45,7 +50,11 @@ pub fn load(path: &Path) -> Result<Lock> {
 }
 
 pub fn save(path: &Path, lock: &Lock) -> Result<()> {
-    let text = format!("{HEADER}{}", toml::to_string(lock)?);
+    write(path, HEADER, lock)
+}
+
+pub fn write(path: &Path, header: &str, lock: &Lock) -> Result<()> {
+    let text = format!("{header}{}", toml::to_string(lock)?);
     // A game may be starting, which reads it too.
     game_dir::replace(path, text.into_bytes())
         .with_context(|| format!("writing {}", path.display()))

@@ -12,7 +12,7 @@ use std::path::Path;
 pub fn package(folder: &Path) -> Result<Fetched> {
     let read = || -> Result<_> {
         let mut files = Vec::new();
-        for file in [File::Mod, File::Game] {
+        for file in [File::Mod, File::Game, File::Lock] {
             let path = folder.join(definition::name(file));
             if path.exists() {
                 files.push((file, std::fs::read(path)?));

@@ -10,6 +10,7 @@
 | `modset unapply SET` | takes the set's mods out of the game |
 | `modset update SET` | picks the newest versions, for the next `apply` |
 | `modset undo SET` | goes back to [before the last `update`](../sets/updating.md#going-back), for the next `apply` |
+| `modset lock FOLDER [MOD]` | writes down [the versions a mod needs](../packages/publish.md#lock-its-versions), if you're making one. All, or only `MOD` |
 | `modset self-update` | gets the [newest modset](updating-modset.md) |
 | `modset auto-update` | updates modset, and the sets that [update by themselves](../sets/updating.md#by-itself). modset does this once a day |
 | `modset launch %command%` | starts a game with its mods. It goes in the game's [launch options](../sets/launch-options.md) |

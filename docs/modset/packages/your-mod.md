@@ -32,6 +32,7 @@ Corner = "top-left"
 - `game` is the address of the game's `game.toml`. Look in the [catalogue](https://btrepp.github.io/game-mods/catalogue/), or
   [make one](game.md).
 - `[requires]` is what your mod needs, like its loader, and [tools](tool.md) for its files.
+- [`modset lock`](publish.md#lock-its-versions) writes down the versions of those, before you publish.
 - `[platform.any]` has the files for every build of the game. If builds also need their own files, see
   [A mod with several builds](several-builds.md).
 - `files` lists what to install. A folder brings everything in it. For a file, give the full new name.

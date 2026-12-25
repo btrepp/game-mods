@@ -326,7 +326,11 @@ mod tests {
                 let origin = Origin::Local("".into());
                 packages.insert(
                     format!("github:t/p{i}").try_into()?,
-                    Package { origin, manifest },
+                    Package {
+                        origin,
+                        manifest,
+                        lock: Vec::new(),
+                    },
                 );
             }
             let chosen = platform::choose(&packages, &Choices::new(), None)?;

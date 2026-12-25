@@ -46,9 +46,29 @@ file isn't changed. To have the newest again, use `update`.
 
 modset keeps what it downloads, so this works offline. If you've cleared its cache, the old files have to be online still.
 
-## Staying at a version
+## One mod's version
 
-To keep one mod where it is while the rest update, say so [in your set](../format/keys.md#staying-at-a-version).
+You get the newest version of the mods in your set. What those need, like a loader, comes in the version that their
+authors tried them with.
+
+To have another version of any of them, say so in your set:
+
+```toml
+[override]
+"git+https://github.com/btrepp/game-mods#src/mods/ue4ss".at = "newest"
+"github:someone/big-notes".at = "v1.2"
+```
+
+| For | `at` is |
+|---|---|
+| any | `"newest"`, as of your last `update` |
+| `git+https://…` | a commit, with all 40 digits |
+| `github:…` | the release's tag, like `v1.2` |
+
+`update` leaves an exact version there, and updates the rest. Take it out once you don't need it.
+
+If two mods were made with different versions of another, you get the newer one, and `plan` says so. If that doesn't work,
+pick one here.
 
 ## What isn't locked
 

@@ -3,7 +3,7 @@
 If a mod is nearly what you want, wrap it instead of forking it. Your package requires theirs, and only
 has what's different. It's the decorator pattern, for mods.
 
-People add yours and get both. When their mod updates, your changes go on top of the new version.
+People add yours and get both, in the versions that you tried together.
 
 ## Better defaults
 
@@ -55,10 +55,10 @@ flips --create --bps BigNotes.dll BigNotes.fixed.dll BigNotes.bps
   you make a new patch, or drop it because they've fixed it.
 - Two mods can't patch the same file, unless one requires the other. Its patch then goes on top.
 
-## Staying at a version that works
+## When theirs changes
 
-If their update breaks something for your mod, [stay at the version before](../format/keys.md#staying-at-a-version) until
-there's a fix. Players of your mod then get that one too.
+People get the version of their mod that's in [your lock](publish.md#lock-its-versions). When there's a newer one, try
+your mod with it, and run `modset lock` again. If it breaks something for yours, leave the lock as it is.
 
 ## The game's own files
 

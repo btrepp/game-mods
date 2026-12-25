@@ -17,6 +17,7 @@ docs/                    modset's docs, and steam-input-layouts.md, on writing t
 | File | Is |
 |---|---|
 | `modset.toml` | what it is, its game, what it needs and what goes where. [Format](docs/modset/format/README.md) |
+| `modset.lock` | the exact versions it was made with, if it needs others |
 | `README.md` | how to use it |
 | `FINDINGS.md` | how the game works where the mod hooks in, and which build that was worked out on |
 | `default.nix` | how to build it, if there's something to build |
@@ -29,9 +30,8 @@ docs/                    modset's docs, and steam-input-layouts.md, on writing t
 - `addresses.nix` knows each package's address. Those without files of their own aren't released, as modset
   reads them from this repo.
 - `releases.nix` names each release after a hash of its files, so only what changed is released.
-- `update-mods.py` points mods at the newest version of what they download from others. GitHub runs it each week. If a
-  game breaks with a new one, have the mod that requires it [stay at](docs/modset/format/keys.md#staying-at-a-version)
-  the last commit that worked.
+- `update-mods.py` points mods at the newest version of what they download from others. GitHub runs it each week.
+- `lock-mods.py` writes the [`modset.lock`](docs/modset/format/lock.md#in-a-mod) of the mods here, and commits them.
 
 ## docs
 

@@ -1,6 +1,6 @@
 # INSTALL.md for each mod: what modset would do, as steps to do by hand. Made from the same
 # modset.toml, so it can't fall behind.
-{ lib, writeText, definitions, addresses }:
+{ lib, writeText, src, definitions, addresses }:
 let
   inherit (addresses) address nameOf;
   define = to: definitions.${nameOf to};
@@ -9,6 +9,17 @@ let
   # What it requires first, then itself.
   everything = name:
     lib.unique (lib.concatMap (a: everything (nameOf a)) (needs definitions.${name}) ++ [ name ]);
+
+  # Whether its modset.lock has the others as they are here, which is what the steps are for.
+  isCurrent = name:
+    let
+      dir = name: src + "/${if addresses.isGame name then "games" else "mods"}/${name}";
+      files = name: lib.filter builtins.pathExists
+        (map (file: dir name + "/${file}") [ "game.toml" "modset.lock" "modset.toml" ]); # like modset, for the checksum
+      sum = name: builtins.hashString "sha256" (lib.concatMapStrings builtins.readFile (files name));
+      lock = dir name + "/modset.lock";
+      locked = if builtins.pathExists lock then (lib.importTOML lock).package else [ ];
+    in lib.all (l: !(l ? commit) || l.sha256 == sum (nameOf l.name)) locked;
 
   # The builds of the game that all of them have something for.
   variant = build: name:
@@ -193,9 +204,8 @@ let
     let
       names = everything name;
       game = (define p.game).game;
-      # The steps are for what's here now.
-      text = if lib.any (n: definitions.${n}.staysAt) names then ''
-        It needs an older version of another mod, so there are no steps for this one. Use modset.
+      text = if !isCurrent name then ''
+        It was made with an older version of another mod, so there are no steps for this one. Use modset.
       '' else lib.concatMapStringsSep "\n" (steps names) (builds names);
       appData = lib.hasInfix "APPDATA%" text;
     in writeText "INSTALL.md" ''

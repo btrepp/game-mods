@@ -100,6 +100,7 @@ mod tests {
         for (i, text) in texts.iter().enumerate() {
             let package = Package {
                 origin: Origin::Local("".into()),
+                lock: Vec::new(),
                 manifest: toml::from_str(&format!("description = ''\n{text}"))?,
             };
             packages.insert(format!("github:t/p{i}").try_into()?, package);

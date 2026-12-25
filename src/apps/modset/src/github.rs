@@ -2,6 +2,7 @@
 
 use crate::download;
 use crate::link::Link;
+use crate::moment::Moment;
 use crate::package_id::Repo;
 use crate::unpack;
 use crate::version::Tag;
@@ -16,8 +17,7 @@ const MAX_REPLY: u64 = 64 << 20;
 #[derive(Deserialize)]
 struct Release {
     tag_name: String,
-    /// Like `2026-12-23T08:34:10Z`, so the newest is last in text order.
-    published_at: Option<String>,
+    published_at: Option<Moment>,
     draft: bool,
     prerelease: bool,
     assets: Vec<Asset>,
@@ -33,6 +33,7 @@ struct Asset {
 pub struct Found {
     pub release: String,
     pub url: Link,
+    pub date: Option<Moment>,
 }
 
 pub fn newest(repo: &Repo) -> Result<Found> {
@@ -71,6 +72,7 @@ pub fn at(repo: &Repo, tag: &Tag) -> Result<Found> {
         Some(url) => Ok(Found {
             release: release.tag_name,
             url,
+            date: release.published_at,
         }),
         None => bail!("release {tag} has none of {}", files.join(", ")),
     }
@@ -92,16 +94,14 @@ fn pick(releases: Vec<Release>, package: &str) -> Result<Found> {
     let published = releases.into_iter().filter(|r| !r.draft && !r.prerelease);
     let with_file = published.filter_map(|r| {
         let url = file(r.assets, &files)?;
-        Some((
-            r.published_at?,
-            Found {
-                release: r.tag_name,
-                url,
-            },
-        ))
+        Some(Found {
+            release: r.tag_name,
+            url,
+            date: Some(r.published_at?),
+        })
     });
-    match with_file.max_by(|(a, _), (b, _)| a.cmp(b)) {
-        Some((_, found)) => Ok(found),
+    match with_file.max_by(|a, b| a.date.cmp(&b.date)) {
+        Some(found) => Ok(found),
         None => bail!("no release has any of {}", files.join(", ")),
     }
 }

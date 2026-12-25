@@ -122,6 +122,7 @@ mod tests {
         let id: PackageId = "github:t/a".to_owned().try_into()?;
         let package = Package {
             origin: Origin::Local("".into()),
+            lock: Vec::new(),
             manifest: toml::from_str(&format!("description = ''\n{platforms}"))?,
         };
         let packages = Packages::from([(id, package)]);

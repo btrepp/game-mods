@@ -1,6 +1,7 @@
 # Each week, points mods at the newest version of what they download from others, like the loaders, and
 # puts that on main if it still builds. Only versions that have been out for a week. Whether games work
-# with them is something a build can't tell, so a mod that needs an older one can say so.
+# with them is something a build can't tell, so mods for a game keep what's in their modset.lock until someone
+# has tried it.
 name: update mods
 
 on:

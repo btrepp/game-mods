@@ -22,5 +22,5 @@ Loaders, sets and modpacks are all mods.
 - [Paths](paths.md)
 - [Platforms](platforms.md)
 - [Archives](archives.md)
-- [The lock](lock.md)
+- [Locks](lock.md)
 - [What it keeps track of](records.md)

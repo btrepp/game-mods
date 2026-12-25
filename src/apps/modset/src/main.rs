@@ -61,7 +61,6 @@ mod git_folder;
 mod git_object;
 mod github;
 mod held;
-mod held_at;
 mod hide;
 mod home;
 mod launch;
@@ -71,6 +70,7 @@ mod layers;
 mod levels;
 mod link;
 mod lock;
+mod lock_folder;
 mod manage;
 mod manifest;
 mod manual;
@@ -78,6 +78,7 @@ mod manual;
 mod menu;
 #[cfg(target_os = "linux")]
 mod menu_look;
+mod moment;
 mod moving;
 mod newer;
 mod nexus_file;
@@ -103,6 +104,7 @@ mod sandbox_files;
 mod self_update;
 mod set_name;
 mod settings;
+mod shipped_lock;
 mod start;
 mod state;
 mod steam;
@@ -117,6 +119,7 @@ mod unpack;
 mod update_sets;
 mod vdf;
 mod version;
+mod versions;
 #[cfg(target_os = "linux")]
 mod which_set;
 #[cfg(target_os = "linux")]
@@ -270,7 +273,8 @@ fn update(
     overrides: &Choices,
     packages: &Packages,
 ) -> Result<()> {
-    report::game(game, packages, overrides, &held_at::settle(packages)?);
+    report::game(game, packages, overrides);
+    report::clashes(&versions::settle(packages, overrides).1);
     anti_cheat::warn(game, packages);
     let homes = &home::find(packages)?;
     let platform = detect::platform(&game.dir);

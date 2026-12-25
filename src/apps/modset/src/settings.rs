@@ -135,6 +135,7 @@ mod tests {
         for (i, (file, text)) in texts.iter().enumerate() {
             let package = Package {
                 origin: Origin::Local("".into()),
+                lock: Vec::new(),
                 manifest: alone(*file, &format!("description = ''\n{text}"))?,
             };
             packages.insert(format!("github:t/p{i}").try_into()?, package);

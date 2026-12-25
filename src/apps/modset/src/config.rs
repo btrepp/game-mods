@@ -97,5 +97,9 @@ pub fn set(dir: &Path, name: &SetName) -> Result<Package> {
     let base = file.parent().unwrap_or(Path::new("/")).to_owned();
     choice::anchor(&mut manifest.overrides, &base);
     let origin = Origin::Local(base);
-    Ok(Package { origin, manifest })
+    Ok(Package {
+        origin,
+        manifest,
+        lock: Vec::new(), // its own is for modset, next to it
+    })
 }

@@ -3,7 +3,7 @@
 use crate::app_id::AppId;
 use crate::manifest::{Game, GameFacts, Manifest};
 use crate::tag::Tag;
-use crate::written::{self, Requires};
+use crate::written;
 use crate::written_requires::Required;
 use crate::written_settings::{self, WrittenSettingsFile};
 use anyhow::Result;
@@ -38,11 +38,7 @@ impl TryFrom<WrittenGame> for Manifest {
             requires,
             settings,
         } = written;
-        let Requires {
-            ids: requires,
-            places,
-            versions,
-        } = written::requires(requires);
+        let (requires, places) = written::places(requires);
         Ok(Self {
             description,
             tags,
@@ -50,7 +46,6 @@ impl TryFrom<WrittenGame> for Manifest {
             settings: written_settings::read(settings, &requires)?,
             requires: written::by_package(requires, BTreeMap::new())?,
             places,
-            versions,
             place: None,
             tool: None,
             platforms: BTreeMap::new(),

@@ -1,9 +1,7 @@
-//! What a package requires, as it's written: an address, or that with the folder it goes in, or the version
-//! to stay with.
+//! What a package requires, as it's written: an address, or that with the folder it goes in.
 
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
-use crate::version::{self, Version};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -11,7 +9,6 @@ use serde::Deserialize;
 pub struct Required {
     pub id: PackageId,
     pub place: Option<RelPath>,
-    pub version: Option<Version>,
 }
 
 #[derive(Deserialize)]
@@ -21,7 +18,6 @@ struct Placed {
     id: PackageId,
     #[serde(rename = "in")]
     place: Option<RelPath>,
-    at: Option<String>,
 }
 
 impl TryFrom<toml::Value> for Required {
@@ -29,14 +25,9 @@ impl TryFrom<toml::Value> for Required {
     fn try_from(written: toml::Value) -> anyhow::Result<Self> {
         if let toml::Value::String(id) = written {
             let id = id.try_into()?;
-            return Ok(Self {
-                id,
-                place: None,
-                version: None,
-            });
+            return Ok(Self { id, place: None });
         }
-        let Placed { id, place, at } = written.try_into()?;
-        let version = at.map(|at| version::read(&id, at)).transpose()?;
-        Ok(Self { id, place, version })
+        let Placed { id, place } = written.try_into()?;
+        Ok(Self { id, place })
     }
 }

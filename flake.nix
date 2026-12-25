@@ -23,8 +23,6 @@
         requires = builtins.mapAttrs (_: r: r.mod or r) (p.requires or { });
         places = pkgs.lib.mapAttrs' (_: r: pkgs.lib.nameValuePair r.mod r."in")
           (pkgs.lib.filterAttrs (_: r: r ? "in") (p.requires or { }));
-        # Whether it wants others at a version of their own, rather than as they are here.
-        staysAt = pkgs.lib.any (r: r ? at) (builtins.attrValues (p.requires or { }));
       };
       read-game = _: file:
         let game = pkgs.lib.importTOML file; in
@@ -32,7 +30,7 @@
       definitions = builtins.mapAttrs read-mod (toml-files ./src/mods "modset.toml")
         // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
       addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
-      by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; inherit definitions addresses; };
+      by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; src = ./src; inherit definitions addresses; };
       modset-tool = pkgs.callPackage ./src/apps/modset-tool { };
       build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge modset-tool; });
       package = name: _:

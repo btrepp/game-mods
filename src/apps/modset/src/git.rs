@@ -6,6 +6,7 @@ use crate::dirs;
 use crate::git_folder::GitFolder;
 use crate::git_object::{self, Entry, Kind, Mode, ObjectId};
 use crate::link::Link;
+use crate::moment::{self, Moment};
 use crate::pkt_line::{self, DELIMITER, FLUSH, line};
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};
@@ -68,6 +69,12 @@ pub fn definition(package: &GitFolder, commit: &ObjectId) -> Result<Vec<(File, V
         Ok(files)
     };
     read().with_context(|| format!("reading {package} at {commit}"))
+}
+
+/// When a commit was made.
+pub fn date(package: &GitFolder, commit: &ObjectId) -> Result<Moment> {
+    let commit = object(&Repo::new(package.repo()), commit, Kind::Commit)?;
+    moment::of_unix(git_object::time(&commit)?)
 }
 
 /// The package's folder in a commit.

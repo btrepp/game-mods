@@ -16,7 +16,6 @@ use crate::settings::{Asked, SettingsFile};
 use crate::tag::Tag;
 use crate::takes::{Input, Takes};
 use crate::unpack::Archive;
-use crate::version::Version;
 use crate::written::Written;
 use anyhow::{Result, bail};
 use serde::Deserialize;
@@ -35,8 +34,6 @@ pub struct Manifest {
     pub requires: BTreeMap<PackageId, Asked>,
     /// The folders that some of those go in, from the one that this is in.
     pub places: BTreeMap<PackageId, RelPath>,
-    /// The versions that some of those stay at.
-    pub versions: BTreeMap<PackageId, Version>,
     /// What folder it has to be put in, if it can't tell and whatever requires it has to say.
     pub place: Option<Input>,
     /// The program in it that edits files for other packages, if it's a tool.
@@ -216,6 +213,8 @@ pub struct OwnArchive {
 pub struct Package {
     pub origin: Origin,
     pub manifest: Manifest,
+    /// The versions of others that it was made with.
+    pub lock: Vec<Locked>,
 }
 
 /// What's at an address: a package, and its game if that comes with it.
@@ -225,13 +224,25 @@ pub struct Fetched {
     pub game: Option<Package>,
 }
 
-pub fn fetched(Definition { manifest, game }: Definition, origin: Origin) -> Fetched {
+pub fn fetched(
+    Definition {
+        manifest,
+        game,
+        lock,
+    }: Definition,
+    origin: Origin,
+) -> Fetched {
     let game = game.map(|manifest| Package {
         origin: origin.clone(),
         manifest,
+        lock: lock.clone(),
     });
     Fetched {
-        package: Package { origin, manifest },
+        package: Package {
+            origin,
+            manifest,
+            lock,
+        },
         game,
     }
 }

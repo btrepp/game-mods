@@ -47,6 +47,16 @@ There's nothing to register: the flake, the catalogue and the releases find it b
 - Don't commit anything personal: no host names, IP addresses, controller serials or Steam account IDs.
 - An input mod has to work with one of Steam's own templates, like Gamepad with Gyro to Mouse.
 
+## Trying newer versions
+
+GitHub updates the loaders each week, but the mods for a game keep the versions in their `modset.lock`. To move one on:
+
+1. Try the game with the new loader, with [`at = "newest"`](docs/modset/sets/updating.md#one-mods-version) for it in your set.
+2. If it works, run `python3 dist/lock-mods.py MOD...` with the mods for that game, and push the commits it makes.
+   Don't rebase or squash them, as the locks have their hashes.
+
+Do the second after changing any mod that others here require, too.
+
 ## Releasing
 
 Pushing to `main` releases whatever changed and updates the website. There are no version numbers to change.

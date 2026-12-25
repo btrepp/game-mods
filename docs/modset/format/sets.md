@@ -7,6 +7,7 @@ address:
 |---|---|
 | `from` | another [address](addresses.md) to get it from |
 | `path` | a folder with its `modset.toml`, instead of `from` |
+| `at` | [which version](../sets/updating.md#one-mods-version): `"newest"`, a commit with all 40 digits, or the tag of a GitHub release |
 | `source` | another link for the archive in its `source.url`. The checksum has to match |
 | `external` | `true` if you installed its files yourself |
 | `off` | `true` to [leave it out](../overrides/off.md), whoever requires it. Goes with no other key |

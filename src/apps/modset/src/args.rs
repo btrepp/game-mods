@@ -16,6 +16,7 @@ pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR]
   unapply SET       take its mods out of the game, but keep the set
   update SET        pick the newest releases, for the next apply
   undo SET          go back to before its last update, for the next apply
+  lock FOLDER [MOD] for making mods: lock the newest of what one needs, or only of MOD
   self-update       get the newest modset
   auto-update       update what's set to update by itself; modset does this once a day
   launch %command%  start the game with its mods; for its Steam launch options
@@ -51,6 +52,8 @@ pub enum Task {
     List(Option<String>),
     Add(SetName, PackageId),
     Remove(SetName, PackageId),
+    /// Write down the versions that a mod in a folder is made with: the newest, of all or only one of them.
+    Lock(PathBuf, Option<PackageId>),
     /// Replace modset itself.
     SelfUpdate,
     /// What modset does by itself each day.
@@ -107,6 +110,8 @@ fn task(words: &[&str]) -> Result<Task> {
         ["list"] => Task::List(None),
         ["list", game] => Task::List(Some((*game).to_owned())),
         ["add", set, package] => Task::Add(name(set)?, id(package)?),
+        ["lock", folder] => Task::Lock(folder.into(), None),
+        ["lock", folder, package] => Task::Lock(folder.into(), Some(id(package)?)),
         ["self-update"] => Task::SelfUpdate,
         ["auto-update"] => Task::AutoUpdate,
         ["remove", set, package] => Task::Remove(name(set)?, id(package)?),
@@ -167,12 +172,15 @@ mod tests {
             "remove a https://a.b/c.zip",
             "unapply a",
             "undo a",
+            "lock ../mod",
+            "lock ../mod github:a/b",
             "launch proton --what game",
         ] {
             assert!(parse(good).is_ok(), "{good}");
         }
         for bad in [
             "plan",
+            "lock",
             "undo",
             "apply a b",
             "use a b",

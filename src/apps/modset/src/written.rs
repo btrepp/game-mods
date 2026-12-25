@@ -8,7 +8,6 @@ use crate::rel_path::RelPath;
 use crate::settings::Asked;
 use crate::tag::Tag;
 use crate::takes::{Input, Takes};
-use crate::version::Version;
 use crate::written_requires::Required;
 use crate::written_settings::{self, WrittenSettingsFile};
 use crate::written_variant::{self, WrittenVariant};
@@ -68,11 +67,7 @@ impl TryFrom<Written> for Manifest {
             bail!("a mod for one game knows its folders, so leave out either game or [in]");
         }
         let tool = tool(written.tool, written.args, written.with)?;
-        let Requires {
-            ids: requires,
-            places,
-            versions,
-        } = requires(written.requires);
+        let (requires, places) = places(written.requires);
         let mut platforms = BTreeMap::new();
         for (build, variant) in written.platform {
             platforms.insert(build, written_variant::read(variant, &requires)?);
@@ -84,7 +79,6 @@ impl TryFrom<Written> for Manifest {
             game: written.game,
             requires: by_package(requires, written.values)?,
             places,
-            versions,
             place: written.place,
             tool,
             platforms,
@@ -116,21 +110,14 @@ fn tool(
     }
 }
 
-/// What it calls each required package, and what it says about some.
-pub struct Requires {
-    pub ids: BTreeMap<String, PackageId>,
-    pub places: BTreeMap<PackageId, RelPath>,
-    pub versions: BTreeMap<PackageId, Version>,
-}
-
-pub fn requires(written: BTreeMap<String, Required>) -> Requires {
-    let place = |r: &Required| Some((r.id.clone(), r.place.clone()?));
-    let version = |r: &Required| Some((r.id.clone(), r.version.clone()?));
-    Requires {
-        places: written.values().filter_map(place).collect(),
-        versions: written.values().filter_map(version).collect(),
-        ids: written.into_iter().map(|(name, r)| (name, r.id)).collect(),
-    }
+/// What it calls each required package, and the folders that it puts some in.
+pub fn places(
+    requires: BTreeMap<String, Required>,
+) -> (BTreeMap<String, PackageId>, BTreeMap<PackageId, RelPath>) {
+    let place = |required: &Required| Some((required.id.clone(), required.place.clone()?));
+    let places = requires.values().filter_map(place).collect();
+    let ids = requires.into_iter().map(|(name, r)| (name, r.id)).collect();
+    (ids, places)
 }
 
 /// Each required package, with the values to set in its files.
@@ -202,10 +189,8 @@ mod tests {
             "requires = { x = 'github:t/a', y = 'github:T/A' }",
             "requires.x = 'a'",
             "requires.x = { mod = 'github:t/a', in = '../a' }",
-            "requires.x = { mod = 'github:t/a', on = 'a' }",
-            "requires.x = { mod = 'https://a.b/c.zip', at = 'a' }",
+            "requires.x = { mod = 'github:t/a', at = 'a' }",
             "requires.x = { in = 'a' }",
-            "requires.x = { mod = 'git+https://a.b/c', at = 'v1' }",
             "game.steam = 1",
             "game = './other.toml'",
             "values.game.config.k = 1",
@@ -220,7 +205,6 @@ mod tests {
         for good in [
             "[requires]",
             "requires.x = { mod = 'github:t/a' }",
-            "requires.x = { mod = 'github:t/a', at = 'v1' }",
             "in = { description = 'x', example = 'y' }\nrequires.x = { mod = 'github:t/a', in = 'a/b' }",
             "tags = ['loader', 'steam-input']",
             "tool = 'a.wasm'\nargs.'*' = { description = '', example.a.b = 1 }",

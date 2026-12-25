@@ -1,8 +1,9 @@
 //! A list of mods plus everything they require.
 
+use crate::lock;
 use crate::manifest::{Fetched, Game, GameFacts, Package, Variant, game_facts};
 use crate::package_id::{self, PackageId};
-use crate::version::Version;
+use crate::version::Want;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,29 +20,29 @@ enum Role {
 struct Wanted {
     id: PackageId,
     role: Role,
-    version: Option<Version>,
+    want: Want,
     by: String,
 }
 
 /// The applied set, and everything it brings in. If it names a game, that goes over what its mods
-/// say. `package` also gets the version that whatever led to it wants, which may not be what counts. What's `off` stays out, with what only that requires. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
+/// say. `package` also gets the version that whatever led to it wants, and others may want another. What's `off` stays out, with what only that requires. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
 pub fn packages(
     set: &PackageId,
     off: impl Fn(&PackageId) -> bool,
-    package: impl Fn(&PackageId, Option<&Version>) -> Result<Fetched>,
+    package: impl Fn(&PackageId, &Want) -> Result<Fetched>,
 ) -> Result<Packages> {
     let mut found = Packages::new();
     let mut settled = false;
     let mut todo = vec![Wanted {
         id: set.clone(),
         role: Role::Mod,
-        version: None,
+        want: Want::Newest,
         by: "you".to_owned(),
     }];
     while let Some(Wanted {
         id,
         role,
-        version,
+        want,
         by: wanted_by,
     }) = todo.pop()
     {
@@ -59,8 +60,8 @@ pub fn packages(
             check_role(&id, p, role, &wanted_by)?;
             continue;
         }
-        let Fetched { package: p, game } = package(&id, version.as_ref())
-            .with_context(|| format!("{id}, required by {wanted_by}"))?;
+        let Fetched { package: p, game } =
+            package(&id, &want).with_context(|| format!("{id}, required by {wanted_by}"))?;
         match (role, game) {
             // Only the game is wanted, not the mod that it's with.
             (Role::Game, Some(game)) => {
@@ -84,7 +85,7 @@ pub fn packages(
         todo.extend(named.map(|(dep, role)| Wanted {
             id: dep.clone(),
             role,
-            version: None,
+            want: said(&p, &id, dep),
             by: id.to_string(),
         }));
         found.insert(id, p);
@@ -99,10 +100,19 @@ fn requires(package: &Package, by: &PackageId) -> Vec<Wanted> {
         .map(|dep| Wanted {
             id: dep.clone(),
             role: Role::Mod,
-            version: package.manifest.versions.get(dep).cloned(),
+            want: said(package, by, dep),
             by: by.to_string(),
         })
         .collect()
+}
+
+/// Which version of `dep` a package asks for. The player's own sets are for the newest.
+fn said(package: &Package, id: &PackageId, dep: &PackageId) -> Want {
+    match lock::get(&package.lock, dep) {
+        _ if matches!(id, PackageId::Set(_)) => Want::Newest,
+        Some(locked) => Want::Locked(Box::new(locked.clone())),
+        None => Want::Unsaid,
+    }
 }
 
 fn check_role(id: &PackageId, package: &Package, role: Role, wanted_by: &str) -> Result<()> {
@@ -207,7 +217,7 @@ mod tests {
     use crate::definition::{self, File};
     use crate::manifest::{Origin, fetched};
 
-    fn fake(id: &PackageId, _: Option<&Version>) -> Result<Fetched> {
+    fn fake(id: &PackageId, _: &Want) -> Result<Fetched> {
         let requires = match id.to_string().as_str() {
             "github:t/song" => "menu loader",
             "github:t/menu" => "loader",

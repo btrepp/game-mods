@@ -13,11 +13,21 @@ use std::path::Path;
 /// `now` is what the set has, and `undone` what the player went back from, which it doesn't get again.
 pub fn pick(config: &Path, set: &SetName, now: &[Locked], undone: &[Locked]) -> Result<Picked> {
     let newest = pick::set(config, set, &[])?;
-    let keep = settle(&newest.lock.packages, now, undone, is_same);
+    let mut keep = settle(&newest.lock.packages, now, undone, is_same);
     if keep == newest.lock.packages {
         return Ok(newest);
     }
+    // An older one can need what the newest doesn't.
+    let others = now
+        .iter()
+        .filter(|was| lock::get(&newest.lock.packages, &was.name).is_none());
+    keep.extend(others.cloned());
     pick::set(config, set, &keep)
+}
+
+/// The new ones, except where `now` has the same thing already.
+pub fn unless_same(newest: &[Locked], now: &[Locked]) -> Vec<Locked> {
+    settle(newest, now, &[], is_same)
 }
 
 fn settle(
@@ -34,17 +44,11 @@ fn settle(
             Some(_) | None => new.clone(),
         }
     };
-    let settled: Vec<Locked> = newest.iter().map(one).collect();
-    // An older one can need what the newest doesn't.
-    let others = now
-        .iter()
-        .filter(|was| lock::get(newest, &was.name).is_none())
-        .cloned();
-    settled.iter().cloned().chain(others).collect()
+    newest.iter().map(one).collect()
 }
 
 /// A repo has a new commit for anything in it, so that alone doesn't make a package another one.
-fn is_same(a: &Locked, b: &Locked) -> bool {
+pub fn is_same(a: &Locked, b: &Locked) -> bool {
     if a.name != b.name || a.from != b.from || a.sha256 != b.sha256 {
         return false;
     }
@@ -78,10 +82,7 @@ mod tests {
         let newest = [locked("bad", 2)?, locked("good", 2)?];
         let undone = [locked("bad", 2)?];
         let settled = settle(&newest, &now, &undone, is_same);
-        assert_eq!(
-            settled,
-            [locked("bad", 1)?, locked("good", 2)?, locked("gone", 1)?]
-        );
+        assert_eq!(settled, [locked("bad", 1)?, locked("good", 2)?]);
         let fixed = [locked("bad", 3)?];
         let settled = settle(&fixed, &now, &undone, is_same);
         assert_eq!(settled.first(), fixed.first());
