@@ -53,6 +53,7 @@ mod fetch;
 mod folder;
 mod game;
 mod game_dir;
+mod game_files;
 mod git;
 mod git_files;
 mod git_folder;
@@ -284,6 +285,7 @@ fn update(
         &mut tools,
         exe_dir,
         overrides,
+        |path| game_files::original(&before, &state, &settings, path),
     )?;
     settings::overlay(packages, &settings, &mut wanted)?;
     settings::mark(packages, exe_dir, &mut wanted)?;
@@ -400,6 +402,11 @@ fn plan(
     )?;
     plan.copies = copies::after(game, &state.copies, &stale, &plan.edit)?;
     plan.stale = stale;
+    // With layers, the original is there as soon as the copy isn't.
+    if game.layer.is_none() {
+        let restore = state.changed.difference(&plan.changed);
+        plan.restore = restore.cloned().collect();
+    }
     plan.hiding = hiding;
     Ok(plan)
 }

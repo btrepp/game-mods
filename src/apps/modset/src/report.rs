@@ -67,7 +67,10 @@ pub fn plan(game: &Game, plan: &Plan) {
         );
     }
     for path in &plan.left_behind {
-        say!("  leaving {path}: changed since modset wrote it");
+        // The game's own have their own message.
+        if !plan.restore.contains(path) {
+            say!("  leaving {path}: changed since modset wrote it");
+        }
     }
     for path in &plan.hiding.hide {
         say!("  moving the game's {path} out of the way");
@@ -82,6 +85,16 @@ pub fn plan(game: &Game, plan: &Plan) {
             say!("  putting the game's own {path} back");
         }
     }
+    for (path, _) in plan.write.iter().filter(|(_, file)| file.over.is_some()) {
+        say!("  changing the game's own {path}");
+    }
+    for path in &plan.restore {
+        if plan.left_behind.contains(path) {
+            say!("  leaving the game's own {path}: it's a new one");
+        } else {
+            say!("  putting the game's own {path} back");
+        }
+    }
     for edit in &plan.edit {
         say!("  changing {}:", edit.path);
         for change in &edit.changes {
@@ -92,6 +105,7 @@ pub fn plan(game: &Game, plan: &Plan) {
         (0, 0)
             if plan.edit.is_empty()
                 && plan.stale.is_empty()
+                && plan.restore.is_empty()
                 && plan.hiding.hide.is_empty()
                 && plan.hiding.put_back.is_empty() =>
         {

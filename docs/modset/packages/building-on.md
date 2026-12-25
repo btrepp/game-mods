@@ -54,8 +54,20 @@ flips --create --bps BigNotes.dll BigNotes.fixed.dll BigNotes.bps
 - A patch only fits the exact file it was made from. If their update changes that file, modset stops until
   you make a new patch, or drop it because they've fixed it.
 - Two mods can't patch the same file, unless one requires the other. Its patch then goes on top.
-- It can edit files from any mod, but not [the game's own](../start/limits.md) yet, or a mod the player
-  [installed themselves](../overrides/installed-yourself.md).
+
+## The game's own files
+
+An edit works the same on a file of the game: give its path as `file`. The original stays, and comes back when you
+uninstall the mod.
+
+- Steam updates change these more often than mods change theirs. modset makes the edit again from the new file, and if a
+  patch doesn't fit that, it stops until there's a new one. On Linux, it won't start the game with an old copy.
+- Only change what you have to. Some games check their files, and anti-cheat can ban players for a changed one.
+- If the game would do without a file, like an intro video, [`hide`](../format/platform-sections.md) it instead. That
+  doesn't depend on what's in it.
+- If mods change [settings](../sets/settings.md) in a file of the game, others can't edit it.
+
+## Without a patch
 
 Some tools aren't tied to an exact file, like
 [pak-drop](https://github.com/btrepp/game-mods/tree/main/src/mods/pak-drop) for Unreal mods. Use one instead of a patch

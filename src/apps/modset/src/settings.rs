@@ -94,6 +94,7 @@ fn asked<'a>(
 pub fn overlay(packages: &Packages, settings: &Settings, wanted: &mut WantedFiles) -> Result<()> {
     for (path, steps) in settings {
         let entry = wanted.entry(path.clone()).or_insert_with(|| Wanted {
+            over: None,
             kind: Kind::Default,
             executable: false,
             sha256: digest::of(&[]),

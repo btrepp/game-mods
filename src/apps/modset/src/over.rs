@@ -81,6 +81,7 @@ mod tests {
             by: id,
             path: path.clone(),
             file: Wanted {
+                over: None,
                 kind: Kind::Shipped,
                 executable: false,
                 sha256: digest::of(b""),

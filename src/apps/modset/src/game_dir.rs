@@ -2,7 +2,7 @@
 
 use crate::content::{self, Content};
 use crate::rel_path::RelPath;
-use crate::tree::{self, Place, Tree};
+use crate::tree::{self, ASIDE, Place, Tree};
 use anyhow::{Context, Result, bail};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -33,6 +33,22 @@ pub fn read_below(tree: &Tree, path: &RelPath) -> Result<Option<Content>> {
     let below = inside(tree, path)?.below;
     let found = below.as_deref().map(contents).transpose();
     Ok(found.with_context(|| format!("reading {path}"))?.flatten())
+}
+
+/// Whether it can be run, or the one that's aside can.
+#[cfg(unix)]
+pub fn is_executable(tree: &Tree, path: &RelPath) -> Result<bool> {
+    use std::os::unix::fs::PermissionsExt as _;
+    let place = inside(tree, path)?;
+    let seen = tree::seen(&place).map(Path::to_owned);
+    let file = seen.unwrap_or_else(|| aside(&place.own));
+    let about = file.metadata();
+    Ok(about.is_ok_and(|about| about.permissions().mode() & 0o111 != 0))
+}
+
+#[cfg(not(unix))]
+pub fn is_executable(_: &Tree, _: &RelPath) -> Result<bool> {
+    Ok(false)
 }
 
 /// Whether modset's own has it, or hides it.
@@ -156,8 +172,6 @@ pub fn plain(dir: &Path) -> Tree {
         below: None,
     }
 }
-
-const ASIDE: &str = ".modset-off";
 
 fn aside(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
@@ -343,5 +357,20 @@ mod tests {
         put(&both, &plugin, b"mod", false)?;
         assert_eq!(bytes(&both, &plugin)?, Some(b"mod".to_vec()));
         Ok(std::fs::remove_dir_all(&dir)?)
+    }
+
+    #[test]
+    fn keeps_the_letter_case_of_whats_aside() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let game = plain(dir.path());
+        let path = |text: &str| RelPath::try_from(text.to_owned());
+        put(&game, &path("Data/Intro.bik")?, b"film", false)?;
+        let other = path("data/intro.BIK")?;
+        set_aside(&game, &other)?;
+        assert!(!is_there(&game, &other)? && is_aside(&game, &other)?);
+        assert_eq!(aside_bytes(&game, &other, &other)?, Some(b"film".to_vec()));
+        put_back(&game, &other)?;
+        assert!(dir.path().join("Data/Intro.bik").exists());
+        Ok(())
     }
 }

@@ -7,7 +7,7 @@ same for all of them.
 | Key | Is |
 |---|---|
 | `files."from" = "to"` | a file or folder in the package, and its [path](paths.md) in the game folder. A folder brings everything in it. `"."` is the top |
-| `edits` | [changes](#edits) to files that this or another package installs |
+| `edits` | [changes](#edits) to files of the game, or that this or another package installs |
 | `hide = ["path"]` | the game's own files or folders that have to be out of the way, by their [path](paths.md). modset hides or renames them, and puts them back when you uninstall the mod |
 | `source.url` | someone else's archive to take the files from, instead of the package. An `https://` or `file:///` link, or [a file on Nexus](#files-on-nexus) |
 | `source.interactive` | `true` if a person has to download it, like when the site wants an account. `source.url` is then the web page it's on, and players [get it in their browser](../sets/manual-downloads.md). Not for Nexus, where modset knows |

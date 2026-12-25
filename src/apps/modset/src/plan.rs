@@ -7,11 +7,12 @@ use crate::copies::Copies;
 use crate::dest::Dest;
 use crate::difference;
 use crate::digest::{self, Digest};
+use crate::game_files::{self, Changed};
 use crate::hide::Hiding;
 use crate::settings::Settings;
 use crate::state::{Notes, Owned, OwnedFiles, State, is_untouched, owned};
 use crate::tools::Tool;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Default)]
@@ -29,6 +30,12 @@ pub struct Plan {
     pub stale: BTreeSet<Dest>,
     /// The copies there are afterwards. `make` leaves both of these empty too.
     pub copies: Copies,
+    /// The originals to keep before `write` puts a changed copy there. Only if mods aren't layered.
+    pub keep: Vec<Dest>,
+    /// Those to put back, now that nothing changes them. `make` leaves this empty.
+    pub restore: Vec<Dest>,
+    /// The game's own files that modset has a changed copy of afterwards.
+    pub changed: Changed,
     /// What modset owns afterwards.
     pub owned: OwnedFiles,
     /// For putting settings back later.
@@ -81,6 +88,13 @@ pub fn make(
     for (path, file) in wanted {
         let (was, now) = (state.files.get(&path), on_disk(&path)?);
         dropped.remove(&path);
+        let is_changed = file.over.is_some();
+        if !is_changed && state.changed.contains(&path) {
+            bail!(
+                "mods edited the game's own {path}, and now one has something else for it. {}",
+                game_files::START_OVER
+            );
+        }
         let steps = settings.get(&path).map(Vec::as_slice).unwrap_or_default();
         let sum = now.as_ref().map(content::digest).transpose()?;
         let still_owned = match judge(&file, was, sum.as_ref()) {
@@ -89,6 +103,9 @@ pub fn make(
                 if file.kind == Kind::Default {
                     let nothing = Content::Here(Vec::new());
                     remember(&mut plan, &path, chain::run(steps, &nothing)?.1);
+                }
+                if game_files::is_original(&file, sum.as_ref()) {
+                    plan.keep.push(path.clone());
                 }
                 plan.write.push((path.clone(), file));
                 Some(entry)
@@ -114,6 +131,9 @@ pub fn make(
             }
         };
         if let Some(entry) = still_owned {
+            if is_changed {
+                plan.changed.insert(path.clone());
+            }
             plan.owned.insert(path, entry);
         }
     }
@@ -137,6 +157,7 @@ fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&Digest>) -> Verd
     match (on_disk, file.kind) {
         (None, _) => Verdict::Write,
         (Some(_), Kind::Default) => Verdict::Settings,
+        (now, _) if game_files::is_original(file, now) => Verdict::Write,
         (Some(now), _) if *now == file.sha256 => Verdict::Keep(owned.map(|_| ownership(file))),
         (Some(now), _) if owned.is_some_and(|o| is_untouched(o, now)) => Verdict::Write,
         (Some(_), Kind::ShippedSettings) if owned.is_some() => Verdict::Settings,
@@ -222,6 +243,7 @@ mod tests {
             wanted.insert(
                 path()?,
                 Wanted {
+                    over: None,
                     kind,
                     executable: false,
                     sha256,
@@ -282,6 +304,40 @@ mod tests {
             (0, 0, 0, 1, 0),
             "edited"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn changed_copies_of_the_games_own() -> Result<()> {
+        let run = |disk: Option<&str>, had: Option<&str>| -> Result<Plan> {
+            let file = Wanted {
+                kind: Kind::Shipped,
+                executable: false,
+                sha256: digest::of(b"new"),
+                content: here("new"),
+                over: Some(digest::of(b"game")),
+            };
+            let mut state = State::default();
+            if let Some(had) = had {
+                let had = state::owned(digest::of(had.as_bytes()));
+                state.files.insert(path()?, had);
+                state.changed.insert(path()?);
+            }
+            let wanted = WantedFiles::from([(path()?, file)]);
+            let on_disk = |_: &Dest| Ok(disk.map(here));
+            make(wanted, &Settings::new(), &state, &|_| Ok(lines()), on_disk)
+        };
+        // (written, blocked, originals to keep, changed afterwards)
+        let counts = |p: Plan| {
+            let (written, blocked) = (p.write.len(), p.blocked.len());
+            (written, blocked, p.keep.len(), p.changed.len())
+        };
+        assert_eq!(counts(run(Some("game"), None)?), (1, 0, 1, 1));
+        assert_eq!(counts(run(Some("new"), Some("new"))?), (0, 0, 0, 1));
+        assert_eq!(counts(run(Some("old"), Some("old"))?), (1, 0, 0, 1));
+        assert_eq!(counts(run(Some("game"), Some("old"))?), (1, 0, 1, 1));
+        assert_eq!(counts(run(None, Some("old"))?), (1, 0, 0, 1));
+        assert_eq!(counts(run(Some("theirs"), Some("old"))?), (0, 1, 0, 0));
         Ok(())
     }
 

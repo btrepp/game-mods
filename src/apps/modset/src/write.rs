@@ -21,6 +21,12 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
     for path in &hiding.put_back {
         game_dir::put_back(&game::root(game, path.root)?, &path.path)?;
     }
+    for path in &plan.keep {
+        let tree = game::root(game, path.root)?;
+        if tree.below.is_none() {
+            game_dir::set_aside(&tree, &path.path)?;
+        }
+    }
     for (path, file) in &plan.write {
         game_dir::write(
             &game::root(game, path.root)?,
@@ -40,6 +46,9 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
     for path in &plan.remove {
         game_dir::remove(&game::root(game, path.root)?, &path.path)?;
     }
+    for path in &plan.restore {
+        game_dir::put_back(&game::root(game, path.root)?, &path.path)?;
+    }
     // Last, as modset's own files can be in there from before.
     for path in &hiding.hidden {
         game_dir::set_aside(&game::root(game, path.root)?, &path.path)?;
@@ -49,6 +58,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
         notes: plan.notes.clone(),
         hidden: hiding.hidden.clone(),
         copies: plan.copies.clone(),
+        changed: plan.changed.clone(),
         overlay: game.layer.is_some(),
         command: before.command.clone(),
         launch: before.launch.clone(),
@@ -73,6 +83,7 @@ pub fn changes_any(plan: &Plan) -> bool {
         && plan.edit.is_empty()
         && plan.remove.is_empty()
         && plan.stale.is_empty()
+        && plan.restore.is_empty()
         && hiding.hide.is_empty()
         && hiding.put_back.is_empty())
 }
@@ -106,6 +117,7 @@ fn claimed(plan: &Plan, before: &State, set: Option<SetName>) -> State {
             .or_insert_with(|| new.clone());
     }
     claimed.hidden.extend(plan.hiding.hidden.iter().cloned());
+    claimed.changed.extend(plan.changed.iter().cloned());
     claimed.set = set.or(claimed.set);
     claimed
 }

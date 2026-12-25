@@ -3,7 +3,7 @@
 use crate::app_id::AppId;
 use crate::auto_update;
 use crate::dirs;
-use crate::game::Game;
+use crate::game::{self, Game};
 use crate::layers;
 #[cfg(target_os = "linux")]
 use crate::popup;
@@ -69,6 +69,13 @@ fn prepare(words: &[String]) -> Result<Option<(Command, File)>> {
 fn picked(game: &Game) -> Result<Option<State>> {
     let state = state::load(game)?;
     match which_set::ask(game, &state)? {
+        // A changed copy hides the update, and an old program with new files could do anything.
+        Choice::Same if !state.changed.is_empty() && game::is_updated(game, state.build) => {
+            crate::switch(game, state.set.as_ref(), state.set.as_ref()).context(
+                "it has updated, and the mods that change its files have to be applied again",
+            )?;
+            Ok(Some(state::load(game)?))
+        }
         Choice::Same => Ok(Some(state)),
         Choice::DontStart => Ok(None),
         Choice::Other(set, _popup) => {

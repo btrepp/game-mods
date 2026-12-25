@@ -17,7 +17,7 @@ tool = "yaml.wasm"
 ```
 
 `tool` is a WebAssembly program in the package. Mods use it for [edits](building-on.md#compatibility-fixes) of files that
-mods install, or for [settings files](../format/settings.md).
+mods install or of the game itself, or for [settings files](../format/settings.md).
 
 ## Requests
 

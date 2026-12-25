@@ -6,6 +6,7 @@ use crate::dest::Dest;
 use crate::digest::{self, Digest};
 use crate::dirs;
 use crate::game::Game;
+use crate::game_files::Changed;
 use crate::hide::Hidden;
 use crate::set_name::SetName;
 use anyhow::{Context, Result};
@@ -51,6 +52,9 @@ pub struct State {
     /// Copies over the game's own files, with modset's settings in them.
     #[serde(default, skip_serializing_if = "Copies::is_empty")]
     pub copies: Copies,
+    /// Which of `files` are changed copies of the game's own.
+    #[serde(default, skip_serializing_if = "Changed::is_empty")]
+    pub changed: Changed,
     /// Whether the files are in a folder over the game's, rather than in it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub overlay: bool,

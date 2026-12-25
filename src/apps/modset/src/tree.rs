@@ -21,7 +21,10 @@ pub struct Place {
     pub below: Option<PathBuf>,
 }
 
-/// What's there already keeps its letter case, or Linux would have a second folder that the game
+/// At the end of the name of what's out of the way.
+pub const ASIDE: &str = ".modset-off";
+
+/// What's there already keeps its letter case, also if it's out of the way, or Linux would have a second folder that the game
 /// never looks in.
 pub fn find(tree: &Tree, path: &RelPath) -> Place {
     let start = Place {
@@ -31,6 +34,10 @@ pub fn find(tree: &Tree, path: &RelPath) -> Place {
     path.as_str().split('/').fold(start, |dir, name| {
         let there =
             named(&dir.own, name).or_else(|| dir.below.as_ref().and_then(|dir| named(dir, name)));
+        let there = there.or_else(|| {
+            let aside = named(&dir.own, &format!("{name}{ASIDE}"))?;
+            Some(aside.to_str()?.strip_suffix(ASIDE)?.into())
+        });
         let name = there.unwrap_or_else(|| name.into());
         let own = dir.own.join(&name);
         let below = dir.below.filter(|_| !is_gone(&own) && !is_opaque(&own));

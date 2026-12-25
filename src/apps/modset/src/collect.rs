@@ -33,6 +33,8 @@ pub struct Wanted {
     pub executable: bool,
     pub sha256: Digest,
     pub content: Content,
+    /// If it's a changed copy of the game's own file, what that is.
+    pub over: Option<Digest>,
 }
 
 pub type WantedFiles = BTreeMap<Dest, Wanted>;
@@ -147,6 +149,7 @@ fn package_files(
         Ok((
             dest,
             Wanted {
+                over: None,
                 kind: Kind::Shipped,
                 executable,
                 sha256,

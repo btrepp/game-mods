@@ -3,7 +3,7 @@
 
 use crate::chain::{self, Request, Step};
 use crate::choice::Choices;
-use crate::collect::WantedFiles;
+use crate::collect::{Wanted, WantedFiles};
 use crate::content;
 use crate::dest::{self, Dest};
 use crate::manifest::{Edit, Package};
@@ -23,21 +23,29 @@ pub fn make(
     tools: &mut Tools,
     exe_dir: Option<&RelPath>,
     choices: &Choices,
+    original: impl Fn(&Dest) -> Result<Option<Wanted>>,
 ) -> Result<()> {
     for (path, steps) in steps(chosen, packages, tools, exe_dir, choices)? {
-        let file = wanted.get_mut(&path).with_context(|| {
-            let by: Vec<String> = steps.iter().map(|step| step.by.to_string()).collect();
-            format!(
-                "{} edits {path}, but no package installs that, and modset doesn't edit the game's own files",
-                by.join(" and ")
-            )
-        })?;
+        let mut file = match wanted.remove(&path) {
+            Some(file) => file,
+            None => original(&path)?.with_context(|| {
+                let by: Vec<String> = steps.iter().map(|step| step.by.to_string()).collect();
+                format!(
+                    "{} edits {path}, but that isn't in the game, and no package installs it",
+                    by.join(" and ")
+                )
+            })?,
+        };
         let edit = || {
             let made = chain::run(&steps, &file.content)?.0;
             chain::check(packages, &steps, &made)?;
             anyhow::Ok((content::digest(&made)?, made))
         };
         (file.sha256, file.content) = edit().with_context(|| format!("edits of {path}"))?;
+        // Nothing changed, so the game can keep its own.
+        if file.over.as_ref() != Some(&file.sha256) {
+            wanted.insert(path, file);
+        }
     }
     Ok(())
 }
@@ -127,6 +135,7 @@ mod tests {
             &mut Tools::default(),
             None,
             &choices,
+            |_| Ok(None),
         )?;
         let file = wanted.into_values().next().context("no files")?;
         let digest = content::digest(&file.content)?;
