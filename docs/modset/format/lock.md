@@ -31,7 +31,7 @@ When `update` changes the lock, the old one is kept in `old-locks/<set>/`, next 
 It's `modset.lock`, next to the `modset.toml` or `game.toml`, and has what the mod was made and tried with. Whoever
 installs the mod gets those versions. The author makes it with [`modset lock`](../packages/publish.md#lock-its-versions).
 
-A mod that requires others has to have one. It's the same as a set's lock, but without the game.
+A mod that requires others or has a `game` has to have one. It's the same as a set's lock, but without the game.
 
 Which version you get of a mod:
 

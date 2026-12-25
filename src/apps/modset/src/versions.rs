@@ -35,9 +35,22 @@ pub fn resolve(
     let mut settled = Wants::new();
     for _ in 0..MAX_ROUNDS {
         let used = RefCell::new(BTreeSet::new());
+        // From the locks so far. What brings in something that has none can be in another's.
+        let seen = RefCell::new(BTreeMap::new());
         let packages = resolve::packages(set, off, |id, said| {
-            let want = at(choices, id).unwrap_or_else(|| settled.get(id).unwrap_or(said).clone());
+            let said = match said {
+                Want::Unsaid => seen.borrow().get(id).cloned().unwrap_or(Want::Unsaid),
+                Want::Newest | Want::At(_) | Want::Locked(_) => said.clone(),
+            };
+            let settled = settled.get(id).cloned();
+            let want = at(choices, id).or(settled).unwrap_or(said);
             let fetched = package(id, &want)?;
+            for its in &fetched.package.lock {
+                let want = || Want::Locked(Box::new(its.clone()));
+                seen.borrow_mut()
+                    .entry(its.name.clone())
+                    .or_insert_with(want);
+            }
             used.borrow_mut().insert((id.clone(), format!("{want:?}")));
             Ok(fetched)
         })?;
@@ -229,6 +242,8 @@ mod tests {
         }
         let unsaid = with(&[("set", "9", "b"), ("b", "9", "l")], "");
         assert!(unsaid.is_err(), "b has no lock");
+        let (p, b) = (("p", "9", "b|b@9 l@2"), ("b", "9", "l"));
+        assert_eq!(with(&[("set", "9", "p"), p, b], "")?, "b@9 l@2 p@9");
         Ok(())
     }
 

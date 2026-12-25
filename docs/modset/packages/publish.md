@@ -17,7 +17,7 @@ modset apply stage-tour
 
 ## Lock its versions
 
-If your package needs others, write down which versions it works with:
+Write down which versions of others your package works with, like of its loader and game:
 
 ```
 modset lock song-timer
@@ -31,7 +31,7 @@ To move on only one of them, name it: `modset lock song-timer github:btrepp/game
 like one whose newest version doesn't work with yours.
 
 A single `modset.toml` at a link has no place for a lock,
-so it can't require anything.
+so it can't require anything or have a `game`.
 
 ## In a git repo
 
