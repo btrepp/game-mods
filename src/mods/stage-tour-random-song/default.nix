@@ -2,7 +2,7 @@
 # the outlines in stubs/, so this needs no game files and builds in CI.
 { runCommand, fetchurl, unzip, dotnet-sdk_8 }:
 let
-  # The same build that players get, going by modset.lock; only compiled against, not shipped.
+  # The same build that players get; only compiled against, not shipped.
   bepinex = fetchurl {
     name = "bepinex-il2cpp-x64.zip";
     url = "https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-linux-x64-6.0.0-be.794%2B54792c7.zip";

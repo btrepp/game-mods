@@ -1,7 +1,7 @@
 # Each week, points mods at the newest version of what they download from others, like the loaders, and
-# puts that on main if it still builds. Only versions that have been out for a week. Whether games work
-# with them is something a build can't tell, so mods for a game keep what's in their modset.lock until someone
-# has tried it.
+# puts that on main if it still builds. Only versions that have been out for a week. Then it
+# moves the modset.lock of what's on top of those. Whether games work with them is something a build can't tell, but
+# each is a commit of its own, so a set can go back to any with at.
 name: update mods
 
 on:
@@ -22,6 +22,8 @@ jobs:
       actions: write # to start the release
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # locks have the last commit of each mod
       - uses: cachix/install-nix-action@v31
       # If main moved on meanwhile, the push fails and next week's run tries again.
       # A push made with this token starts no workflows, so the release has to be started here.
@@ -32,16 +34,25 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           failed=0
+          works() { nix build .#dist .#docs -L --no-link; }
           mods=$(python3 dist/update-mods.py list)
           for mod in $mods; do
-            if python3 dist/update-mods.py update "$mod" > "$RUNNER_TEMP/message" && nix build .#dist .#docs -L --no-link; then
-              git commit --quiet --all --file "$RUNNER_TEMP/message"
-            else
+            before=$(git rev-parse HEAD)
+            if ! { python3 dist/update-mods.py update "$mod" > "$RUNNER_TEMP/message" &&
+              git commit --quiet --all --file "$RUNNER_TEMP/message" &&
+              python3 dist/lock-mods.py && works; }; then
               echo "::error::$mod has a newer version that doesn't work here"
-              git restore .
+              git reset --quiet --hard "$before"
               failed=1
             fi
           done
+          # Also for what changed here since last week, like a tool that has been released.
+          before=$(git rev-parse HEAD)
+          if ! { python3 dist/lock-mods.py && works; }; then
+            echo "::error::the mods don't work with the newest of each other"
+            git reset --quiet --hard "$before"
+            failed=1
+          fi
           if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
             git push origin HEAD:main
             gh workflow run release.yml --ref main

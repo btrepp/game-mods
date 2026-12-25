@@ -11,6 +11,7 @@ first. Don't rebase or squash these commits, as the locks have their hashes.
 import hashlib
 import io
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -34,7 +35,11 @@ def git(*args):
 
 
 def get(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "game-mods"})
+    headers = {"User-Agent": "game-mods"}
+    token = os.environ.get("GH_TOKEN")
+    if token and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request, timeout=120) as reply:
         return reply.read()
 

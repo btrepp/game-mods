@@ -31,7 +31,8 @@ docs/                    modset's docs, and steam-input-layouts.md, on writing t
   reads them from this repo.
 - `releases.nix` names each release after a hash of its files, so only what changed is released.
 - `update-mods.py` points mods at the newest version of what they download from others. GitHub runs it each week.
-- `lock-mods.py` writes the [`modset.lock`](docs/modset/format/lock.md#in-a-mod) of the mods here, and commits them.
+- `lock-mods.py` writes the [`modset.lock`](docs/modset/format/lock.md#in-a-mod) of the mods here, and commits them. GitHub
+  runs it after those updates, so that they reach the mods on top.
 
 ## docs
 
