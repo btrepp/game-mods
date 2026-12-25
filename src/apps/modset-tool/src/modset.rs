@@ -5,6 +5,7 @@ use anyhow::Result;
 
 #[link(wasm_import_module = "modset")]
 unsafe extern "C" {
+    unsafe fn input(name: *const u8, len: usize) -> i32;
     safe fn size(input: u32) -> u64;
     unsafe fn read(input: u32, at: u64, to: *mut u8, len: usize);
     safe fn copy(input: u32, at: u64, len: u64);
@@ -25,26 +26,24 @@ pub fn run(job: impl FnOnce(&mut Modset) -> Result<()>) {
     }
 }
 
-fn number(input: Input) -> u32 {
-    match input {
-        Input::File => 0,
-        Input::Request => 1,
-        Input::Made => u32::MAX,
-    }
-}
-
 impl Files for Modset {
+    fn find(&self, name: &str) -> Option<Input> {
+        // SAFETY: it only reads those bytes.
+        let number = unsafe { input(name.as_ptr(), name.len()) };
+        u32::try_from(number).ok().map(Input)
+    }
+
     fn size(&self, input: Input) -> u64 {
-        size(number(input))
+        size(input.0)
     }
 
     fn read(&self, input: Input, at: u64, to: &mut [u8]) {
         // SAFETY: it only writes to those bytes.
-        unsafe { read(number(input), at, to.as_mut_ptr(), to.len()) }
+        unsafe { read(input.0, at, to.as_mut_ptr(), to.len()) }
     }
 
     fn copy(&mut self, input: Input, at: u64, len: u64) {
-        copy(number(input), at, len);
+        copy(input.0, at, len);
     }
 
     fn write(&mut self, bytes: &[u8]) {
@@ -53,7 +52,7 @@ impl Files for Modset {
     }
 
     fn crc32(&self, input: Input, at: u64, len: u64) -> u32 {
-        crc32(number(input), at, len)
+        crc32(input.0, at, len)
     }
 
     fn note(&mut self, text: &str) {

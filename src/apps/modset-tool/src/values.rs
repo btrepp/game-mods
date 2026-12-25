@@ -1,7 +1,6 @@
-//! Setting values by name, for any format of text that has those. A request is the values as they're in the
-//! mod's TOML, in JSON. The rest of the file stays as it is.
+//! Setting values by name, for any format of text that has those. The arguments are the values. The rest of the file stays as it is.
 
-use crate::files::{Files, Input, text};
+use crate::files::{Files, text};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 pub use serde_json::Value;
@@ -32,11 +31,11 @@ struct Change {
 }
 
 pub fn edit<F: Format>(files: &mut impl Files) -> Result<()> {
-    let request = text(files, Input::Request)?;
-    let request = serde_json::from_str(&request).context("those aren't values")?;
-    let mut text = text(files, Input::File)?;
+    let values = text(files, "args")?;
+    let values = serde_json::from_str(&values).context("those aren't values")?;
+    let mut text = text(files, "file")?;
     let mut changes = Vec::new();
-    for (path, value) in all(request) {
+    for (path, value) in all(values) {
         let value = F::write(&value).with_context(|| path.join("."))?;
         let (after, was) = F::set(&text, &path, &value)?;
         if was.as_ref() != Some(&value) {
@@ -53,8 +52,8 @@ pub fn edit<F: Format>(files: &mut impl Files) -> Result<()> {
 
 /// Leaves values that were changed since.
 pub fn undo<F: Format>(files: &mut impl Files) -> Result<()> {
-    let changes: Vec<Change> = serde_json::from_str(&text(files, Input::Request)?)?;
-    let mut text = text(files, Input::File)?;
+    let changes: Vec<Change> = serde_json::from_str(&text(files, "note")?)?;
+    let mut text = text(files, "file")?;
     for Change { path, value, was } in changes.iter().rev() {
         if let Some(after) = F::restore(&text, path, value, was.as_deref())? {
             text = after;
@@ -65,9 +64,9 @@ pub fn undo<F: Format>(files: &mut impl Files) -> Result<()> {
 }
 
 /// Each value that isn't a group of others, with its path.
-fn all(request: Value) -> Vec<(Vec<String>, Value)> {
+fn all(values: Value) -> Vec<(Vec<String>, Value)> {
     let mut all = Vec::new();
-    let mut todo = vec![(Vec::new(), request)];
+    let mut todo = vec![(Vec::new(), values)];
     while let Some((path, value)) = todo.pop() {
         let Value::Object(group) = value else {
             all.push((path, value));

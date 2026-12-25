@@ -3,9 +3,9 @@ tags = ["vr"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [requires]
-bps = "github:btrepp/game-mods#bps"
 ini = "github:btrepp/game-mods#ini"
 mechwarriorvr = "git+https://github.com/btrepp/game-mods#src/mods/mechwarriorvr"
+pak-drop = "github:btrepp/game-mods#pak-drop"
 ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
 uevr-loader = "github:btrepp/game-mods#uevr-loader"
 
@@ -17,20 +17,22 @@ hide = ["Engine/Binaries/ThirdParty/Oculus", "Engine/Binaries/ThirdParty/OpenVR"
 files."profile" = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping"
 files."ue4ss/HudContrast" = "%EXE_DIR%/ue4ss/Mods/HudContrast"
 
+# These hide the game's own list of missions, so none would start.
 [[platform.windows-x64.edits]]
 file = "MW5Mercs/Mods/MechWarriorVR/Paks/BATTLETECH_3015_Interfaces.pak"
-tool = "bps"
-with = "patches/BATTLETECH_3015_Interfaces.bps"
+tool = "pak-drop"
+args.drop = ["MW5Mercs/AssetRegistry.bin"]
 
 [[platform.windows-x64.edits]]
 file = "MW5Mercs/Mods/MechWarriorVR/Paks/MechWarriorVR.pak"
-tool = "bps"
-with = "patches/MechWarriorVR.bps"
+tool = "pak-drop"
+args.drop = ["MW5Mercs/AssetRegistry.bin"]
 
+# Made for game 1.14. It crashes Instant Action on 1.16.
 [[platform.windows-x64.edits]]
 file = "MW5Mercs/Mods/MechWarriorVR/Paks/MechWarriorVR_Overrides.pak"
-tool = "bps"
-with = "patches/MechWarriorVR_Overrides.bps"
+tool = "pak-drop"
+args.drop = ["MW5Mercs/Content/UI/FrontEnd/InstantAction/InstantActionSceneManager.uasset", "MW5Mercs/Content/UI/FrontEnd/InstantAction/InstantActionSceneManager.uexp"]
 
 # UEVR saves its settings here, from its menu in the game.
 [settings.uevr]

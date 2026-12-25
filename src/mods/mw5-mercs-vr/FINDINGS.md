@@ -13,15 +13,13 @@ once or indirectly, [unverified] believed.
 - `UMWSaveGameSystem::NewGame` (0x1410a1850 in this build) looks up the FPrimaryAssetId
   `MWStartConditionsAsset:InstantAction`; on null it returns without a message, so
   "Launch" does nothing. [verified, gdb]
-- Fix: repack both paks without that file (same pak version V11, mount
-  `../../../MW5Mercs/`, path-hash seed). [verified]
+- Fix: drop that file from both paks. [verified with repacked paks; `pak-drop` only makes a new index, not tried in the
+  game yet]
 - Then Instant Action crashes in `SpawnMechInSlot` ("Unknown code token 30"):
   MechWarriorVR_Overrides.pak's `InstantActionSceneManager` override is 1.14 bytecode.
   Dropped from the pak; missions run with the VR HUD. [verified]
 - Removing any one MechWarriorVR pak disables the whole mod (bisecting by pak means
   nothing). [verified]
-- repak's output isn't byte-reproducible (entry order varies run to run), so `patches/` holds
-  the differences from one repack, and modset checks the hash of what they make. [verified]
 
 ## UEVR under Proton
 

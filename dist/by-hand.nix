@@ -66,17 +66,21 @@ let
         (from: to: "| ${file from} | ${place game to} |") v.files)}
     '';
 
+  asks = e: lib.concatStringsSep ", " (
+    lib.mapAttrsToList (name: path: "${name}: `${path}`") (e."with" or { })
+    ++ lib.mapAttrsToList (name: value: "${name}: `${builtins.toJSON value}`") (e.args or { }));
+
   # A tool's README says how to do the same without modset.
   edit = game: build: name:
     map (e:
       let its = nameOf definitions.${name}.requires.${e.tool}; in
-      "| ${place game e.file} | `${e."with"}` | [${its}](https://github.com/btrepp/game-mods/blob/main/src/mods/${its}/README.md) |")
+      "| ${place game e.file} | ${asks e} | [${its}](https://github.com/btrepp/game-mods/blob/main/src/mods/${its}/README.md) |")
       ((variant build name).edits or [ ]);
   edits = rows: lib.optional (rows != [ ]) ''
     ### Changes to those files
 
-    Change these where you've copied them to. What each needs is in the zip of the mod, and the last column says
-    how to use it.
+    Change these where you've copied them to. Files in the second column are in the zip of the mod, and the last
+    column says how to use them.
 
     | File | With | How |
     |---|---|---|

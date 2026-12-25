@@ -1,7 +1,7 @@
 # bps
 
 A [tool](https://btrepp.github.io/game-mods/packages/tool.html) that applies BPS patches. With it, a mod can change
-any file of another mod, without sharing the original. [mw5-mercs-vr](../mw5-mercs-vr/) uses it.
+any file of another mod, without sharing the original.
 
 ```toml
 [requires]
@@ -10,7 +10,7 @@ bps = "github:btrepp/game-mods#bps"
 [[platform.any.edits]]
 file = "BepInEx/plugins/big-notes/BigNotes.dll"
 tool = "bps"
-with = "BigNotes.bps"
+with.patch = "BigNotes.bps"
 ```
 
 Make a patch with [Flips](https://github.com/Alcaro/Flips), from the file before and after:

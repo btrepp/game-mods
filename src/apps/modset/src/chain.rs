@@ -6,21 +6,24 @@
 
 use crate::content::{self, Content};
 use crate::difference;
-use crate::digest::Digest;
+use crate::digest::{self, Digest};
 use crate::package_id::PackageId;
 use crate::resolve::{self, Packages};
 use crate::tools::Tool;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// What a tool goes by, by name: `args` has values in JSON, and `with.…` are files. Only the tool knows what
+/// they mean.
+pub type Request = BTreeMap<String, Content>;
 
 /// One request.
 #[derive(Clone)]
 pub struct Step {
     pub by: PackageId,
     pub tool: Tool,
-    /// What the tool goes by, in its own way.
-    pub request: Content,
+    pub request: Request,
 }
 
 /// What a tool needs to undo a step.
@@ -30,6 +33,21 @@ pub struct Note {
     pub request: Digest,
     /// The tool's own words. Empty if it changed nothing.
     pub note: String,
+}
+
+/// A request with only values.
+pub fn args(values: &impl Serialize) -> Result<Request> {
+    let values = Content::Here(serde_json::to_vec(values)?);
+    Ok(Request::from([("args".to_owned(), values)]))
+}
+
+fn digest(request: &Request) -> Result<Digest> {
+    let mut all = String::new();
+    for (name, content) in request {
+        // Quoted, so that a name can't pass for more than one.
+        all.push_str(&format!("{name:?} {}\n", content::digest(content)?));
+    }
+    Ok(digest::of(all.as_bytes()))
 }
 
 /// In the order to do them: what a package asks for goes over what it requires asks for.
@@ -60,7 +78,7 @@ pub fn run<'a>(
         file = after;
         notes.push(Note {
             tool: tool.sha256.clone(),
-            request: content::digest(request)?,
+            request: digest(request)?,
             note,
         });
     }
@@ -84,9 +102,7 @@ pub fn undo(
 pub fn is_of(notes: &[Note], steps: &[Step]) -> Result<bool> {
     let mut same = notes.len() == steps.len();
     for (note, step) in notes.iter().zip(steps) {
-        same = same
-            && note.tool == step.tool.sha256
-            && note.request == content::digest(&step.request)?;
+        same = same && note.tool == step.tool.sha256 && note.request == digest(&step.request)?;
     }
     Ok(same)
 }
@@ -133,7 +149,6 @@ fn of<'a>(steps: &'a [Step], by: &PackageId) -> impl Iterator<Item = &'a Step> {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    use crate::digest;
     use crate::manifest::{Origin, Package};
     use crate::tools::Editor;
     use std::rc::Rc;
@@ -169,7 +184,8 @@ pub mod tests {
     }
 
     impl Editor for Lines {
-        fn edit(&self, file: &Content, request: &Content) -> Result<(Content, String)> {
+        fn edit(&self, file: &Content, request: &Request) -> Result<(Content, String)> {
+            let request = request.get("args").context("no args")?;
             let (mut file, mut notes) = (text(file)?, String::new());
             for line in text(request)?.lines() {
                 let (key, value) = line.split_once('=').context("not a line")?;
@@ -213,7 +229,7 @@ pub mod tests {
         Ok(Step {
             by: by.to_owned().try_into()?,
             tool: lines(),
-            request: here(request),
+            request: Request::from([("args".to_owned(), here(request))]),
         })
     }
 

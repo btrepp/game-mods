@@ -39,12 +39,12 @@ mod tests {
     fn sets_values_and_takes_them_back() -> Result<()> {
         let file = "{\n  \"mods\": {\n    \"A\": {\"on\": false}\n  }\n}\n";
         let request = r#"{"mods": {"A": {"on": true}, "B": {"name": "b\"c"}}}"#;
-        let mut files = memory(file.as_bytes(), request.as_bytes());
+        let mut files = memory(&[("file", file.as_bytes()), ("args", request.as_bytes())]);
         values::edit::<Json>(&mut files)?;
         let made = String::from_utf8(files.made)?;
         assert!(made.contains(r#""A": {"on": true}"#), "{made}");
         assert!(made.contains(r#""B": {"name": "b\"c"}"#), "{made}");
-        let mut undone = memory(made.as_bytes(), files.note.as_bytes());
+        let mut undone = memory(&[("file", made.as_bytes()), ("note", files.note.as_bytes())]);
         values::undo::<Json>(&mut undone)?;
         assert_eq!(String::from_utf8(undone.made)?, file);
         Ok(())

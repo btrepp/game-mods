@@ -1,4 +1,4 @@
-description = "MechWarriorVR 2.60: cockpits and a HUD for VR. New games don't start with it on game 1.16 without mw5-mercs-vr's patches."
+description = "MechWarriorVR 2.60: cockpits and a HUD for VR. New games don't start with it on game 1.16 without mw5-mercs-vr."
 tags = ["vr"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 

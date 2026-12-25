@@ -2,74 +2,82 @@
 
 use crate::number::{Reader, SHORT, TOO_BIG, moved, number, reader, skip};
 use anyhow::{Context, Result, bail};
-use modset_tool::{Files, Input};
+use modset_tool::{Files, Input, input};
 
 const START: [u8; 4] = *b"BPS1";
 /// At the end, checksums of the file, of the result and of the patch before this one.
 const SUMS: u64 = 12;
 
 pub fn apply(files: &mut impl Files) -> Result<()> {
-    let size = files.size(Input::Request);
+    let (file, made) = (input(files, "file")?, input(files, "made")?);
+    let patch = input(files, "with.patch")?;
+    let size = files.size(patch);
     let end = size
         .checked_sub(SUMS)
         .filter(|end| *end >= 4)
         .context(SHORT)?;
-    if word(files, 0) != u32::from_le_bytes(START) {
+    let word = |at| word(files, patch, at);
+    if word(0) != u32::from_le_bytes(START) {
         bail!("it isn't a BPS patch");
     }
-    let [file_sum, made_sum, patch_sum] = [0, 4, 8].map(|n| word(files, end.saturating_add(n)));
-    if patch_sum != files.crc32(Input::Request, 0, end.saturating_add(8)) {
+    let [file_sum, made_sum, patch_sum] = [0, 4, 8].map(|n| word(end.saturating_add(n)));
+    if patch_sum != files.crc32(patch, 0, end.saturating_add(8)) {
         bail!("the patch is damaged");
     }
-    let patch = &mut reader(4, end);
-    let file_size = number(files, patch)?;
-    if file_size != files.size(Input::File) || file_sum != files.crc32(Input::File, 0, file_size) {
+    let numbers = &mut reader(patch, 4, end);
+    let file_size = number(files, numbers)?;
+    if file_size != files.size(file) || file_sum != files.crc32(file, 0, file_size) {
         bail!("the patch is for another version of that file");
     }
-    let made_size = number(files, patch)?;
-    let about = number(files, patch)?;
-    skip(patch, about)?;
-    put_together(files, patch, made_size)?;
-    if made_sum != files.crc32(Input::Made, 0, made_size) {
+    let made_size = number(files, numbers)?;
+    let about = number(files, numbers)?;
+    skip(numbers, about)?;
+    put_together(files, [file, patch, made], numbers, made_size)?;
+    if made_sum != files.crc32(made, 0, made_size) {
         bail!("the result isn't what the patch says it should be");
     }
     Ok(())
 }
 
-fn word(files: &impl Files, at: u64) -> u32 {
+fn word(files: &impl Files, patch: Input, at: u64) -> u32 {
     let mut bytes = [0; 4];
-    files.read(Input::Request, at, &mut bytes);
+    files.read(patch, at, &mut bytes);
     u32::from_le_bytes(bytes)
 }
 
-fn put_together(files: &mut impl Files, patch: &mut Reader, size: u64) -> Result<()> {
-    let (mut made, mut in_file, mut in_made) = (0_u64, 0_u64, 0_u64);
-    while patch.at < patch.end {
-        let next = number(files, patch)?;
+fn put_together(
+    files: &mut impl Files,
+    [file, patch, made]: [Input; 3],
+    numbers: &mut Reader,
+    size: u64,
+) -> Result<()> {
+    let (mut done, mut in_file, mut in_made) = (0_u64, 0_u64, 0_u64);
+    while numbers.at < numbers.end {
+        let next = number(files, numbers)?;
         let len = (next >> 2).saturating_add(1);
-        let after = made.checked_add(len).filter(|after| *after <= size);
+        let after = done.checked_add(len).filter(|after| *after <= size);
         let after = after.context("the patch makes more than it says")?;
         let past = |at: u64| at.checked_add(len).context(TOO_BIG);
         match next & 3 {
-            0 => files.copy(Input::File, made, len),
+            0 => files.copy(file, done, len),
             1 => {
-                let at = skip(patch, len)?;
-                files.copy(Input::Request, at, len);
+                let at = skip(numbers, len)?;
+                files.copy(patch, at, len);
             }
             2 => {
-                let at = moved(files, patch, in_file)?;
-                files.copy(Input::File, at, len);
+                let at = moved(files, numbers, in_file)?;
+                files.copy(file, at, len);
                 in_file = past(at)?;
             }
             _ => {
-                let at = moved(files, patch, in_made)?;
-                files.copy(Input::Made, at, len);
+                let at = moved(files, numbers, in_made)?;
+                files.copy(made, at, len);
                 in_made = past(at)?;
             }
         }
-        made = after;
+        done = after;
     }
-    if made != size {
+    if done != size {
         bail!("the patch makes less than it says");
     }
     Ok(())
@@ -85,11 +93,14 @@ mod tests {
 
     fn sum(bytes: &[u8]) -> u32 {
         let len = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-        memory(bytes, b"").crc32(Input::File, 0, len)
+        let files = memory(&[("file", bytes)]);
+        let file = files.find("file");
+        file.map(|file| files.crc32(file, 0, len))
+            .unwrap_or_default()
     }
 
     fn apply_to(patch: &[u8], file: &[u8]) -> Result<Vec<u8>> {
-        let mut files = memory(file, patch);
+        let mut files = memory(&[("file", file), ("with.patch", patch)]);
         apply(&mut files)?;
         Ok(files.made)
     }
@@ -136,8 +147,9 @@ mod tests {
     #[test]
     fn reads_numbers() -> Result<()> {
         let read = |patch: &[u8]| {
-            let files = memory(b"", patch);
-            number(&files, &mut reader(0, files.size(Input::Request)))
+            let files = memory(&[("with.patch", patch)]);
+            let patch = input(&files, "with.patch")?;
+            number(&files, &mut reader(patch, 0, files.size(patch)))
         };
         assert_eq!(read(&[0x00, 0x80])?, 128);
         assert_eq!(read(&[0x7f, 0x81])?, 383);

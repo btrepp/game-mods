@@ -1,6 +1,7 @@
 //! Tools: packages that edit files for others. Settings need them again to take a setting back, when
 //! the package may be long gone, so modset keeps those.
 
+use crate::chain::Request;
 use crate::content::{self, Content};
 use crate::digest::{self, Digest};
 use crate::dirs;
@@ -17,7 +18,7 @@ use std::rc::Rc;
 
 pub trait Editor {
     /// The file with the request done, and a note for undoing it.
-    fn edit(&self, file: &Content, request: &Content) -> Result<(Content, String)>;
+    fn edit(&self, file: &Content, request: &Request) -> Result<(Content, String)>;
     /// The file without what was done, as far as nobody changed that since.
     fn undo(&self, file: &Content, note: &str) -> Result<Content>;
     fn can_undo(&self) -> bool;
@@ -90,12 +91,13 @@ fn file(sha256: &Digest) -> Result<PathBuf> {
 }
 
 impl Editor for Program {
-    fn edit(&self, file: &Content, request: &Content) -> Result<(Content, String)> {
+    fn edit(&self, file: &Content, request: &Request) -> Result<(Content, String)> {
         run(self, sandbox::EDIT, file, request)
     }
 
     fn undo(&self, file: &Content, note: &str) -> Result<Content> {
         let note = Content::Here(note.as_bytes().to_vec());
+        let note = Request::from([("note".to_owned(), note)]);
         Ok(run(self, sandbox::UNDO, file, &note)?.0)
     }
 
@@ -104,12 +106,12 @@ impl Editor for Program {
     }
 }
 
-fn run(program: &Program, job: &str, file: &Content, with: &Content) -> Result<(Content, String)> {
+fn run(program: &Program, job: &str, file: &Content, with: &Request) -> Result<(Content, String)> {
     let temporary = dirs::temporary()?;
-    let inputs = vec![
-        content::open(file, &temporary)?,
-        content::open(with, &temporary)?,
-    ];
+    let mut inputs = vec![("file".to_owned(), content::open(file, &temporary)?)];
+    for (name, content) in with {
+        inputs.push((name.clone(), content::open(content, &temporary)?));
+    }
     let made = tempfile::tempfile_in(&temporary)?;
     let (made, note) = sandbox::run(program, job, inputs, made)?;
     Ok((content::of_temporary(made)?, note))

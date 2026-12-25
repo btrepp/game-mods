@@ -59,11 +59,16 @@ pub fn has(program: &Program, job: &str) -> bool {
     program.module.exports().any(|export| export.name() == job)
 }
 
-/// Does one of its jobs, and gives back `made` with what it made in it, and its note. The inputs are
-/// numbered from 0.
-pub fn run(program: &Program, job: &str, inputs: Vec<File>, made: File) -> Result<(File, String)> {
+/// Does one of its jobs, and gives back `made` with what it made in it, and its note. The inputs have
+/// names, and the first is the file to change.
+pub fn run(
+    program: &Program,
+    job: &str,
+    inputs: Vec<(String, File)>,
+    made: File,
+) -> Result<(File, String)> {
     let mut total = 0_u64;
-    for input in &inputs {
+    for (_, input) in &inputs {
         total = total.saturating_add(input.metadata()?.len());
     }
     let most = total.saturating_mul(MOST_TIMES).saturating_add(MOST);
@@ -94,6 +99,10 @@ pub fn run(program: &Program, job: &str, inputs: Vec<File>, made: File) -> Resul
     } = store.into_data();
     match (ran, why) {
         (Ok(()), _) => {
+            // It's likely misspelled. One that undoes gets nothing from a mod.
+            if let Some(name) = sandbox_files::unused(&files).filter(|_| job == EDIT) {
+                bail!("the tool has no use for {name}");
+            }
             let note = String::from_utf8(note).context("its note isn't UTF-8")?;
             Ok((sandbox_files::made(files), note))
         }
@@ -113,6 +122,7 @@ fn call(store: &mut Store<Running>, instance: &Instance, job: &str) -> Result<()
 /// Everything that a tool can ask for.
 fn functions(engine: &Engine) -> Result<Linker<Running>, Error> {
     let mut all = Linker::new(engine);
+    all.func_wrap(FROM, "input", input)?;
     all.func_wrap(FROM, "size", |caller: Caller<Running>, input: u32| {
         sandbox_files::size(&caller.data().files, input).map_err(told)
     })?;
@@ -136,6 +146,15 @@ fn functions(engine: &Engine) -> Result<Linker<Running>, Error> {
     all.func_wrap(FROM, "note", note)?;
     all.func_wrap(FROM, "fail", fail)?;
     Ok(all)
+}
+
+/// Below zero if there's none by that name.
+fn input(mut caller: Caller<Running>, name: u32, len: u32) -> Result<i32, Error> {
+    charge(&mut caller, len.into())?;
+    let (memory, running) = memory(&caller)?.data_and_store_mut(&mut caller);
+    let name = range(name, len).and_then(|range| memory.get(range));
+    let number = sandbox_files::number(&mut running.files, name.ok_or_else(outside)?);
+    Ok(number.and_then(|n| i32::try_from(n).ok()).unwrap_or(-1))
 }
 
 fn read(mut caller: Caller<Running>, input: u32, at: u64, to: u32, len: u32) -> Result<(), Error> {
@@ -210,6 +229,7 @@ pub mod tests {
             .split_whitespace()
             .map(|name| {
                 let params = match name {
+                    "input" => "(param i32 i32) (result i32)",
                     "size" => "(param i32) (result i64)",
                     "read" => "(param i32 i64 i32 i32)",
                     "copy" => "(param i32 i64 i64)",
@@ -221,7 +241,7 @@ pub mod tests {
             .collect();
         Ok(wat::parse_str(format!(
             "(module {imports} (memory (export \"memory\") 1)
-             (data (i32.const 0) \"no\\1b good\") (func (export \"edit\") {body}))"
+             (data (i32.const 0) \"no\\1b goodwith.aargsmade\") (func (export \"edit\") {body}))"
         ))?)
     }
 
@@ -229,7 +249,12 @@ pub mod tests {
         let mut input = tempfile::tempfile()?;
         input.write_all(b"0123456789")?;
         let tool = load(&wasm(functions, body)?)?;
-        let (mut made, _) = super::run(&tool, EDIT, vec![input], tempfile::tempfile()?)?;
+        let (mut made, _) = super::run(
+            &tool,
+            EDIT,
+            vec![("file".to_owned(), input)],
+            tempfile::tempfile()?,
+        )?;
         let mut bytes = Vec::new();
         made.rewind()?;
         made.read_to_end(&mut bytes)?;
@@ -248,8 +273,9 @@ pub mod tests {
         let body = "(call $copy (i32.const 0) (i64.const 2) (i64.sub (call $size (i32.const 0)) (i64.const 2)))
                     (call $read (i32.const 0) (i64.const 1) (i32.const 100) (i32.const 3))
                     (call $write (i32.const 101) (i32.const 2))
-                    (call $copy (i32.const -1) (i64.const 9) (i64.const 3))";
-        assert_eq!(run("copy size read write", body)?, b"2345678923333");
+                    (call $copy (call $input (i32.const 18) (i32.const 4)) (i64.const 9) (i64.const 3))
+                    (if (i32.ne (call $input (i32.const 8) (i32.const 6)) (i32.const -1)) (then unreachable))";
+        assert_eq!(run("copy size read write input", body)?, b"2345678923333");
         Ok(())
     }
 

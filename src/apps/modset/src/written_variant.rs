@@ -28,13 +28,20 @@ struct WrittenEdit {
     file: RelPath,
     /// By its name in `requires`.
     tool: String,
-    with: RelPath,
+    #[serde(default)]
+    args: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    with: BTreeMap<String, RelPath>,
 }
 
 pub fn read(written: WrittenVariant, requires: &BTreeMap<String, PackageId>) -> Result<Variant> {
-    let edit = |WrittenEdit { file, tool, with }| -> Result<Edit> {
-        let tool = written_settings::tool(&tool, requires)?;
-        Ok(Edit { file, tool, with })
+    let edit = |edit: WrittenEdit| -> Result<Edit> {
+        Ok(Edit {
+            file: edit.file,
+            tool: written_settings::tool(&edit.tool, requires)?,
+            args: edit.args,
+            with: edit.with,
+        })
     };
     Ok(Variant {
         source: written.source,

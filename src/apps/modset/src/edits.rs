@@ -1,11 +1,12 @@
 //! Changes to files that are about to be installed, whichever package they're from. Tools make them, which
 //! are packages too.
 
-use crate::chain::{self, Step};
+use crate::chain::{self, Request, Step};
 use crate::choice::Choices;
 use crate::collect::WantedFiles;
 use crate::content;
 use crate::dest::{self, Dest};
+use crate::manifest::{Edit, Package};
 use crate::own_files;
 use crate::package_id::PackageId;
 use crate::platform::AllChosen;
@@ -59,7 +60,7 @@ fn steps(
                 let step = Step {
                     by: PackageId::clone(id),
                     tool: tools::find(tools, packages, &edit.tool)?,
-                    request: own_files::one(chosen.package, &edit.with)?,
+                    request: request(chosen.package, edit)?,
                 };
                 anyhow::Ok((dest::resolve(&edit.file, exe_dir)?, step))
             };
@@ -71,21 +72,34 @@ fn steps(
     Ok(all.into_iter().map(ordered).collect())
 }
 
+fn request(package: &Package, edit: &Edit) -> Result<Request> {
+    let mut request = Request::new();
+    if !edit.args.is_empty() {
+        request.extend(chain::args(&edit.args)?);
+    }
+    for (name, path) in &edit.with {
+        request.insert(format!("with.{name}"), own_files::one(package, path)?);
+    }
+    Ok(request)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::collect::{self, Collected};
-    use crate::manifest::{Origin, Package};
+    use crate::manifest::Origin;
     use crate::platform;
     use crate::resolve::Packages;
     use crate::sandbox::tests::wasm;
     use std::path::Path;
 
-    /// What's in `a.txt` with these mods, which can use `join`: it puts `with` after the file.
+    /// What's in `a.txt` with these mods, which can use `join`: it puts the first thing it gets after the file.
     fn edited(dir: &Path, mods: &[&str]) -> Result<Vec<u8>> {
         let join = "(call $copy (i32.const 0) (i64.const 0) (call $size (i32.const 0)))
-                    (call $copy (i32.const 1) (i64.const 0) (call $size (i32.const 1)))";
-        std::fs::write(dir.join("join.wasm"), wasm("copy size", join)?)?;
+                    (call $copy (i32.const 1) (i64.const 0) (call $size (i32.const 1)))
+                    (drop (call $input (i32.const 8) (i32.const 6)))
+                    (drop (call $input (i32.const 14) (i32.const 4)))";
+        std::fs::write(dir.join("join.wasm"), wasm("copy size input", join)?)?;
         // One that's big enough to stay a file.
         std::fs::write(dir.join("a.txt"), "a".repeat(2000))?;
         std::fs::write(dir.join("b"), "b")?;
@@ -121,7 +135,7 @@ mod tests {
     }
 
     fn edit(file: &str, tool: &str, with: &str) -> String {
-        format!("[[platform.any.edits]]\nfile = '{file}'\ntool = '{tool}'\nwith = '{with}'\n")
+        format!("[[platform.any.edits]]\nfile = '{file}'\ntool = '{tool}'\nwith.a = '{with}'\n")
     }
 
     #[test]
@@ -139,6 +153,11 @@ mod tests {
         assert!(ends(&[&b, &c]).is_err(), "no order between packages");
         let after = format!("requires.p2 = 'github:t/p2'\n{c}");
         assert_eq!(ends(&[&b, &after])?, "bc", "one on top of the other");
+        let values = edit("x/a.txt", "join", "b").replace("with.a = 'b'", "args.k = [1, true]");
+        assert_eq!(ends(&[&values])?, r#"{"k":[1,true]}"#);
+        let error = ends(&[&b.replace("with.a", "with.b")]).err();
+        let error = error.map(|e| format!("{e:#}")).unwrap_or_default();
+        assert!(error.contains("no use for with.b"), "{error}");
         for (file, tool, with) in [
             ("x/other.txt", "join", "b"),
             ("x/a.txt", "base", "b"),

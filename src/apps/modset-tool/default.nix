@@ -21,7 +21,7 @@ stdenv.mkDerivation {
     cargo build --offline --locked --release --target wasm32-unknown-unknown
   '';
   installPhase = ''
-    install -Dm644 -t $out target/wasm32-unknown-unknown/release/${name}.wasm
+    install -Dm644 target/wasm32-unknown-unknown/release/${lib.replaceStrings [ "-" ] [ "_" ] name}.wasm $out/${name}.wasm
     cp ${dir + "/modset.toml"} $out/modset.toml
     cp ${dir + "/README.md"} $out/README.md
   '';

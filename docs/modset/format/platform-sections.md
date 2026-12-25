@@ -26,7 +26,8 @@ go before its own. See
 |---|---|
 | `file` | the [path](paths.md) of the file in the game folder |
 | `tool` | the [tool](../packages/tool.md) that makes the edit, by its name in `[requires]` |
-| `with` | what the tool goes by, like a patch: a file in this package |
+| `args` | values for the tool, by name. Its README says which it takes |
+| `with` | files in this package for the tool, by name, like `with.patch = "a.bps"` |
 
 ## Files on Nexus
 

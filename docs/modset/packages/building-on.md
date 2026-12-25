@@ -38,12 +38,12 @@ bps = "github:btrepp/game-mods#bps"
 [[platform.any.edits]]
 file = "BepInEx/plugins/big-notes/BigNotes.dll"
 tool = "bps"
-with = "BigNotes.bps"
+with.patch = "BigNotes.bps"
 ```
 
 `file` is its path in the game folder. `tool` is a name from `[requires]`, here for
 [one that applies BPS patches](https://github.com/btrepp/game-mods/tree/main/src/mods/bps), which work on any kind of
-file. `with` is the patch, in your package.
+file. `with.patch` is the patch, in your package.
 
 Make it with [Flips](https://github.com/Alcaro/Flips), from the file before and after:
 
@@ -57,6 +57,8 @@ flips --create --bps BigNotes.dll BigNotes.fixed.dll BigNotes.bps
 - It can edit files from any mod, but not [the game's own](../start/limits.md) yet, or a mod the player
   [installed themselves](../overrides/installed-yourself.md).
 
-If there's no tool for what you need, [make one](tool.md).
+Some tools aren't tied to an exact file, like
+[pak-drop](https://github.com/btrepp/game-mods/tree/main/src/mods/pak-drop) for Unreal mods. Use one instead of a patch
+if you can, as it keeps working when their mod updates. If there's no tool for what you need, [make one](tool.md).
 
 You can also add files, with `files` as in [a mod of your own](your-mod.md).

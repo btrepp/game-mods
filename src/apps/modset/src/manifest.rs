@@ -74,8 +74,10 @@ pub struct Edit {
     pub file: RelPath,
     /// The package that makes it, which this one requires.
     pub tool: PackageId,
-    /// What the tool goes by, in the package that wants the edit.
-    pub with: RelPath,
+    /// Values for the tool, by name.
+    pub args: BTreeMap<String, serde_json::Value>,
+    /// Files for the tool, by name, in the package that wants the edit.
+    pub with: BTreeMap<String, RelPath>,
 }
 
 /// What Steam's launch option has to do.

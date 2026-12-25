@@ -4,32 +4,45 @@ use crate::files::{Files, Input};
 
 #[derive(Default)]
 pub struct Memory {
-    file: Vec<u8>,
-    request: Vec<u8>,
+    /// With their names.
+    inputs: Vec<(String, Vec<u8>)>,
     pub made: Vec<u8>,
     pub note: String,
 }
 
-pub fn memory(file: &[u8], request: &[u8]) -> Memory {
+/// What's been made so far. The others are numbered from 0.
+const MADE: Input = Input(u32::MAX);
+
+pub fn memory(inputs: &[(&str, &[u8])]) -> Memory {
+    let input = |(name, bytes): &(&str, &[u8])| ((*name).to_owned(), bytes.to_vec());
     Memory {
-        file: file.to_vec(),
-        request: request.to_vec(),
+        inputs: inputs.iter().map(input).collect(),
         ..Memory::default()
     }
 }
 
 fn piece(files: &Memory, input: Input, at: u64, len: u64) -> impl Iterator<Item = u8> {
-    let from = match input {
-        Input::File => &files.file,
-        Input::Request => &files.request,
-        Input::Made => &files.made,
+    let from = if input == MADE {
+        Some(&files.made)
+    } else {
+        let number = usize::try_from(input.0).ok();
+        let input = number.and_then(|number| files.inputs.get(number));
+        input.map(|(_, bytes)| bytes)
     };
     let skip = usize::try_from(at).unwrap_or(usize::MAX);
     let take = usize::try_from(len).unwrap_or(usize::MAX);
-    from.iter().copied().skip(skip).take(take)
+    from.into_iter().flatten().copied().skip(skip).take(take)
 }
 
 impl Files for Memory {
+    fn find(&self, name: &str) -> Option<Input> {
+        if name == "made" {
+            return Some(MADE);
+        }
+        let at = self.inputs.iter().position(|(input, _)| input == name)?;
+        u32::try_from(at).ok().map(Input)
+    }
+
     fn size(&self, input: Input) -> u64 {
         u64::try_from(piece(self, input, 0, u64::MAX).count()).unwrap_or(u64::MAX)
     }

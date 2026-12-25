@@ -55,12 +55,12 @@ mod tests {
     fn sets_values_and_takes_them_back() -> Result<()> {
         let file = "[Logging]\nOn = true\nLevel = All\n";
         let request = r#"{"Logging": {"Level": "All", "On": false}, "top": 1.0}"#;
-        let mut files = memory(file.as_bytes(), request.as_bytes());
+        let mut files = memory(&[("file", file.as_bytes()), ("args", request.as_bytes())]);
         values::edit::<Ini>(&mut files)?;
         let made = String::from_utf8(files.made)?;
         assert_eq!(made, "top = 1.0\n[Logging]\nOn = false\nLevel = All\n");
         let undo = |text: &str| -> Result<String> {
-            let mut undone = memory(text.as_bytes(), files.note.as_bytes());
+            let mut undone = memory(&[("file", text.as_bytes()), ("note", files.note.as_bytes())]);
             values::undo::<Ini>(&mut undone)?;
             Ok(String::from_utf8(undone.made)?)
         };
@@ -69,7 +69,10 @@ mod tests {
         assert_eq!(undo(&changed)?, format!("top = 2.0\n{file}"));
         // Doing it again changes nothing, down to the end of the last line.
         let text = "[Logging]\nLevel=All\nOn=false\n[X]\ntop=1.0";
-        let mut again = memory(text.as_bytes(), br#"{"X": {"top": 1.0}}"#);
+        let mut again = memory(&[
+            ("file", text.as_bytes()),
+            ("args", br#"{"X": {"top": 1.0}}"#),
+        ]);
         values::edit::<Ini>(&mut again)?;
         assert_eq!((again.made, again.note), (text.into(), String::new()));
         Ok(())
@@ -78,7 +81,7 @@ mod tests {
     #[test]
     fn refuses_what_an_ini_file_cant_have() {
         for request in [r#"{"a": {"b": {"c": 1}}}"#, r#"{"a": [1]}"#, "3", "x"] {
-            let mut files = memory(b"", request.as_bytes());
+            let mut files = memory(&[("file", b""), ("args", request.as_bytes())]);
             assert!(values::edit::<Ini>(&mut files).is_err(), "{request}");
         }
     }

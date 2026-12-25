@@ -10,7 +10,7 @@ mod modset;
 #[cfg(feature = "values")]
 pub mod values;
 
-pub use files::{Files, Input, text};
+pub use files::{Files, Input, input, text};
 pub use memory::{Memory, memory};
 #[cfg(target_arch = "wasm32")]
 pub use modset::run;

@@ -9,6 +9,7 @@ pub const TOO_BIG: &str = "a number in the patch is too big";
 const BUFFER: usize = 4096;
 
 pub struct Reader {
+    patch: Input,
     pub at: u64,
     /// Where its checksums start.
     pub end: u64,
@@ -18,8 +19,9 @@ pub struct Reader {
     len: usize,
 }
 
-pub fn reader(at: u64, end: u64) -> Reader {
+pub fn reader(patch: Input, at: u64, end: u64) -> Reader {
     Reader {
+        patch,
         at,
         end,
         buffer: [0; BUFFER],
@@ -45,7 +47,7 @@ fn byte(files: &impl Files, reader: &mut Reader) -> Result<u8> {
     reader.len = left.min(BUFFER);
     reader.from = at;
     let part = reader.buffer.get_mut(..reader.len).context(SHORT)?;
-    files.read(Input::Request, at, part);
+    files.read(reader.patch, at, part);
     buffered(reader, at).context(SHORT)
 }
 

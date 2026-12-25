@@ -45,7 +45,7 @@ pub fn collect(
             let step = Step {
                 by: by.clone(),
                 tool,
-                request: Content::Here(serde_json::to_vec(values)?),
+                request: chain::args(values)?,
             };
             all.entry(dest).or_default().push(step);
         }

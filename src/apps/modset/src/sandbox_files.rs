@@ -5,8 +5,9 @@ use anyhow::{Context, Result, bail};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
 
-/// What's been made so far, which can be read like the others.
-pub const MADE: u32 = u32::MAX;
+/// What's been made so far, which can be read like the others. The highest that isn't below zero in
+/// WebAssembly, as that's for no input.
+pub const MADE: u32 = u32::MAX >> 1;
 
 /// Copied at once, at most.
 const CHUNK: u64 = if cfg!(test) { 16 } else { 1 << 20 };
@@ -16,21 +17,33 @@ struct Sized {
     size: u64,
 }
 
+struct Input {
+    name: String,
+    /// Whether the tool asked for it.
+    is_used: bool,
+    file: Sized,
+}
+
 pub struct Files {
-    inputs: Vec<Sized>,
+    /// The file to change comes first.
+    inputs: Vec<Input>,
     made: Sized,
     /// How big it can get.
     most: u64,
 }
 
-/// `made` is an empty file.
-pub fn open(inputs: Vec<File>, made: File, most: u64) -> Result<Files> {
-    let sized = |file: File| -> Result<Sized> {
+/// The inputs have names. `made` is an empty file.
+pub fn open(inputs: Vec<(String, File)>, made: File, most: u64) -> Result<Files> {
+    let input = |(name, file): (String, File)| -> Result<Input> {
         let size = file.metadata()?.len();
-        Ok(Sized { file, size })
+        Ok(Input {
+            name,
+            is_used: false,
+            file: Sized { file, size },
+        })
     };
     Ok(Files {
-        inputs: inputs.into_iter().map(sized).collect::<Result<_>>()?,
+        inputs: inputs.into_iter().map(input).collect::<Result<_>>()?,
         made: Sized {
             file: made,
             size: 0,
@@ -44,6 +57,25 @@ pub fn made(files: Files) -> File {
     files.made.file
 }
 
+/// The number of an input, if there's one by that name.
+pub fn number(files: &mut Files, name: &[u8]) -> Option<u32> {
+    if name == b"made" {
+        return Some(MADE);
+    }
+    let at = files
+        .inputs
+        .iter()
+        .position(|i| i.name.as_bytes() == name)?;
+    files.inputs.get_mut(at)?.is_used = true;
+    u32::try_from(at).ok()
+}
+
+/// One that came with the file to change, and that the tool never asked for.
+pub fn unused(files: &Files) -> Option<&str> {
+    let unused = files.inputs.iter().skip(1).find(|input| !input.is_used);
+    unused.map(|input| input.name.as_str())
+}
+
 pub fn size(files: &Files, input: u32) -> Result<u64> {
     Ok(find(files, input)?.size)
 }
@@ -53,7 +85,8 @@ fn find(files: &Files, input: u32) -> Result<&Sized> {
         return Ok(&files.made);
     }
     let input = usize::try_from(input)?;
-    files.inputs.get(input).context("there's no such input")
+    let input = files.inputs.get(input);
+    Ok(&input.context("there's no such input")?.file)
 }
 
 /// The file, ready to be read from there.
@@ -160,10 +193,10 @@ mod tests {
     use super::*;
 
     fn files(inputs: &[&[u8]], most: u64) -> Result<Files> {
-        let file = |bytes: &&[u8]| -> Result<File> {
+        let file = |bytes: &&[u8]| -> Result<(String, File)> {
             let mut file = tempfile::tempfile()?;
             file.write_all(bytes)?;
-            Ok(file)
+            Ok((String::from_utf8_lossy(bytes).into_owned(), file))
         };
         let inputs = inputs.iter().map(file).collect::<Result<_>>()?;
         open(inputs, tempfile::tempfile()?, most)
@@ -188,6 +221,18 @@ mod tests {
         let mut two = [0; 2];
         read(&files, 1, 1, &mut two)?;
         assert_eq!(&two, b"bc");
+        Ok(())
+    }
+
+    #[test]
+    fn finds_inputs_by_name() -> Result<()> {
+        let mut files = files(&[b"file", b"args", b"with.a"], 100)?;
+        assert_eq!(number(&mut files, b"made"), Some(MADE));
+        assert_eq!(number(&mut files, b"with.a"), Some(2));
+        assert_eq!(number(&mut files, b"with.b"), None);
+        assert_eq!(unused(&files), Some("args"));
+        assert_eq!(number(&mut files, b"args"), Some(1));
+        assert_eq!(unused(&files), None);
         Ok(())
     }
 

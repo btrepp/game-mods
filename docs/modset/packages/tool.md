@@ -3,6 +3,7 @@
 A tool changes files for other mods, while modset installs them. These are ours:
 
 - [bps](https://github.com/btrepp/game-mods/tree/main/src/mods/bps) applies patches
+- [pak-drop](https://github.com/btrepp/game-mods/tree/main/src/mods/pak-drop) drops files from Unreal paks
 - [ini](https://github.com/btrepp/game-mods/tree/main/src/mods/ini) and
   [json](https://github.com/btrepp/game-mods/tree/main/src/mods/json) set values in settings files
 
@@ -20,13 +21,13 @@ mods install, or for [settings files](../format/settings.md).
 
 ## Requests
 
-modset runs the tool once for each thing that a mod wants done to a file. Each time, it gets the file as the one before
-it left it, so it never has to know about other mods.
+modset runs the tool once for each request: one thing that a mod wants done to a file. Each time, it gets the file as
+the one before it left it, so it never has to know about other mods.
 
-| Used for | The request is |
+| Used for | It gets |
 |---|---|
-| edits | the file that the mod gives in `with` |
-| settings | the mod's values for that file, as JSON |
+| edits | the values that the mod has in `args`, and the files in `with` |
+| settings | the mod's values for that file, as `args` |
 
 What a mod wants goes over what the packages it requires want, so the set's own requests come last.
 
@@ -46,18 +47,24 @@ The program exports its memory as `memory`, and these, which have no parameters:
 | `edit` | makes the new file |
 | `undo` | makes the file as it was before. Only needed for settings |
 
-Both have two inputs, and make a file from start to end:
+Both make a file from start to end, out of inputs that have names:
 
 | Input | Is |
 |---|---|
-| `0` | the file |
-| `1` | the request. For `undo`, the note |
-| `0xffffffff` | what it's made so far |
+| `file` | the file to change |
+| `args` | the values, as a JSON object. Only there if the mod has some |
+| `with.patch` | the file that the mod has as `with.patch`, and the same for any other name |
+| `note` | for `undo`, instead of the two above: the note |
+| `made` | what it's made so far |
 
-They do it by calling these, imported from `modset`:
+If a mod gives `args` or a file that `edit` never asks for, modset stops, as the name is likely misspelled. For names
+in `args`, the tool has to check that itself.
+
+The program does all of it by calling these, imported from `modset`:
 
 | Function | Does |
 |---|---|
+| `input(name: i32, len: i32) -> i32` | gives the number of an input, for the functions below. It's -1 if there's none by that name |
 | `size(input: i32) -> i64` | says how big an input is |
 | `read(input: i32, at: i64, to: i32, len: i32)` | puts a piece of an input in the tool's memory, at `to` |
 | `copy(input: i32, at: i64, len: i64)` | adds a piece of an input to the new file |
