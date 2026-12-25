@@ -2,10 +2,15 @@
 
 use std::io::{IsTerminal, Write};
 
+/// Whether there's a player to answer.
+pub fn can() -> bool {
+    std::io::stdin().is_terminal() && std::io::stdout().is_terminal()
+}
+
 /// No, unless they say so. A script is never asked.
 pub fn yes(question: &str) -> bool {
     let (input, mut output) = (std::io::stdin(), std::io::stdout());
-    if !input.is_terminal() || !output.is_terminal() {
+    if !can() {
         return false;
     }
     let mut answer = String::new();

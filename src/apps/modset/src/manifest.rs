@@ -8,6 +8,7 @@ use crate::git_folder::GitFolder;
 use crate::git_object::ObjectId;
 use crate::link::Link;
 use crate::lock::Locked;
+use crate::nexus_file::{self, NexusFile};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
 use crate::rel_path::RelPath;
@@ -110,12 +111,26 @@ pub enum SourcePlace {
     Url(Link),
     /// Where the player can get it, if it can't be linked to.
     Page(Link),
+    /// The same, for one on Nexus.
+    Nexus(NexusFile),
+}
+
+/// The page that the player has to get it from, if they have to.
+pub fn page(place: &SourcePlace) -> Result<Option<Link>> {
+    match place {
+        SourcePlace::Url(_) => Ok(None),
+        SourcePlace::Page(page) => Ok(Some(page.clone())),
+        SourcePlace::Nexus(file) => nexus_file::page(file).map(Some),
+    }
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WrittenSource {
-    url: Option<Link>,
+    url: Option<String>,
+    /// Whether a person has to download it there.
+    interactive: Option<bool>,
+    /// How that was written before.
     page: Option<Link>,
     sha256: Digest,
 }
@@ -123,12 +138,20 @@ struct WrittenSource {
 impl TryFrom<WrittenSource> for Source {
     type Error = anyhow::Error;
     fn try_from(written: WrittenSource) -> Result<Self> {
+        let interactive = written.interactive;
         let place = match (written.url, written.page) {
-            (Some(url), None) => SourcePlace::Url(url),
-            (None, Some(page)) => SourcePlace::Page(page),
-            (Some(_), Some(_)) | (None, None) => {
-                bail!("a source has either a url, or a page if it can't be linked to")
-            }
+            (Some(url), None) if nexus_file::is_nexus(&url) => match interactive {
+                None => SourcePlace::Nexus(url.as_str().try_into()?),
+                Some(_) => bail!("leave out interactive: for Nexus it depends on the player"),
+            },
+            (Some(url), None) if interactive == Some(true) => match Link::try_from(url)? {
+                page if page.as_str().starts_with("https://") => SourcePlace::Page(page),
+                other => bail!("{other} isn't a web page, so it can't be interactive"),
+            },
+            (Some(url), None) => SourcePlace::Url(url.try_into()?),
+            (None, Some(page)) if interactive.is_none() => SourcePlace::Page(page),
+            (_, Some(_)) => bail!("write a page as url, with interactive = true"),
+            (None, None) => bail!("a source needs a url"),
         };
         Ok(Self {
             place,
@@ -186,5 +209,40 @@ pub fn fetched(Definition { manifest, game }: Definition, origin: Origin) -> Fet
     Fetched {
         package: Package { origin, manifest },
         game,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_source_is_one_kind() {
+        let kind = |text: &str| {
+            let text = format!("{text}\nsha256 = '{}'", "0".repeat(64));
+            let source = toml::from_str::<Source>(&text).ok()?;
+            Some(match source.place {
+                SourcePlace::Url(_) => "url",
+                SourcePlace::Page(_) => "page",
+                SourcePlace::Nexus(_) => "nexus",
+            })
+        };
+        for (text, is) in [
+            ("url = 'https://a.b/c.zip'", "url"),
+            ("url = 'https://a.b/c.zip'\ninteractive = false", "url"),
+            ("url = 'https://a.b/c'\ninteractive = true", "page"),
+            ("page = 'https://a.b/c'", "page"),
+            ("url = 'nxm://a/mods/1/files/2'", "nexus"),
+        ] {
+            assert_eq!(kind(text), Some(is), "{text}");
+        }
+        for bad in [
+            "interactive = true",
+            "url = 'file:///c'\ninteractive = true",
+            "url = 'nxm://a/mods/1/files/2'\ninteractive = true",
+            "url = 'https://a.b/c'\npage = 'https://a.b/c'",
+        ] {
+            assert_eq!(kind(bad), None, "{bad}");
+        }
     }
 }

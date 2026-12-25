@@ -22,7 +22,7 @@ crc32fast = "1"
 sha1 = "0.10"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nix = { version = "0.32", default-features = false, features = ["fs"] }
+nix = { version = "0.32", default-features = false, features = ["fs", "inotify"] }
 x11rb = { version = "0.14", default-features = false, features = ["image"] }
 evdev = "0.13"
 fontdue = "0.9"

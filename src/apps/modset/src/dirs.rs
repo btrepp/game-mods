@@ -30,6 +30,15 @@ pub fn state() -> Result<PathBuf> {
     Ok(base(&["XDG_STATE_HOME", "LOCALAPPDATA"], ".local/state")?.join("games"))
 }
 
+/// One of the desktop's own folders, rather than modset's.
+pub fn xdg(var: &str, fallback: &str) -> Result<PathBuf> {
+    let set = std::env::var_os(var).map(PathBuf::from);
+    match set.filter(|dir| dir.is_absolute()) {
+        Some(dir) => Ok(dir),
+        None => Ok(home()?.join(fallback)),
+    }
+}
+
 /// The full path, without the prefix that Windows puts in front.
 pub fn full(path: &Path) -> std::io::Result<PathBuf> {
     let full = path.canonicalize()?;

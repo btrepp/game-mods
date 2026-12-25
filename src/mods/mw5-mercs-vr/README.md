@@ -23,7 +23,7 @@ modset add mw5-mercs github:btrepp/game-mods#mw5-mercs-vr
 modset apply mw5-mercs
 ```
 
-MechWarriorVR is only on Nexus, so `apply` tells you to download it and where to put it. Then apply again.
+MechWarriorVR is only on Nexus, so `apply` offers to open its page. Download it there, and `apply` goes on by itself.
 
 If you installed this before with `install.sh`, run that with `--uninstall` first. If you did it by hand, undo
 that first.

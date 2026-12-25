@@ -6,4 +6,7 @@ and the applied set. The records are in:
 - `~/.local/state/modset/games` on Linux and macOS
 - `%LOCALAPPDATA%\modset\games` on Windows
 
+The [launch commands](../sets/launch-options.md#commands-from-mods) you agreed to are in `agreed-commands.json`, next to
+that folder.
+
 Don't delete these records while mods are installed. Without them, modset can't update or remove its files.

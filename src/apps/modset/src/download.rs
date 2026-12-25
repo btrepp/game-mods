@@ -64,7 +64,7 @@ pub fn keep(
         return Ok(bytes);
     }
     if let Some(file) = manual::file(sha256)? {
-        let bytes = std::fs::read(file).with_context(|| file.display().to_string())?;
+        let bytes = std::fs::read(&file).with_context(|| file.display().to_string())?;
         if digest::of(&bytes) == *sha256 {
             return Ok(bytes);
         }
@@ -72,10 +72,23 @@ pub fn keep(
     let bytes = get()?;
     let got = digest::of(&bytes);
     if got != *sha256 {
+        if is_web_page(&bytes) {
+            bail!(
+                "{place} is a web page, not a file; if a person has to download it there, its package needs source.interactive = true"
+            );
+        }
         bail!("{place} has changed: its checksum should be {sha256}, but it's {got}");
     }
     store(&bytes)?;
     Ok(bytes)
+}
+
+/// What sites give in place of a file, to log in for one.
+fn is_web_page(bytes: &[u8]) -> bool {
+    let start = bytes.get(..bytes.len().min(512)).unwrap_or_default();
+    let start = String::from_utf8_lossy(start).to_lowercase();
+    let start = start.trim_start_matches('\u{feff}').trim_start();
+    start.starts_with("<!doctype html") || start.starts_with("<html")
 }
 
 /// Whether `keep` has it without getting it.
@@ -91,4 +104,17 @@ pub fn store(bytes: &[u8]) -> Result<()> {
 
 fn cached(sha256: &Digest) -> Result<PathBuf> {
     Ok(dirs::cache()?.join(sha256.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_a_web_page() {
+        assert!(is_web_page(b"\n<!DOCTYPE html>\n<html>"));
+        assert!(is_web_page(b"<html lang='en'>"));
+        assert!(!is_web_page(b"PK\x03\x04 <html>"));
+        assert!(!is_web_page(b""));
+    }
 }

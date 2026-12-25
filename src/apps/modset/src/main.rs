@@ -19,6 +19,7 @@ macro_rules! say {
     }};
 }
 
+mod agreed;
 mod app_data;
 mod app_id;
 mod archive;
@@ -26,6 +27,9 @@ mod args;
 mod ask;
 mod auto_update;
 mod bps;
+mod browser;
+mod browser_downloads;
+mod by_hand;
 #[cfg(target_os = "linux")]
 mod canvas;
 mod channel;
@@ -70,6 +74,7 @@ mod menu;
 #[cfg(target_os = "linux")]
 mod menu_look;
 mod moving;
+mod nexus_file;
 mod old_locks;
 mod over;
 mod package_id;
@@ -258,6 +263,9 @@ fn update(
     };
     let game = &in_layer(game, overlay)?;
     warn_missing(game, overrides, &chosen, exe_dir)?;
+    let commands = launch::commands(&chosen, packages);
+    agreed::show(&commands);
+    by_hand::get(&chosen, overrides, how == How::Apply)?;
     let collect::Collected {
         mut wanted,
         replaced,
@@ -305,6 +313,7 @@ fn update(
         if how == How::Apply && changes && game::is_running(game) {
             bail!("nothing changed: quit the game first");
         }
+        agreed::check(&commands, how == How::Apply)?;
         let state = match &leaving {
             Some(leaving) => write::apply(leaving.from, &leaving.plan, &state, state.set.clone())?,
             None => state,

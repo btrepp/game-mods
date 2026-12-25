@@ -1,7 +1,9 @@
 # Is it safe?
 
-- Installing a package doesn't run anything from it. The mods do run in the game, so only use ones you
-  trust.
+- Installing a package doesn't run anything from it. The mods do run when you play, and can do whatever a program can,
+  so only use ones you trust.
+- If a mod starts the game with [a command of its own](../sets/launch-options.md#commands-from-mods), modset shows it
+  and asks first.
 - On Linux, the game's folder usually [isn't changed](../sets/where-files-go.md). Where modset copies mods in,
   `unapply` takes them out again.
 - modset only changes files it wrote, and single settings in your files. Some mods need a file of the game's out

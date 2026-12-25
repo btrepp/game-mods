@@ -1,6 +1,7 @@
 //! The game's Steam launch option: which one it should have, and seeing to it in the way that
 //! the player chose.
 
+use crate::agreed::Commands;
 use crate::ask;
 use crate::control::Control;
 use crate::game::{Game, InSteam};
@@ -34,6 +35,15 @@ enum Step {
     Conflict(String),
 }
 
+/// Those that packages say, except where another here settles it.
+pub fn commands<'a>(packages: &AllChosen<'a>, all: &Packages) -> Commands<'a> {
+    let said = packages
+        .iter()
+        .filter_map(|(id, p)| Some((*id, platform::command(p)?)))
+        .collect();
+    resolve::outermost(all, said)
+}
+
 /// `all` has the packages with nothing of their own too, and `env` is what goes in front.
 pub fn wanted(
     set: &PackageId,
@@ -43,13 +53,9 @@ pub fn wanted(
 ) -> Wanted {
     let listed = packages.get(set);
     let listed = listed.is_some_and(|set| platform::command(set).is_some());
-    let said = packages
-        .iter()
-        .filter_map(|(id, p)| Some((*id, platform::command(p)?.clone())))
-        .collect();
-    let mut needed: BTreeSet<String> = resolve::outermost(all, said)
+    let mut needed: BTreeSet<String> = commands(packages, all)
         .into_iter()
-        .map(|(_, command)| command)
+        .map(|(_, command)| command.clone())
         .collect();
     if needed.is_empty() && env.is_some() {
         needed.insert("%command%".to_owned());

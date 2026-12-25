@@ -9,12 +9,24 @@ same for all of them.
 | `files."from" = "to"` | a file or folder in the package, and its [path](paths.md) in the game folder. A folder brings everything in it. `"."` is the top |
 | `patches."file" = "patch"` | the [path](paths.md) of a file that this or another package installs, and a BPS patch for it in this package. See [an example](../packages/building-on.md) |
 | `hide = ["path"]` | the game's own files or folders that have to be out of the way, by their [path](paths.md). modset hides or renames them, and puts them back when you uninstall the mod |
-| `source.url` | someone else's archive to take the files from, instead of the package. An `https://` or `file:///` link |
-| `source.page` | instead of `source.url`, the web page it's on, for a download that needs an account. Players [get it themselves](../sets/manual-downloads.md) |
+| `source.url` | someone else's archive to take the files from, instead of the package. An `https://` or `file:///` link, or [a file on Nexus](#files-on-nexus) |
+| `source.interactive` | `true` if a person has to download it, like when the site wants an account. `source.url` is then the web page it's on, and players [get it in their browser](../sets/manual-downloads.md). Not for Nexus, where modset knows |
 | `source.sha256` | that archive's checksum, in lower case. Needed with a `source` |
-| `launch.command` | what to run instead of the game, as in a Steam launch option. `%command%` is the game |
+| `launch.command` | what to run instead of the game, as in a Steam launch option. `%command%` is the game. Players [have to agree to it](../sets/launch-options.md#commands-from-mods) |
 
 With a `source`, `files` come from that archive. Patches always come from the package.
+
+## Files on Nexus
+
+`nxm://<game>/mods/<mod>/files/<file>` is one exact file on Nexus Mods, like
+`nxm://mechwarrior5mercenaries/mods/1009/files/13475`. The names and numbers are in the address of its download page:
+`nexusmods.com/<game>/mods/<mod>?tab=files&file_id=<file>`. Leave out the `?key=…` that Nexus's own `nxm://` links
+have, as that's only for you.
+
+Players [get it in their browser](../sets/manual-downloads.md). modset doesn't take over `nxm://` links from other mod
+managers.
+
+## Proton
 
 On Proton, modset sets `WINEDLLOVERRIDES` for every DLL that goes next to the game's program. Packages don't
 have to.

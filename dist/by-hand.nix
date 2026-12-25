@@ -36,6 +36,14 @@ let
     if full == "." then "the top of the game folder" else "`${full}`";
   file = path: if path == "." then "everything" else "`${path}`";
 
+  # A file on Nexus is written nxm://game/mods/12/files/345, which has a page to get it from.
+  download = source:
+    let nexus = builtins.match "nxm://([a-z0-9]+)/mods/([0-9]+)/files/([0-9]+)" source.url; in
+    if source.interactive or false then "Get the file from <${source.url}>"
+    else if nexus != null then
+      "Get the file from <https://www.nexusmods.com/${lib.elemAt nexus 0}/mods/${lib.elemAt nexus 1}?tab=files&file_id=${lib.elemAt nexus 2}>"
+    else "Download <${source.url}>";
+
   copy = game: build: count: number: name:
     let v = variant build name; p = definitions.${name}; in
     lib.optional (v.files or { } != { }) (''
@@ -44,7 +52,7 @@ let
     '' + (if v ? source then ''
       ${p.description}
 
-      ${if v.source ? page then "Get the file from <${v.source.page}>" else "Download <${v.source.url}>"} and unpack it.
+      ${download v.source} and unpack it.
       Its SHA-256 checksum should be `${v.source.sha256}`.
     '' else if number == count then ''
       These are in the zip that this file came in.

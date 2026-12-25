@@ -73,5 +73,21 @@ example is REFramework:
 
 For a new version, change `url` and `sha256`, and check that `files` is still right.
 
-If the download needs an account, like on Nexus, use `source.page` with the address of its page instead
-of `source.url`. Players then [download it themselves](../sets/manual-downloads.md).
+## Downloads that need an account
+
+For a mod on Nexus, point at the exact file:
+
+```toml
+source.url = "nxm://mechwarrior5mercenaries/mods/1009/files/13475"
+```
+
+[Where to find those numbers](../format/platform-sections.md#files-on-nexus).
+
+For another site, give the address of the download's page, and say that a person has to get it:
+
+```toml
+source.url = "https://example.com/mods/song-timer"
+source.interactive = true
+```
+
+Either way, players [download it in their browser](../sets/manual-downloads.md).

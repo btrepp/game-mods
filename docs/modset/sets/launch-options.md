@@ -48,6 +48,14 @@ launch.command = "mangohud ./run_bepinex.sh %command%"
 
 On Proton, modset adds the `WINEDLLOVERRIDES` that the mods need, so leave that out.
 
+## Commands from mods
+
+Some mods start the game with a command of their own. It can run anything on your computer, so `plan` shows it, and
+`apply` asks if you trust it. It asks again if the command changes.
+
+It can't ask in a script, or when you pick a set as a game starts. Apply the set in a terminal first, or put the
+command in your set as above. modset doesn't ask about your own.
+
 ## Without a restart
 
 `"debug"` uses Steam's debug interface. To turn that on, create this file and restart Steam:

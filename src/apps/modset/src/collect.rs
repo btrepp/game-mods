@@ -2,11 +2,10 @@
 
 use crate::archive::{self, Picked};
 use crate::bps;
-use crate::choice::{Choice, Choices};
+use crate::choice::Choices;
 use crate::content::{self, Content};
 use crate::dest::{self, Dest};
 use crate::digest::{self, Digest};
-use crate::dirs;
 use crate::download;
 use crate::folder;
 use crate::git_files;
@@ -19,6 +18,7 @@ use crate::rel_path::RelPath;
 use crate::unpack::Archive;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
+use std::fmt::Display;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -51,7 +51,6 @@ pub fn files(
     exe_dir: Option<&RelPath>,
     choices: &Choices,
 ) -> Result<Collected> {
-    by_hand(packages, choices)?;
     let mut claims: BTreeMap<Dest, Vec<Claim>> = BTreeMap::new();
     for (id, chosen) in packages {
         let choice = choices.get(id);
@@ -73,36 +72,6 @@ pub fn files(
     let mut all = over::settle(claims, choices)?;
     patch(&mut all.wanted, packages, exe_dir, choices)?;
     Ok(all)
-}
-
-/// Stops if there are downloads that only the player can get, and says which, all at once.
-fn by_hand(packages: &AllChosen, choices: &Choices) -> Result<()> {
-    let mut pages = Vec::new();
-    for (id, chosen) in packages {
-        let theirs = |choice: &Choice| choice.external || choice.source.is_some();
-        if choices.get(id).is_some_and(theirs) {
-            continue;
-        }
-        for source in chosen.parts.iter().filter_map(|part| part.source.as_ref()) {
-            if let SourcePlace::Page(page) = &source.place
-                && !download::have(&source.sha256)?
-            {
-                let sha256 = &source.sha256;
-                pages.push(format!("\n  {page}\n    for {id}, sha256 {sha256}"));
-            }
-        }
-    }
-    if pages.is_empty() {
-        return Ok(());
-    }
-    let dir = dirs::manual()?;
-    std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
-    bail!(
-        "download these yourself, and put them in {} as they are:{}\n\
-         If one is there already, it's another version than the package is for.",
-        dir.display(),
-        pages.concat()
-    )
 }
 
 /// Files that the packages the player installed themselves should have, as far as they name them.
@@ -136,10 +105,15 @@ pub fn missing(
 fn archive(source: &Source, mirror: Option<&Link>) -> Result<Vec<u8>> {
     match (mirror, &source.place) {
         (Some(url), _) | (None, SourcePlace::Url(url)) => download::archive(url, &source.sha256),
-        (None, SourcePlace::Page(page)) => download::keep(&source.sha256, page, || {
-            bail!("only the player can download it")
-        }),
+        (None, SourcePlace::Page(page)) => theirs(source, page),
+        (None, SourcePlace::Nexus(file)) => theirs(source, file),
     }
+}
+
+fn theirs(source: &Source, place: &impl Display) -> Result<Vec<u8>> {
+    download::keep(&source.sha256, place, || {
+        bail!("only the player can download it")
+    })
 }
 
 fn shipped(chosen: &Chosen, part: &Variant, mirror: Option<&Link>) -> Result<Vec<Picked>> {

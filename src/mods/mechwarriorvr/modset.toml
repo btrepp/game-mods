@@ -3,7 +3,7 @@ tags = ["vr"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [platform.windows-x64]
-source.page = "https://www.nexusmods.com/mechwarrior5mercenaries/mods/1009"
+source.url = "nxm://mechwarrior5mercenaries/mods/1009/files/13475"
 source.sha256 = "c033f2dadf96c96c6b451a0a90a69620f7e78eca30201adc3f01a8793c3e980f"
 files."MechWarriorVR" = "MW5Mercs/Mods/MechWarriorVR"
 
