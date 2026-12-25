@@ -61,6 +61,7 @@ mod git_folder;
 mod git_object;
 mod github;
 mod held;
+mod held_at;
 mod hide;
 mod home;
 mod launch;
@@ -115,6 +116,7 @@ mod undone;
 mod unpack;
 mod update_sets;
 mod vdf;
+mod version;
 #[cfg(target_os = "linux")]
 mod which_set;
 #[cfg(target_os = "linux")]
@@ -268,7 +270,7 @@ fn update(
     overrides: &Choices,
     packages: &Packages,
 ) -> Result<()> {
-    report::game(game, packages, overrides);
+    report::game(game, packages, overrides, &held_at::settle(packages)?);
     anti_cheat::warn(game, packages);
     let homes = &home::find(packages)?;
     let platform = detect::platform(&game.dir);

@@ -15,12 +15,15 @@ use crate::lock::{self, Locked};
 use crate::manifest::{self, Fetched, Origin, OwnArchive, OwnFiles};
 use crate::package_id::PackageId;
 use crate::unpack::Archive;
+use crate::version::{self, Version};
 use anyhow::{Context, Result, bail};
 use std::path::Path;
 
-/// `config` is the folder with the player's files.
+/// `config` is the folder with the player's files. `at` is about the package's own address, so it doesn't count
+/// if the set gets it elsewhere.
 pub fn package(
     id: &PackageId,
+    at: Option<&Version>,
     place: Option<&PackagePlace>,
     picks: &[Locked],
     config: &Path,
@@ -36,7 +39,7 @@ pub fn package(
             game: None,
         }),
         PackageId::GitHub(_) | PackageId::Git(_) | PackageId::Link(_) | PackageId::GameIn(_) => {
-            download(id, from, picks)
+            download(id, from, at.filter(|_| from.is_none()), picks)
         }
     }
 }
@@ -49,11 +52,17 @@ enum Got {
 }
 
 /// `from` is what the set says to use instead.
-fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Result<Fetched> {
+fn download(
+    id: &PackageId,
+    from: Option<&PackageId>,
+    at: Option<&Version>,
+    picks: &[Locked],
+) -> Result<Fetched> {
     let place = from.unwrap_or(id);
-    let (locked, got) = match lock::get(picks, id).filter(|l| l.from.as_ref() == from) {
+    let fits = |l: &&Locked| l.from.as_ref() == from && at.is_none_or(|at| version::is_at(l, at));
+    let (locked, got) = match lock::get(picks, id).filter(fits) {
         Some(locked) => (locked.clone(), again(place, locked)?),
-        None => newest(id, from)?,
+        None => pick(id, from, at)?,
     };
     let (definition, files) = open(place, &locked, got).with_context(|| {
         format!(
@@ -107,7 +116,8 @@ fn alone(url: &Link) -> File {
     name.and_then(definition::called).unwrap_or(File::Mod)
 }
 
-fn newest(id: &PackageId, from: Option<&PackageId>) -> Result<(Locked, Got)> {
+/// That version, or else the newest.
+fn pick(id: &PackageId, from: Option<&PackageId>, at: Option<&Version>) -> Result<(Locked, Got)> {
     let place = from.unwrap_or(id);
     let locked = |release, commit, url: &Link, bytes: &[u8]| Locked {
         name: id.clone(),
@@ -119,13 +129,19 @@ fn newest(id: &PackageId, from: Option<&PackageId>) -> Result<(Locked, Got)> {
     };
     match place {
         PackageId::GitHub(repo) => {
-            let Found { release, url } = github::newest(repo)?;
+            let Found { release, url } = match at {
+                Some(Version::Release(tag)) => github::at(repo, tag)?,
+                Some(Version::Commit(_)) | None => github::newest(repo)?,
+            };
             let bytes = download::newest(&url)?;
             let locked = locked(Some(release), None, &url, &bytes);
             Ok((locked, Got::Download(bytes, File::Mod)))
         }
         PackageId::Git(folder) => {
-            let commit = git::newest(folder)?;
+            let commit = match at {
+                Some(Version::Commit(commit)) => commit.clone(),
+                Some(Version::Release(_)) | None => git::newest(folder)?,
+            };
             say!("  reading {place}");
             let files = git::definition(folder, &commit)?;
             let all: Vec<u8> = files.iter().flat_map(|(_, file)| file.clone()).collect();

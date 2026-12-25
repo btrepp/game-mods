@@ -15,7 +15,7 @@ Then the sections:
 |---|---|
 | `[in]` | for a mod with files and no `game`: [which folder it goes in](#putting-a-package-in-a-folder) |
 | `[args.<name>]`, `[with.<name>]` | for a tool, which needs at least one: [what it takes](../packages/tool.md#saying-what-it-takes) |
-| `[requires]` | what it needs, as `name = "address"`, or [with a folder](#putting-a-package-in-a-folder) if it takes one. The names are only for this file, and can't be `self` or `game` |
+| `[requires]` | what it needs, as `name = "address"`, or [with a folder](#putting-a-package-in-a-folder) if it takes one, or [a version](#staying-at-a-version). The names are only for this file, and can't be `self` or `game` |
 | `[platform.<build>]` | [what to install](platform-sections.md), for one build of the game |
 | `[settings.<file>]` | [a settings file](settings.md) of its own. Other packages use the name too |
 | `[values.<name>.<file>]` | [values](settings.md) in a settings file of `self`, `game` or a package in `[requires]` |
@@ -41,3 +41,25 @@ Mods with files and no `game` need this, and others can't have it. They say what
 description = "the folder with the game's program"
 example = "TheirGame/Binaries/Win64"
 ```
+
+## Staying at a version
+
+You get the newest version of what you require. If that breaks something, stay at one that works:
+
+```toml
+[requires.bepinex]
+mod = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
+in = "."
+at = "f29a5d95df3526f576254a10d99d229ae7cf840c"
+```
+
+| For | `at` is |
+|---|---|
+| `git+https://…` | a commit, with all 40 digits |
+| `github:…` | the release's tag, like `v1.2` |
+
+- `modset update` leaves it there, and updates the rest.
+- If two disagree, whatever requires both can say, like your set. Otherwise modset stops.
+- A mod that an [override](sets.md) gets from somewhere else isn't held back.
+
+Take it out again once a newer one works. A later modset may not be able to read a very old package.

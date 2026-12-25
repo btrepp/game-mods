@@ -193,7 +193,10 @@ let
     let
       names = everything name;
       game = (define p.game).game;
-      text = lib.concatMapStringsSep "\n" (steps names) (builds names);
+      # The steps are for what's here now.
+      text = if lib.any (n: definitions.${n}.staysAt) names then ''
+        It needs an older version of another mod, so there are no steps for this one. Use modset.
+      '' else lib.concatMapStringsSep "\n" (steps names) (builds names);
       appData = lib.hasInfix "APPDATA%" text;
     in writeText "INSTALL.md" ''
       # Installing ${name}

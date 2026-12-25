@@ -46,6 +46,10 @@ file isn't changed. To have the newest again, use `update`.
 
 modset keeps what it downloads, so this works offline. If you've cleared its cache, the old files have to be online still.
 
+## Staying at a version
+
+To keep one mod where it is while the rest update, say so [in your set](../format/keys.md#staying-at-a-version).
+
 ## What isn't locked
 
 The lock doesn't cover packages from a local folder, or the sets themselves.

@@ -2,6 +2,7 @@
 
 use crate::choice::Choices;
 use crate::game::{self, Game};
+use crate::held_at::Held;
 use crate::lock::{self, Locked};
 use crate::manifest::{Origin, Package};
 use crate::over::Replaced;
@@ -18,7 +19,7 @@ pub fn for_others(packages: &Packages) {
     }
 }
 
-pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
+pub fn game(game: &Game, packages: &Packages, overrides: &Choices, held: &Held) {
     say!("{} ({})", game.name, game.dir.display());
     for (id, Package { origin, manifest }) in packages {
         let from = match origin {
@@ -37,7 +38,9 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
             .map(|tag| format!(" [{tag}]"))
             .collect();
         let tags = tags.concat();
-        say!("  {id}{from}{external}: {}{tags}", manifest.description);
+        let at = held.get(id).map(|at| format!(" (stays at {at})"));
+        let at = at.unwrap_or_default();
+        say!("  {id}{from}{at}{external}: {}{tags}", manifest.description);
     }
     for_others(packages);
     let used = |id: &PackageId| {

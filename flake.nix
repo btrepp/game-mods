@@ -23,6 +23,8 @@
         requires = builtins.mapAttrs (_: r: r.mod or r) (p.requires or { });
         places = pkgs.lib.mapAttrs' (_: r: pkgs.lib.nameValuePair r.mod r."in")
           (pkgs.lib.filterAttrs (_: r: r ? "in") (p.requires or { }));
+        # Whether it wants others at a version of their own, rather than as they are here.
+        staysAt = pkgs.lib.any (r: r ? at) (builtins.attrValues (p.requires or { }));
       };
       read-game = _: file:
         let game = pkgs.lib.importTOML file; in

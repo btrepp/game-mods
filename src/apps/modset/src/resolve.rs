@@ -2,6 +2,7 @@
 
 use crate::manifest::{Fetched, Game, GameFacts, Package, Variant, game_facts};
 use crate::package_id::{self, PackageId};
+use crate::version::Version;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,17 +15,36 @@ enum Role {
     Game,
 }
 
+/// Still to look at.
+struct Wanted {
+    id: PackageId,
+    role: Role,
+    version: Option<Version>,
+    by: String,
+}
+
 /// The applied set, and everything it brings in. If it names a game, that goes over what its mods
-/// say. What's `off` stays out, with what only that requires. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
+/// say. `package` also gets the version that whatever led to it wants, which may not be what counts. What's `off` stays out, with what only that requires. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
 pub fn packages(
     set: &PackageId,
     off: impl Fn(&PackageId) -> bool,
-    package: impl Fn(&PackageId) -> Result<Fetched>,
+    package: impl Fn(&PackageId, Option<&Version>) -> Result<Fetched>,
 ) -> Result<Packages> {
     let mut found = Packages::new();
     let mut settled = false;
-    let mut todo = vec![(set.clone(), Role::Mod, "you".to_owned())];
-    while let Some((id, role, wanted_by)) = todo.pop() {
+    let mut todo = vec![Wanted {
+        id: set.clone(),
+        role: Role::Mod,
+        version: None,
+        by: "you".to_owned(),
+    }];
+    while let Some(Wanted {
+        id,
+        role,
+        version,
+        by: wanted_by,
+    }) = todo.pop()
+    {
         if id != *set && off(&id) {
             if role == Role::Game {
                 bail!("your set says {id} is off, but that's the game");
@@ -39,8 +59,8 @@ pub fn packages(
             check_role(&id, p, role, &wanted_by)?;
             continue;
         }
-        let Fetched { package: p, game } =
-            package(&id).with_context(|| format!("{id}, required by {wanted_by}"))?;
+        let Fetched { package: p, game } = package(&id, version.as_ref())
+            .with_context(|| format!("{id}, required by {wanted_by}"))?;
         match (role, game) {
             // Only the game is wanted, not the mod that it's with.
             (Role::Game, Some(game)) => {
@@ -61,17 +81,27 @@ pub fn packages(
         };
         settled |= id == *set && named.is_some();
         todo.extend(requires(&p, &id));
-        todo.extend(named.map(|(dep, role)| (dep.clone(), role, id.to_string())));
+        todo.extend(named.map(|(dep, role)| Wanted {
+            id: dep.clone(),
+            role,
+            version: None,
+            by: id.to_string(),
+        }));
         found.insert(id, p);
     }
     one_game(&found)?;
     Ok(found)
 }
 
-fn requires(package: &Package, by: &PackageId) -> Vec<(PackageId, Role, String)> {
+fn requires(package: &Package, by: &PackageId) -> Vec<Wanted> {
     let requires = package.manifest.requires.keys();
     requires
-        .map(|dep| (dep.clone(), Role::Mod, by.to_string()))
+        .map(|dep| Wanted {
+            id: dep.clone(),
+            role: Role::Mod,
+            version: package.manifest.versions.get(dep).cloned(),
+            by: by.to_string(),
+        })
         .collect()
 }
 
@@ -177,7 +207,7 @@ mod tests {
     use crate::definition::{self, File};
     use crate::manifest::{Origin, fetched};
 
-    fn fake(id: &PackageId) -> Result<Fetched> {
+    fn fake(id: &PackageId, _: Option<&Version>) -> Result<Fetched> {
         let requires = match id.to_string().as_str() {
             "github:t/song" => "menu loader",
             "github:t/menu" => "loader",

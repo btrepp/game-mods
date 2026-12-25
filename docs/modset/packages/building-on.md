@@ -55,6 +55,11 @@ flips --create --bps BigNotes.dll BigNotes.fixed.dll BigNotes.bps
   you make a new patch, or drop it because they've fixed it.
 - Two mods can't patch the same file, unless one requires the other. Its patch then goes on top.
 
+## Staying at a version that works
+
+If their update breaks something for your mod, [stay at the version before](../format/keys.md#staying-at-a-version) until
+there's a fix. Players of your mod then get that one too.
+
 ## The game's own files
 
 An edit works the same on a file of the game: give its path as `file`. The original stays, and comes back when you

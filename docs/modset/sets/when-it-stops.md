@@ -12,6 +12,7 @@ If something's wrong, `apply` says why and changes no files.
 | `… and … disagree on …` | Pick a value in [your set's settings](settings.md). |
 | `its mods work with several games` | [Add the game](../overrides/which-game.md) to your set. |
 | `… has to say where … goes` | Use the mod that puts it in your game, or [say it in your set](../format/keys.md#putting-a-package-in-a-folder). |
+| `… needs … at …, and … needs it at …` | Two mods need different versions of another. [Say which in your set](../format/keys.md#staying-at-a-version), and see if both work with it. |
 | `these mods are for different games` | Take one out, or [say which game it is](../overrides/which-game.md). |
 | `… has nothing for this build of the game` | The mod isn't for your build. You can [use another one's files](../overrides/another-build.md), if you know they work. |
 | `… both install …` | Two mods have the same file. Take one out, or [pick whose to use](../overrides/same-files.md). |

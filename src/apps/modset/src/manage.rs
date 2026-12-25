@@ -71,7 +71,7 @@ fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
 
 fn put(config: &Path, set: &SetName, package: &PackageId, mut keep: Vec<Locked>) -> Result<Picked> {
     let file = config::set_file(config, set);
-    let found = fetch::package(package, None, &keep, config)?.package;
+    let found = fetch::package(package, None, None, &keep, config)?.package;
     if let Origin::Download { locked, .. } = &found.origin {
         keep.push((**locked).clone()); // so that it isn't looked up again
     }
