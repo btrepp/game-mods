@@ -9,5 +9,6 @@ runCommand "uevr-loader" { nativeBuildInputs = [ zig ]; } ''
   zig cc -target x86_64-windows-gnu -O2 -s -Wall -Wextra -shared -o $out/version.dll ${./loader.c} ${./version.def}
   rm -f $out/*.pdb $out/*.lib
   cp ${./modset.toml} $out/modset.toml
+  cp ${./modset.lock} $out/modset.lock
   cp ${./README.md} $out/README.md
 ''
