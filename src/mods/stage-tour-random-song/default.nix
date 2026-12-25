@@ -4,7 +4,7 @@
 let
   # The same build that players get; only compiled against, not shipped.
   bepinex = fetchurl {
-    name = "bepinex-il2cpp-x64-be793.zip";
+    name = "bepinex-il2cpp-x64.zip";
     url = "https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-linux-x64-6.0.0-be.793%2Bdbc82f0.zip";
     sha256 = "0fce7375836e5383b7927807679fdbefc7bf88ed2073ef83a0f8d086cadbafed";
   };

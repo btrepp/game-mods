@@ -1,0 +1,48 @@
+# Each week, points mods at the newest version of what they download from others, like the loaders, and
+# puts that on main if it still builds. Only versions that have been out for a week. Whether games work
+# with them is something a build can't tell, so a mod that needs an older one can say so.
+name: update mods
+
+on:
+  schedule:
+    - cron: "41 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    concurrency: update-mods
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to push them
+      actions: write # to start the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      # If main moved on meanwhile, the push fails and next week's run tries again.
+      # A push made with this token starts no workflows, so the release has to be started here.
+      - name: put each that works on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          failed=0
+          mods=$(python3 dist/update-mods.py list)
+          for mod in $mods; do
+            if python3 dist/update-mods.py update "$mod" > "$RUNNER_TEMP/message" && nix build .#dist .#docs -L --no-link; then
+              git commit --quiet --all --file "$RUNNER_TEMP/message"
+            else
+              echo "::error::$mod has a newer version that doesn't work here"
+              git restore .
+              failed=1
+            fi
+          done
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            git push origin HEAD:main
+            gh workflow run release.yml --ref main
+          fi
+          exit "$failed" # so that GitHub tells us

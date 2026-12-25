@@ -29,6 +29,9 @@ docs/                    modset's docs, and steam-input-layouts.md, on writing t
 - `addresses.nix` knows each package's address. Those without files of their own aren't released, as modset
   reads them from this repo.
 - `releases.nix` names each release after a hash of its files, so only what changed is released.
+- `update-mods.py` points mods at the newest version of what they download from others. GitHub runs it each week. If a
+  game breaks with a new one, have the mod that requires it [stay at](docs/modset/format/keys.md#staying-at-a-version)
+  the last commit that worked.
 
 ## docs
 
