@@ -1,0 +1,29 @@
+# Written by modset. Run `modset lock` on this folder to pick the newest releases.
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/games/pragmata"
+date = "2026-12-24T04:42:17Z"
+commit = "0bfa3a8119edd057490a563a5e2d59e394a0c7fd"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "f06b7e8750c0074776cb387f9f7604c4cfcd8e39889343b2fad792ad708805e4"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/mods/pragmata-reframework"
+date = "2026-12-25T14:19:02Z"
+commit = "e4dcb90d7ee4a6c19adfb16d111684fa7a44a143"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "5cbfa4189ebae972001001855172692939cceff014617f6ac0db2fe4d5ffee4c"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/mods/reframework"
+date = "2026-12-25T14:19:02Z"
+commit = "6c75c8d933ddcb9994928b6b562764cab0360195"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "30cc846b213f121c9ad00cb43f5a28ecf99c36021d2c18fa457cac7999ef84ca"
+
+[[package]]
+name = "github:btrepp/game-mods#ini"
+release = "ini-3ef67598ce"
+date = "2026-12-25T11:05:17Z"
+url = "https://github.com/btrepp/game-mods/releases/download/ini-3ef67598ce/ini.zip"
+sha256 = "b2a00de55fb63b32ce2312adff0d4887a1a6dc87df326d323539cd33a13c1c5b"

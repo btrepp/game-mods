@@ -1,0 +1,36 @@
+# Written by modset. Run `modset lock` on this folder to pick the newest releases.
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
+date = "2026-12-25T14:19:02Z"
+commit = "6c75c8d933ddcb9994928b6b562764cab0360195"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "a7d72de6bddb83a34ae5360dd371edfc71056618ab8566aca4801514931955c3"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-ue4ss"
+date = "2026-12-25T14:19:02Z"
+commit = "e4dcb90d7ee4a6c19adfb16d111684fa7a44a143"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "1a90e7b178ac6f31ef4f2bbd2424fe9843b778490a986ff036d77ca0613c0397"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
+date = "2026-12-25T14:19:02Z"
+commit = "6c75c8d933ddcb9994928b6b562764cab0360195"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "5eedffc48e233697c4b8f47c24a881358dada45ba197039511fcbd82ad1df598"
+
+[[package]]
+name = "github:btrepp/game-mods#ini"
+release = "ini-3ef67598ce"
+date = "2026-12-25T11:05:17Z"
+url = "https://github.com/btrepp/game-mods/releases/download/ini-3ef67598ce/ini.zip"
+sha256 = "b2a00de55fb63b32ce2312adff0d4887a1a6dc87df326d323539cd33a13c1c5b"
+
+[[package]]
+name = "github:btrepp/game-mods#json"
+release = "json-6fd51baae5"
+date = "2026-12-25T11:05:20Z"
+url = "https://github.com/btrepp/game-mods/releases/download/json-6fd51baae5/json.zip"
+sha256 = "062222a5f84bfe6a5bd4d9f9adcb6529f7c3fe6d370f0f16367fcd84014c7afd"
