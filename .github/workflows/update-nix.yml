@@ -1,0 +1,40 @@
+# Each week, takes the newest nixpkgs of the stable release that flake.nix names, and puts it on
+# main if everything still builds and modset's tests pass. Going to the next stable release is by hand.
+name: update nix
+
+on:
+  schedule:
+    - cron: "23 4 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    concurrency: update-nix
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to push flake.lock
+      actions: write # to start the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix flake update
+      - run: nix build .#dist .#modset-dist .#releases .#docs -L --no-link
+      # If main moved on meanwhile, the push fails and next week's run tries again.
+      # A push made with this token starts no workflows, so the release has to be started here.
+      - name: put it on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet flake.lock; then
+            echo "nothing newer"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: newer nixpkgs" flake.lock
+          git push origin HEAD:main
+          gh workflow run release.yml --ref main
