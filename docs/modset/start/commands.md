@@ -3,7 +3,7 @@
 | Command | Does |
 |---|---|
 | `modset list [GAME]` | shows your sets and which are applied, for all games or one |
-| `modset add SET MOD` | puts a mod in a set, or in a new one |
+| `modset add SET MOD` | puts a mod in a set, or in a new one. A game's address says [which game it's for](../overrides/which-game.md) |
 | `modset remove SET MOD` | takes a mod out of a set |
 | `modset plan SET` | shows what `apply` would change |
 | `modset apply SET` | makes the game match the set |

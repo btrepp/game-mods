@@ -1,7 +1,8 @@
 //! A list of mods plus everything they require.
 
 use crate::manifest::{Fetched, Game, GameFacts, Package, Variant, game_facts};
-use crate::package_id::PackageId;
+use crate::package_id::{self, PackageId};
+use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -97,6 +98,41 @@ fn one_game(packages: &Packages) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// A set has to say which game it's for, so that its file shows where the mods go.
+pub fn check_game(set: &SetName, packages: &Packages) -> Result<()> {
+    let own = packages.get(&PackageId::Set(set.clone()));
+    if own.is_some_and(|own| own.manifest.game.is_some()) {
+        return Ok(());
+    }
+    match game(packages) {
+        Some((id, _)) => bail!(
+            "it doesn't say which game it's for; put this at the top of {set}.toml: game = \"{}\"",
+            package_id::address(id)
+        ),
+        None => bail!(
+            "it doesn't say which game it's for; `modset add {set} GAME` with the game's address"
+        ),
+    }
+}
+
+/// Mods that name another package as their game than the one that's used. It can be the same game.
+pub fn for_others(packages: &Packages) -> Vec<(&PackageId, &PackageId)> {
+    let Some((used, _)) = game(packages) else {
+        return Vec::new();
+    };
+    let named = packages.iter().filter_map(|(id, package)| {
+        let named = match package.manifest.game.as_ref()? {
+            Game::For(named) => named,
+            Game::Beside => id,
+            Game::Is(_) => return None,
+        };
+        Some((id, named))
+    });
+    named
+        .filter(|(_, named)| *named != package_id::address(used))
+        .collect()
 }
 
 /// What's known about the game, if any of them says which it is.
@@ -250,6 +286,19 @@ mod tests {
         assert_eq!(steam("github:t/song")?, Some(1));
         assert_eq!(steam("github:t/loader")?, None);
         assert_eq!(steam("github:t/mixed")?, Some(2), "the set's own word");
+        let others = |name: &str| -> Result<Vec<(String, String)>> {
+            let packages = resolve(name)?;
+            let others = for_others(&packages);
+            let text = |(id, named): (&PackageId, &PackageId)| (id.to_string(), named.to_string());
+            Ok(others.into_iter().map(text).collect())
+        };
+        assert!(others("github:t/song")?.is_empty());
+        let menu = ("github:t/menu".to_owned(), "github:t/one".to_owned());
+        assert_eq!(
+            others("github:t/mixed")?,
+            [menu],
+            "said, as it may be a mistake"
+        );
         assert!(steam("github:t/unsettled").is_err());
         assert!(steam("github:t/wrong").is_err(), "a mod as its game");
         assert!(steam("github:t/one").is_err(), "a game as a mod");

@@ -18,7 +18,7 @@ pub struct Picked {
 }
 
 /// `keep` has the downloads to stay with; anything else gets the newest.
-pub fn set(config: &Path, name: &SetName, before: &Lock, keep: &[Locked]) -> Result<Picked> {
+pub fn set(config: &Path, name: &SetName, keep: &[Locked]) -> Result<Picked> {
     let overrides = config::set(config, name)?.manifest.overrides;
     let package = |id: &PackageId| {
         let choice = overrides.get(id);
@@ -31,7 +31,7 @@ pub fn set(config: &Path, name: &SetName, before: &Lock, keep: &[Locked]) -> Res
     };
     let off = |id: &PackageId| overrides.get(id).is_some_and(|choice| choice.off);
     let packages = resolve::packages(&PackageId::Set(name.clone()), off, package)?;
-    let place = game::which(&overrides, before, &packages);
+    let place = game::which(&overrides, &packages);
     let lock = lock::of(place, &packages);
     Ok(Picked {
         overrides,

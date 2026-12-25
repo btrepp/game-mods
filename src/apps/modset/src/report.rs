@@ -7,9 +7,16 @@ use crate::manifest::{Origin, Package};
 use crate::over::Replaced;
 use crate::package_id::{self, PackageId};
 use crate::plan::Plan;
-use crate::resolve::Packages;
+use crate::resolve::{self, Packages};
 use crate::set_name::SetName;
 use std::path::Path;
+
+/// A set's game goes over what its mods say, which can be a mistake.
+pub fn for_others(packages: &Packages) {
+    for (id, named) in resolve::for_others(packages) {
+        say!("  careful: {id} is for {named}. Only use it if that's the same game");
+    }
+}
 
 pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
     say!("{} ({})", game.name, game.dir.display());
@@ -32,6 +39,7 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
         let tags = tags.concat();
         say!("  {id}{from}{external}: {}{tags}", manifest.description);
     }
+    for_others(packages);
     let used = |id: &PackageId| {
         packages
             .keys()

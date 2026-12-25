@@ -7,7 +7,6 @@ use crate::dest::{Dest, Root};
 use crate::dirs;
 use crate::game_dir;
 use crate::layers;
-use crate::lock::Lock;
 use crate::package_id;
 use crate::resolve::{self, Packages};
 use crate::set_name::SetName;
@@ -35,19 +34,14 @@ pub struct InSteam {
     pub root: PathBuf,
 }
 
-/// Which game the mods are for. An emptied set falls back on the lock.
-pub fn which(overrides: &Choices, lock: &Lock, packages: &Packages) -> Option<GamePlace> {
-    match resolve::game(packages) {
-        Some((id, facts)) => {
-            let path = overrides
-                .get(package_id::address(id))
-                .and_then(|choice| choice.game_path.clone());
-            path.map(GamePlace::Path)
-                .or(facts.steam.map(GamePlace::Steam))
-        }
-        None if resolve::no_mods(packages) => lock.game.clone(),
-        None => None,
-    }
+/// Where the game that the mods are for is.
+pub fn which(overrides: &Choices, packages: &Packages) -> Option<GamePlace> {
+    let (id, facts) = resolve::game(packages)?;
+    let path = overrides
+        .get(package_id::address(id))
+        .and_then(|choice| choice.game_path.clone());
+    path.map(GamePlace::Path)
+        .or(facts.steam.map(GamePlace::Steam))
 }
 
 pub fn locate(id: &SetName, place: GamePlace, steam: &BTreeMap<AppId, Game>) -> Result<Game> {

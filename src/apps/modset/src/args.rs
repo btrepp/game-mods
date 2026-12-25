@@ -9,7 +9,7 @@ use std::path::PathBuf;
 pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR]
 
   list [GAME]       show your sets of mods by game, and which are applied
-  add SET MOD       put a mod in a set, and make the set if need be
+  add SET MOD       put a mod in a set, or say its game, and make the set if need be
   remove SET MOD    take it out
   plan SET          show what apply would change
   apply SET         make the game match the set, instead of any other

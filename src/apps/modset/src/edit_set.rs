@@ -26,6 +26,22 @@ pub fn add(set: &mut DocumentMut, package: &PackageId) -> Result<()> {
     Ok(())
 }
 
+/// Which game it's for, if it doesn't say yet.
+pub fn set_game(set: &mut DocumentMut, game: &PackageId) -> Result<()> {
+    let now = set.get("game").and_then(Item::as_str);
+    match now
+        .map(|now| PackageId::try_from(now.to_owned()))
+        .transpose()?
+    {
+        None => {
+            set.insert("game", Item::Value(game.to_string().into()));
+            Ok(())
+        }
+        Some(now) if now == *game => Ok(()),
+        Some(now) => bail!("it's for {now} already; for another game, start another set"),
+    }
+}
+
 /// Takes its settings out too, as they'd be for nothing.
 pub fn remove(set: &mut DocumentMut, package: &PackageId) -> Result<()> {
     let requires = set.get_mut("requires").and_then(Item::as_table_like_mut);
@@ -101,6 +117,15 @@ mod tests {
             "empty"
         );
         assert!(remove(&two, "github:a/other").is_err());
+        let for_game = |text: &str, game: &str| {
+            let game = id(game)?;
+            text_of::<Manifest>(text, |set| set_game(set, &game))
+        };
+        let with = for_game(&one, "github:a/game")?;
+        let is = "description = \"vr\"\ngame = \"github:a/game\"\n\n[requires]\n";
+        assert!(with.starts_with(is), "{with}");
+        assert_eq!(for_game(&with, "github:A/game")?, with);
+        assert!(for_game(&with, "github:a/other").is_err());
         assert!(add(&one, "set:base")?.contains("base = \"set:base\""));
         Ok(())
     }

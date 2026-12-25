@@ -15,7 +15,7 @@ pub fn run(config: &Path, set: &SetName, now: &Lock) -> Result<()> {
         let was = lock::load(&old.file)?;
         passed.push(old);
         let keep = back_to(&was.packages, &now.packages);
-        let picked = pick::set(config, set, now, &keep)?;
+        let picked = pick::set(config, set, &keep)?;
         let is_new = |package: &Locked| !now.packages.contains(package);
         if !picked.lock.packages.iter().any(is_new) {
             continue; // it was about mods that aren't in the set now

@@ -5,6 +5,7 @@ Make a set that uses your folder instead of the package's address. Save this as 
 
 ```toml
 description = "Trying out song-timer."
+game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 song-timer = "github:someone/song-timer"
@@ -27,6 +28,7 @@ To test the archive itself, use `from` instead of `path`, with a `file:///` link
 
 ```toml
 description = "Trying out song-timer's zip."
+game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 song-timer = "github:someone/song-timer"

@@ -147,6 +147,8 @@ function details(p) {
   // A loader has the tag of an engine, and so do that engine's games.
   const isLoader = m => m.tags.includes("loader");
   const related = others => others.filter(o => o.tags.some(tag => p.tags.includes(tag)));
+  // One to show how, if it's for several.
+  const like = p.isGame || p.game ? null : related(games)[0] ?? games[0];
   const files = Object.entries(p.settings).map(([name, path]) => el("div", {}, el("code", {}, name), ": ", el("code", {}, path)));
   const rows = [
     ["Game", p.game ? [el("a", { href: "#" + p.game }, gameName(p))] : []],
@@ -167,8 +169,10 @@ function details(p) {
       ? [...(its.length ? [el("h2", {}, "Mods"), table(its, false)] : []),
          el("h2", {}, "Use it in a mod"), code([`game = "${p.address}"`])]
       : p.isTool ? toolUse(p)
-      : [el("h2", {}, "Install"), code([`modset add ${set} ${p.address}`, `modset apply ${set}`]),
-         ...(p.game ? [] : [el("p", {}, "If nothing else in the set is for a game, also put ", el("code", {}, "game ="), " and the game's address in it."), el("h2", {}, "Use it in a mod"), code(["[requires]", `${p.name} = "${p.address}"`])])]),
+      : [el("h2", {}, "Install"),
+         ...(like ? [el("p", {}, "It works with several games, so a new set needs its game first. For ", el("a", { href: "#" + like.name }, like.description), ":")] : []),
+         code([...(like ? [`modset add ${set} ${like.address}`] : []), `modset add ${set} ${p.address}`, `modset apply ${set}`]),
+         ...(p.game ? [] : [el("h2", {}, "Use it in a mod"), code(["[requires]", `${p.name} = "${p.address}"`])])]),
     el("h2", {}, "Details"),
     el("table", { class: "details" }, el("tbody", {},
       rows.filter(([, value]) => value.length).map(([title, value]) => el("tr", {}, el("th", {}, title), el("td", {}, value))))));

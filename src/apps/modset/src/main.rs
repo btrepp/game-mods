@@ -173,7 +173,8 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
         Command::Update => &[],
         Command::Plan | Command::Apply => &lock.packages,
     };
-    let picked = pick::set(&args.config, &args.set, &lock, keep)?;
+    let picked = pick::set(&args.config, &args.set, keep)?;
+    resolve::check_game(&args.set, &picked.packages)?;
     if args.command == Command::Update && picked.lock.packages != lock.packages {
         old_locks::keep(&args.config, &args.set, &lock)?;
     }
@@ -185,7 +186,7 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
         return Ok(());
     }
     let place = picked.lock.game.context(
-        "which game is it for? None of its mods say, so put game = and its package in it",
+        "its game isn't on Steam, so say where it is, with a game-path in your set's [override]",
     )?;
     let game = game::locate(&args.set, place, steam)?;
     let how = match args.command {
@@ -204,7 +205,8 @@ fn switch(game: &Game, now: Option<&SetName>, to: Option<&SetName>) -> Result<()
     match (now, to) {
         (_, Some(set)) => {
             let lock = lock::load(&config::lock_file(config, set))?;
-            let picked = pick::set(config, set, &lock, &lock.packages)?;
+            let picked = pick::set(config, set, &lock.packages)?;
+            resolve::check_game(set, &picked.packages)?;
             lock::save(&config::lock_file(config, set), &picked.lock)?;
             update(
                 config,

@@ -16,7 +16,7 @@ const HEADER: &str = "# Written by modset. Run `modset update` to pick the newes
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Lock {
-    /// The game the mods were for, to find it again once none are listed.
+    /// Where the game is, to find it again even if the set is gone or broken.
     pub game: Option<GamePlace>,
     #[serde(default, rename = "package")]
     pub packages: Vec<Locked>,

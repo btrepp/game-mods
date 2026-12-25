@@ -6,16 +6,19 @@ use crate::choice::GamePlace;
 use crate::config;
 use crate::edit;
 use crate::edit_set;
+use crate::fetch;
 use crate::game::{self, Game};
-use crate::lock;
-use crate::manifest::Manifest;
-use crate::package_id::PackageId;
-use crate::pick;
+use crate::lock::{self, Locked};
+use crate::manifest::{Manifest, Origin, game_facts};
+use crate::package_id::{self, PackageId};
+use crate::pick::{self, Picked};
+use crate::report;
+use crate::resolve;
 use crate::self_update;
 use crate::set_name::SetName;
 use crate::state;
 use crate::steam;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -39,31 +42,50 @@ pub fn run(asked: &Manage) -> Result<()> {
     }
 }
 
-/// Looks it up too, so that a wrong address is noticed here.
+/// Looks it up too, so that a wrong address is noticed here. A game becomes the set's own.
 fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
     let file = config::set_file(config, set);
     let before = std::fs::read(&file).ok();
-    edit::file::<Manifest>(&file, |text| {
-        edit_set::start(text, set);
-        edit_set::add(text, package)
-    })?;
     let lock_file = config::lock_file(config, set);
-    let picked =
-        lock::load(&lock_file).and_then(|lock| pick::set(config, set, &lock, &lock.packages));
-    match picked {
+    match put(config, set, package, lock::load(&lock_file)?.packages) {
         Ok(picked) => {
             lock::save(&lock_file, &picked.lock)?;
+            report::for_others(&picked.packages);
         }
         Err(e) => {
             match before {
                 Some(before) => std::fs::write(&file, before)?,
-                None => std::fs::remove_file(&file)?,
+                None if file.exists() => std::fs::remove_file(&file)?,
+                None => {}
             }
             return Err(e.context(format!("{package} wasn't added")));
         }
     }
-    say!("{set} has {package}; run `modset apply {set}` to install it");
+    say!("{set} has {package}; run `modset apply {set}` to install what's in it");
     Ok(())
+}
+
+fn put(config: &Path, set: &SetName, package: &PackageId, mut keep: Vec<Locked>) -> Result<Picked> {
+    let file = config::set_file(config, set);
+    let found = fetch::package(package, None, &keep, config)?.package;
+    if let Origin::Download { locked, .. } = &found.origin {
+        keep.push((**locked).clone()); // so that it isn't looked up again
+    }
+    edit::file::<Manifest>(&file, |text| {
+        edit_set::start(text, set);
+        match game_facts(&found.manifest) {
+            Some(_) => edit_set::set_game(text, package),
+            None => edit_set::add(text, package),
+        }
+    })?;
+    let picked = pick::set(config, set, &keep)?;
+    let (game, _) = resolve::game(&picked.packages).with_context(|| {
+        format!("it works with several games, so say which first: `modset add {set} GAME`, with the game's address")
+    })?;
+    edit::file::<Manifest>(&file, |text| {
+        edit_set::set_game(text, package_id::address(game))
+    })?;
+    Ok(picked)
 }
 
 /// By game, which their mods say. `only` is part of a game's name.
