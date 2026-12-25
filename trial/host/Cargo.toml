@@ -2,14 +2,10 @@
 name = "host"
 version = "0.1.0"
 edition = "2024"
-[features]
-small = ["dep:wasmi"]
-fast = ["dep:wasmtime"]
 [dependencies]
 anyhow = "1"
 crc32fast = "1"
-wasmi = { version = "1", optional = true }
-wasmtime = { version = "40", optional = true, default-features = false, features = ["cranelift", "runtime", "std"] }
+wasmi = "1"
 [profile.release]
 lto = true
 panic = "abort"
