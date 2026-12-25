@@ -6,7 +6,7 @@ of the game itself. To add or replace files, ship a pak of your own that loads l
 
 ```toml
 [requires]
-pak-drop = "github:btrepp/game-mods#pak-drop"
+pak-drop = "git+https://github.com/btrepp/game-mods#src/mods/pak-drop"
 
 [[platform.windows-x64.edits]]
 file = "TheirGame/Content/Paks/~mods/SomeMod_P.pak"

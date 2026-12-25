@@ -1,17 +1,22 @@
 //! Tools: packages that edit files for others. Settings need them again to take a setting back, when
 //! the package may be long gone, so modset keeps those.
 
+use crate::archive;
 use crate::chain::Request;
+use crate::collect;
 use crate::content::{self, Content};
 use crate::digest::{self, Digest};
 use crate::dirs;
 use crate::game_dir;
-use crate::manifest::Package;
+use crate::manifest::{Package, Source};
 use crate::own_files;
 use crate::package_id::PackageId;
+use crate::platform::Platform;
+use crate::rel_path::RelPath;
 use crate::resolve::Packages;
 use crate::sandbox::{self, Program};
 use crate::takes;
+use crate::unpack::Archive;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -70,7 +75,21 @@ pub fn check<'a>(
 fn program(package: &Package) -> Result<Vec<u8>> {
     let program = package.manifest.tool.as_ref();
     let program = program.context("it isn't a tool: its modset.toml has no tool = \"…\"")?;
-    content::into_bytes(own_files::one(package, &program.path)?)
+    // It's the same for every build of the game.
+    let any = package.manifest.platforms.get(&Platform::Any);
+    let source = any.and_then(|any| any.source.as_ref());
+    content::into_bytes(match source {
+        Some(source) => from(source, &program.path)?,
+        None => own_files::one(package, &program.path)?,
+    })
+}
+
+fn from(source: &Source, path: &RelPath) -> Result<Content> {
+    let archive = Archive::new(collect::archive(source, None)?);
+    let same = BTreeMap::from([(path.clone(), path.clone())]);
+    let picked = archive::pick(&archive, &RelPath::folder(), &same)?;
+    let file = picked.into_iter().find(|file| file.path == *path);
+    Ok(file.with_context(|| format!("{path} is a folder"))?.content)
 }
 
 fn load(name: String, program: Vec<u8>) -> Result<Tool> {

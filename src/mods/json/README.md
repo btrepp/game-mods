@@ -5,7 +5,7 @@ file names it as the file's tool:
 
 ```toml
 [requires]
-json = "github:btrepp/game-mods#json"
+json = "git+https://github.com/btrepp/game-mods#src/mods/json"
 
 [settings.config]
 path = "SomeMod/config.json"

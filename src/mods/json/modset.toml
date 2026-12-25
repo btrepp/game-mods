@@ -4,3 +4,7 @@ tool = "json.wasm"
 [args."*"]
 description = "names and their new values, as deep as the file goes"
 example = { display = { size = 3, colours = { text = "#ffffff" } } }
+
+[platform.any]
+source.url = "https://github.com/btrepp/game-mods/releases/download/json-9cd6f6ce0d/json.zip"
+source.sha256 = "1747b67414d65cfbbf189f4dfe171cfcea406e57104b44bc1e7991d2ba430a16"

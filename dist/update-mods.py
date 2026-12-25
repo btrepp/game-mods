@@ -2,8 +2,9 @@
 
     python3 dist/update-mods.py list         # which have a newer one
     python3 dist/update-mods.py update MOD   # change its files, and print a commit message
+    python3 dist/update-mods.py built        # point ours at the zips that are built here now, and commit that
 
-Only to versions that have been out for a week, and for places that say what's newest: GitHub's releases, and BepInEx's own builds. Others are by hand.
+From others, only versions that have been out for a week, and for places that say what's newest: GitHub's releases, and BepInEx's own builds. Others are by hand.
 """
 
 import hashlib
@@ -11,6 +12,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tomllib
 import urllib.parse
@@ -22,6 +24,7 @@ from pathlib import Path
 
 SETTLES = timedelta(days=7)
 SRC = Path(__file__).resolve().parent.parent / "src"
+OURS = "https://github.com/btrepp/game-mods/releases/download/"
 GITHUB = re.compile(r"https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/([^/]+)")
 BEPINEX = re.compile(r"(https://builds\.bepinex\.dev)(/projects/[^/]+)/(\d+)/([^/]+)")
 
@@ -102,8 +105,9 @@ def mods():
 
 
 def platforms(mod):
-    """Those that get their files from a link."""
-    return [p for p in mod.get("platform", {}).values() if "url" in p.get("source", {})]
+    """Those that get their files from someone else's link."""
+    links = [(p, p.get("source", {}).get("url", "")) for p in mod.get("platform", {}).values()]
+    return [p for p, url in links if url and not url.startswith(OURS)]
 
 
 def checked(archive, files):
@@ -170,6 +174,34 @@ def update(name):
         print(f"- {game_name(game)} ({', '.join(sorted(users_of))})")
 
 
+def nix(package):
+    """Builds it, and says where it is."""
+    command = ["nix", "build", f"{SRC.parent}#{package}", "--no-link", "--print-out-paths"]
+    return Path(subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout.strip())
+
+
+def use_built():
+    """GitHub makes the releases for those links once they're pushed."""
+    dist = nix("dist")
+    tags = dict(line.split() for line in nix("releases").read_text().splitlines())
+    changed = []
+    for file in sorted(SRC.glob("mods/*/modset.toml")):
+        archive = f"{file.parent.name}.zip"
+        if archive not in tags:
+            continue
+        sha256 = hashlib.sha256((dist / archive).read_bytes()).hexdigest()
+        now = f'source.url = "{OURS}{tags[archive]}/{archive}"\nsource.sha256 = "{sha256}"'
+        before = file.read_text()
+        after = re.sub(rf'source\.url = "{re.escape(OURS)}[^"]*"\nsource\.sha256 = "[^"]*"', now, before)
+        if after != before:
+            file.write_text(after)
+            changed.append(file)
+    if changed:
+        names = ", ".join(file.parent.name for file in changed)
+        git = ["git", "-C", str(SRC), "commit", "-m", f"chore: use the new build of {names}", "--", *map(str, changed)]
+        subprocess.run(git, check=True)
+
+
 def main():
     match sys.argv[1:]:
         case ["list"]:
@@ -178,6 +210,8 @@ def main():
                     print(name)
         case ["update", name]:
             update(name)
+        case ["built"]:
+            use_built()
         case _:
             sys.exit(__doc__)
 

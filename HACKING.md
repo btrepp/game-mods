@@ -9,7 +9,7 @@ You need [Nix](https://nixos.org/download/) with flakes, on Linux. It brings eve
 | Command | Makes |
 |---|---|
 | `nix develop` | a shell with the tools: cargo, clippy, zig, binutils, python, shellcheck |
-| `nix build .#<mod>` | one mod |
+| `nix build .#<mod>` | one mod that has something to build, as a folder to [try](docs/modset/packages/try-it.md) |
 | `nix build .#modset` | modset, after running its tests |
 | `nix build .#docs` | the website, in `result/` |
 | `nix build .#dist` | the zips that get released |
@@ -41,8 +41,6 @@ There's nothing to register: the flake, the catalogue and the releases find it b
   engine has that: `unreal`, `re-engine` or `unity-il2cpp`.
 - Keep the `modset.toml` in this order: description, tags, game, tool, in, args, with, requires, platform, settings, values. Each
   platform is one block: `launch.…`, `source.…`, then `files.…`. Edits come after it.
-- Name every file that goes next to the game's program, so that the `INSTALL.md` can say which DLLs Proton
-  needs.
 - Don't commit other people's files. Point at their download, with a checksum.
 - Don't commit anything personal: no host names, IP addresses, controller serials or Steam account IDs.
 - An input mod has to work with one of Steam's own templates, like Gamepad with Gyro to Mouse.
@@ -53,17 +51,19 @@ Mods here have others at the versions in their `modset.lock`. Each week, GitHub 
 every lock on, so changes reach the mods on top by themselves. To do that right after a change, commit it and run:
 
 ```sh
-python3 dist/lock-mods.py
+python3 dist/update-mods.py built   # if a mod has something to build: use the new zip
+python3 dist/lock-mods.py           # then have the others use that mod
 ```
 
-It commits the locks. Don't rebase or squash those, as each has the hash of the ones before.
+Both commit what they change. Don't rebase or squash those, as each lock has the hash of the commits before.
+A push stops if a mod doesn't use what's built from it.
 
 Nobody tries every game with every version. If one breaks, [another version](docs/modset/sets/updating.md#one-mods-version)
 in a set finds which one did it: every step is a commit of its own.
 
 ## Releasing
 
-Pushing to `main` releases whatever changed and updates the website. There are no version numbers to change.
+Pushing to `main` releases the zips that changed and updates the website. modset reads the rest from `main` itself. There are no version numbers to change.
 
 ## Commits
 

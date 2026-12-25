@@ -8,7 +8,7 @@ Mods can require it, like [mw5-mercs-vr](../mw5-mercs-vr/), and say where the ga
 
 ```toml
 [requires.uevr-loader]
-mod = "github:btrepp/game-mods#uevr-loader"
+mod = "git+https://github.com/btrepp/game-mods#src/mods/uevr-loader"
 in = "TheirGame/Binaries/Win64"
 ```
 

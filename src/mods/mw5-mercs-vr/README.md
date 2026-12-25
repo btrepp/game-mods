@@ -19,7 +19,7 @@ needs the other.
 With [modset](https://btrepp.github.io/game-mods/), run:
 
 ```
-modset add mw5-mercs github:btrepp/game-mods#mw5-mercs-vr
+modset add mw5-mercs git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-vr
 modset apply mw5-mercs
 ```
 

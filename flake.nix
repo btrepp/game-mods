@@ -12,7 +12,6 @@
       modset-static = pkgs.pkgsStatic.callPackage ./src/apps/modset { };
       modset-windows = pkgs.pkgsCross.mingw-msvcrt-x86_64.callPackage ./src/apps/modset { };
       modset-mac = pkgs.callPackage ./src/apps/modset/mac.nix { modset = pkgs.callPackage ./src/apps/modset { }; };
-      folders = builtins.readDir ./src/mods;
       # What the modset.toml or game.toml of each says, if modset can install it.
       toml-files = dir: file: pkgs.lib.filterAttrs (_: builtins.pathExists)
         (builtins.mapAttrs (name: _: dir + "/${name}/${file}") (builtins.readDir dir));
@@ -30,33 +29,33 @@
       definitions = builtins.mapAttrs read-mod (toml-files ./src/mods "modset.toml")
         // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
       addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
-      by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; src = ./src; inherit definitions addresses; };
       modset-tool = pkgs.callPackage ./src/apps/modset-tool { };
       build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge modset-tool; });
-      package = name: _:
-        let
-          dir = ./src/mods + "/${name}";
-          built = if builtins.pathExists (dir + "/default.nix") then build dir { } else dir;
-        in pkgs.runCommand name { } (''
-          cp -r --no-preserve=ownership ${built} $out
-          chmod -R u+w $out
-        '' + pkgs.lib.optionalString (by-hand ? ${name}) "cp ${by-hand.${name}} $out/INSTALL.md");
-      mods = builtins.mapAttrs package folders;
-      released = pkgs.lib.filterAttrs (name: _: addresses.isReleased name) mods;
-      dist = pkgs.callPackage ./dist { mods = released; };
+      built = builtins.mapAttrs (_: file: build file { }) (toml-files ./src/mods "default.nix");
+      dist = pkgs.callPackage ./dist { inherit built definitions; };
+      # A built mod as a folder that doesn't need its zip, to try it before that's released.
+      package = name: files: pkgs.runCommand name { } ''
+        cp -r --no-preserve=ownership ${files} $out
+        chmod -R u+w $out
+        sed '/^source\./d' ${./src/mods + "/${name}/modset.toml"} > $out/modset.toml
+        for file in ${./src/mods + "/${name}"}/modset.lock; do
+          [ ! -e "$file" ] || cp "$file" $out/
+        done
+      '';
       modset-dist = pkgs.callPackage ./dist/modset.nix { linux = modset-static; windows = modset-windows; mac = modset-mac; };
-      releases = pkgs.callPackage ./dist/releases.nix { inherit dist modset-dist; mods = released; };
+      releases = pkgs.callPackage ./dist/releases.nix { inherit dist modset-dist; };
     in {
-      # nix build .#pragmata-suppress-mouse-switch, then follow result/INSTALL.md
-      packages.${system} = mods // {
+      # nix build .#stage-tour-random-song, then use result/ as the path of an override
+      packages.${system} = builtins.mapAttrs package built // {
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
         modset = pkgs.callPackage ./src/apps/modset { };
         inherit modset-static modset-windows modset-mac modset-dist;
         inherit steam-input-bridge;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         inherit dist releases;
+        links = pkgs.callPackage ./dist/links.nix { inherit definitions built dist releases; };
         docs = pkgs.callPackage ./docs/modset.nix {
-          releases = releases.override { mods = builtins.intersectAttrs definitions released; };
+          releases = releases.override { dist = null; };
           catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit definitions addresses; };
         };
       };

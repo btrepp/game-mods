@@ -20,7 +20,7 @@ Controller; on other pads, place the extra actions yourself.
 With [modset](../../apps/modset/README.md), run:
 
 ```
-modset add mw5-mercs github:btrepp/game-mods#mw5-mercs-steam-input
+modset add mw5-mercs git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-steam-input
 modset apply mw5-mercs
 ```
 

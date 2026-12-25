@@ -22,8 +22,6 @@ stdenv.mkDerivation {
   '';
   installPhase = ''
     install -Dm644 target/wasm32-unknown-unknown/release/${lib.replaceStrings [ "-" ] [ "_" ] name}.wasm $out/${name}.wasm
-    cp ${dir + "/modset.toml"} $out/modset.toml
-    cp ${dir + "/README.md"} $out/README.md
   '';
   dontFixup = true;
 }

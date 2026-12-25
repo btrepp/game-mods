@@ -3,17 +3,19 @@ tags = ["vr"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [requires]
-ini = "github:btrepp/game-mods#ini"
+ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
 mechwarriorvr = "git+https://github.com/btrepp/game-mods#src/mods/mechwarriorvr"
-pak-drop = "github:btrepp/game-mods#pak-drop"
+pak-drop = "git+https://github.com/btrepp/game-mods#src/mods/pak-drop"
 ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-ue4ss"
-uevr-loader = { mod = "github:btrepp/game-mods#uevr-loader", in = "MW5Mercs/Binaries/Win64" }
+uevr-loader = { mod = "git+https://github.com/btrepp/game-mods#src/mods/uevr-loader", in = "MW5Mercs/Binaries/Win64" }
 
 [platform.windows-x64]
 # WiVRn's own, for Steam's container to have its files.
 launch.command = "PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 PRESSURE_VESSEL_FILESYSTEMS_RW=/var/lib/flatpak/app/io.github.wivrn.wivrn %command% -nohmd"
 # The engine's own VR, which gets in UEVR's way.
 hide = ["Engine/Binaries/ThirdParty/Oculus", "Engine/Binaries/ThirdParty/OpenVR"]
+source.url = "https://github.com/btrepp/game-mods/releases/download/mw5-mercs-vr-decbd4b754/mw5-mercs-vr.zip"
+source.sha256 = "307794785f31bd11a34fd2072b98166a7b156c9d1b809b7f67e6f152b830bd63"
 files."profile" = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping"
 files."ue4ss/HudContrast" = "MW5Mercs/Binaries/Win64/ue4ss/Mods/HudContrast"
 

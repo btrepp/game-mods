@@ -1,10 +1,10 @@
-# On each push and PR, nix builds everything: a file per mod, modset for Linux, Windows and
+# On each push and PR, nix builds everything: a zip for each mod that has something to build, modset for Linux, Windows and
 # macOS, and the docs. Linux is what counts, and nix runs modset's tests there.
 # The program for Windows is tried on the real thing, but nothing waits for that. The macOS one isn't.
 #
 # On main, whatever changed is then released, and the docs go on GitHub Pages. A version is a
 # hash of the files (dist/releases.nix), so if a release is there already, nothing changed.
-# Zips hold no third-party files: modset.toml and INSTALL.md say where to get those.
+# The modset.toml of a mod stays in git and has the link to its zip.
 name: build and release
 
 on:
@@ -42,6 +42,7 @@ jobs:
       - run: nix build .#dist -L -o files-mods
       - run: nix build .#modset-dist -L -o files-modset
       - run: nix build .#releases -L -o releases
+      - run: nix build .#links -L --no-link
       - run: nix build .#docs -L -o site
       - run: mkdir files && cp files-mods/* files-modset/* files/
       - uses: actions/upload-artifact@v4

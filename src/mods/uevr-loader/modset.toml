@@ -9,4 +9,6 @@ example = "TheirGame/Binaries/Win64"
 uevr = { mod = "git+https://github.com/btrepp/game-mods#src/mods/uevr", in = "uevr" }
 
 [platform.windows-x64]
+source.url = "https://github.com/btrepp/game-mods/releases/download/uevr-loader-906105790d/uevr-loader.zip"
+source.sha256 = "b518afe3342e67e8915f63d393c3df7ab4b493ba37e0c6f4cfacc24e9c68acac"
 files."version.dll" = "version.dll"

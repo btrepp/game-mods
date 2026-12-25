@@ -24,13 +24,11 @@ docs/                    modset's docs, and steam-input-layouts.md, on writing t
 
 ## dist
 
-- `default.nix` makes a zip of each mod or tool that has files, and `modset.nix` makes modset's downloads.
-- `by-hand.nix` writes the `INSTALL.md` in each zip from the `modset.toml`. It's an extra for people without modset,
-  so don't write one yourself.
-- `addresses.nix` knows each package's address. Those without files of their own aren't released, as modset
-  reads them from this repo.
+- `default.nix` makes a zip for each mod that has something to build, and `modset.nix` makes modset's downloads.
+- `links.nix` checks that each `modset.toml` has the link and checksum of its zip.
+- `addresses.nix` knows each package's address.
 - `releases.nix` names each release after a hash of its files, so only what changed is released.
-- `update-mods.py` points mods at the newest version of what they download from others. GitHub runs it each week.
+- `update-mods.py` points mods at the newest version of what they download, from others or built here. GitHub runs it each week.
 - `lock-mods.py` writes the [`modset.lock`](docs/modset/format/lock.md#in-a-mod) of the mods here, and commits them. GitHub
   runs it after those updates, so that they reach the mods on top.
 

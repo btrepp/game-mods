@@ -4,7 +4,7 @@ A package says which settings files it has, and gives each a name:
 
 ```toml
 [requires]
-ini = "github:btrepp/game-mods#ini"
+ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
 
 [settings.engine]
 path = "%LOCALAPPDATA%/TheirGame/Saved/Config/Windows/Engine.ini"

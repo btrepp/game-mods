@@ -27,7 +27,7 @@ That's the folder with the `modset.toml`. It makes a `modset.lock` there, with t
 the versions that those were made with in turn. Publish it with the rest. Everyone who installs your package gets those,
 until you run it again. Try your package with them first.
 
-To move on only one of them, name it: `modset lock song-timer github:btrepp/game-mods#ini`. The others stay as they are,
+To move on only one of them, name it: `modset lock song-timer git+https://github.com/btrepp/game-mods#src/mods/ini`. The others stay as they are,
 like one whose newest version doesn't work with yours.
 
 A single `modset.toml` at a link has no place for a lock,
@@ -39,6 +39,10 @@ Commit the folder with the `modset.toml` and its files. Players get what's in th
 to update it. GitHub, GitLab and Codeberg work. SourceHut doesn't, as its server can't send part of a repo.
 
 This suits scripts, settings and other small files. It doesn't work with Git LFS, or files over 64 MB.
+
+If you have something to build, like a DLL, put only that in a release, and point at it with a
+[`source`](../format/platform-sections.md), like at [someone else's](someone-elses-mod.md). The `modset.toml` can then
+change without a new build. That's how [ours](https://github.com/btrepp/game-mods/tree/main/src/mods) work.
 
 ## In a GitHub release
 

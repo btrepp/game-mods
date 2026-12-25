@@ -20,9 +20,10 @@ jobs:
       actions: write # to start the release
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # locks have the last commit of each mod
       - uses: cachix/install-nix-action@v31
       - run: nix flake update
-      - run: nix build .#dist .#modset-dist .#releases .#docs -L --no-link
       # If main moved on meanwhile, the push fails and next week's run tries again.
       # A push made with this token starts no workflows, so the release has to be started here.
       - name: put it on main
@@ -36,5 +37,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: newer nixpkgs" flake.lock
+          # Another compiler can make other files.
+          python3 dist/update-mods.py built
+          python3 dist/lock-mods.py
+          nix build .#links .#modset-dist .#docs -L --no-link
           git push origin HEAD:main
           gh workflow run release.yml --ref main

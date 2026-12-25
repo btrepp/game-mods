@@ -40,7 +40,7 @@ set. This one has what the mod needs, and MangoHud:
 description = "Random songs, with MangoHud."
 
 [requires]
-random-song = "github:btrepp/game-mods#stage-tour-random-song"
+random-song = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour-random-song"
 
 [platform.any]
 launch.command = "mangohud ./run_bepinex.sh %command%"

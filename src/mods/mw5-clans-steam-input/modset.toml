@@ -6,6 +6,8 @@ game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-ue4ss"
 
 [platform.windows-x64]
+source.url = "https://github.com/btrepp/game-mods/releases/download/mw5-clans-steam-input-2b80e176bc/mw5-clans-steam-input.zip"
+source.sha256 = "678b55df428cbd4eba281af674ac7c0d59cce59667e797cc1aaf37b547eba772"
 files."xinput1_4.dll" = "MW5Clans/Binaries/Win64/xinput1_4.dll"
 files."controller_config" = "controller_config"
 files."ue4ss/Mods/SteamInputState" = "MW5Clans/Binaries/Win64/ue4ss/Mods/SteamInputState"

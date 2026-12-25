@@ -33,7 +33,7 @@ game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 big-notes = "github:someone/song-mods#big-notes"
-bps = "github:btrepp/game-mods#bps"
+bps = "git+https://github.com/btrepp/game-mods#src/mods/bps"
 
 [[platform.any.edits]]
 file = "BepInEx/plugins/big-notes/BigNotes.dll"

@@ -5,3 +5,7 @@ tool = "pak-drop.wasm"
 [args.drop]
 description = "files or folders in the pak"
 example = ["TheirGame/AssetRegistry.bin", "TheirGame/Content/Old"]
+
+[platform.any]
+source.url = "https://github.com/btrepp/game-mods/releases/download/pak-drop-d6d44a2866/pak-drop.zip"
+source.sha256 = "40009f5ef620ac1f15e906353e52c8b65b7b87ca9f5931e548843d79595600a3"

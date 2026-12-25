@@ -6,7 +6,7 @@ Your set can change the settings of anything in its `[requires]`:
 description = "Random songs, with a console window."
 
 [requires]
-random-song = "github:btrepp/game-mods#stage-tour-random-song"
+random-song = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour-random-song"
 
 [requires.bepinex]
 mod = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
@@ -26,7 +26,7 @@ description = "Clans, without motion blur."
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 
 [requires]
-input = "github:btrepp/game-mods#mw5-clans-steam-input"
+input = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-steam-input"
 
 [values.game.engine.SystemSettings]
 "r.MotionBlurQuality" = 0

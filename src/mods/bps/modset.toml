@@ -4,3 +4,7 @@ tool = "bps.wasm"
 [with.patch]
 description = "the patch"
 example = "their-file.bps"
+
+[platform.any]
+source.url = "https://github.com/btrepp/game-mods/releases/download/bps-e22f05dbc3/bps.zip"
+source.sha256 = "2ac4cc5163abf3daa08a8f4b20e0f4631f0fdbc84342af30695e76d1275e7bf6"

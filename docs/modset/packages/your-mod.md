@@ -15,7 +15,7 @@ game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires] # a name to use in this file = where it is
 bepinex = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour-bepinex"
-ini = "github:btrepp/game-mods#ini"
+ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
 
 [platform.any]
 # path in the package = path in the game folder

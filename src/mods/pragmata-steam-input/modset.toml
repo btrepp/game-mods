@@ -3,5 +3,7 @@ tags = ["controller", "steam-input"]
 game = "git+https://github.com/btrepp/game-mods#src/games/pragmata"
 
 [platform.windows-x64]
+source.url = "https://github.com/btrepp/game-mods/releases/download/pragmata-steam-input-dff8c1f9b6/pragmata-steam-input.zip"
+source.sha256 = "3347e710263185d135a9bb9025878f387bb5e37e56fb1598f4bde691c5e25a14"
 files."xinput1_4.dll" = "xinput1_4.dll"
 files."controller_config" = "controller_config"

@@ -3,7 +3,7 @@ tags = ["unreal"]
 steam = 2000890
 
 [requires]
-ini = "github:btrepp/game-mods#ini"
+ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
 
 [settings.engine]
 path = "%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini"

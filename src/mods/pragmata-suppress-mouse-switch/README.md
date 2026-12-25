@@ -14,7 +14,7 @@ functions, so a game update can break it.
 With [modset](../../apps/modset/README.md), run:
 
 ```
-modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
+modset add pragmata git+https://github.com/btrepp/game-mods#src/mods/pragmata-suppress-mouse-switch
 modset apply pragmata
 ```
 

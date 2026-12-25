@@ -2,7 +2,7 @@
 { lib, writeText, definitions, addresses }:
 let
   repo = "https://github.com/btrepp/game-mods";
-  inherit (addresses) address nameOf isReleased isGame folder;
+  inherit (addresses) address nameOf isGame folder;
 
   package = name: p:
     let
@@ -28,8 +28,6 @@ let
         README = "${repo}/blob/main/${path}/README.md";
       } // {
         ${file} = "${repo}/blob/main/${path}/${file}";
-      } // lib.optionalAttrs (isReleased name) {
-        download = "${repo}/releases?q=${name}-&expanded=true";
       };
     };
   # In a page, the only thing in JSON that needs care is what could end the script.

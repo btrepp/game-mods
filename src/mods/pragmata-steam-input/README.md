@@ -12,7 +12,7 @@ reads Steam's actions and hands them to the game as Xbox buttons and sticks.
 With [modset](../../apps/modset/README.md), run:
 
 ```
-modset add pragmata github:btrepp/game-mods#pragmata-steam-input
+modset add pragmata git+https://github.com/btrepp/game-mods#src/mods/pragmata-steam-input
 modset apply pragmata
 ```
 

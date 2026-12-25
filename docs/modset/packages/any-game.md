@@ -13,7 +13,7 @@ description = "the folder with the game's program"
 example = "TheirGame/Binaries/Win64"
 
 [requires]
-ini = "github:btrepp/game-mods#ini"
+ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
 
 [platform.windows-x64]
 source.url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip"

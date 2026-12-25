@@ -22,7 +22,7 @@ description = "Two mods that name the game differently."
 game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
-random-song = "github:btrepp/game-mods#stage-tour-random-song"
+random-song = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour-random-song"
 ```
 
 Your set goes over what its mods say, and modset tells you which ones named another.

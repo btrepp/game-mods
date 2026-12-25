@@ -19,7 +19,7 @@ description = "any name, with its new value"
 example = { display = { size = 3 } }
 ```
 
-`tool` is a WebAssembly program in the package. Mods use it for [edits](building-on.md#compatibility-fixes) of files that
+`tool` is a WebAssembly program in the package, or in the archive of a `source` in `[platform.any]`. Mods use it for [edits](building-on.md#compatibility-fixes) of files that
 mods install or of the game itself, or for [settings files](../format/settings.md).
 
 ## Saying what it takes

@@ -14,7 +14,8 @@ same for all of them.
 | `source.sha256` | that archive's checksum, in lower case. Needed with a `source` |
 | `launch.command` | what to run instead of the game, as in a Steam launch option. `%command%` is the game. Players [have to agree to it](../sets/launch-options.md#commands-from-mods) |
 
-With a `source`, `files` come from that archive. What edits use always comes from the package.
+With a `source`, `files` come from that archive. So does the program of a [tool](../packages/tool.md), from the one in
+`[platform.any]`. What edits use always comes from the package.
 
 ## Edits
 

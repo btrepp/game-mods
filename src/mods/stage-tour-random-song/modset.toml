@@ -4,9 +4,11 @@ game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 bepinex = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour-bepinex"
-ini = "github:btrepp/game-mods#ini"
+ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
 
 [platform.any]
+source.url = "https://github.com/btrepp/game-mods/releases/download/stage-tour-random-song-16ab557738/stage-tour-random-song.zip"
+source.sha256 = "f70d52eaa95e656fbe498df1baaf4765bbda8b6a80473d2756bb4d9c7c206c2e"
 files."RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 
 [settings.config]

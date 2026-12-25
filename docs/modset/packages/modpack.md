@@ -9,7 +9,7 @@ description = "Clans with a controller: gyro aim and the game's own actions in S
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 
 [requires]
-input = "github:btrepp/game-mods#mw5-clans-steam-input"
+input = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-steam-input"
 console = "git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-console-mode"
 
 [values.game.engine.SystemSettings]

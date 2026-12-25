@@ -94,7 +94,7 @@ pub fn missing(
     Ok(dests.into_iter().filter(|dest| !exists(dest)).collect())
 }
 
-fn archive(source: &Source, mirror: Option<&Link>) -> Result<Vec<u8>> {
+pub fn archive(source: &Source, mirror: Option<&Link>) -> Result<Vec<u8>> {
     match (mirror, &source.place) {
         (Some(url), _) | (None, SourcePlace::Url(url)) => download::archive(url, &source.sha256),
         (None, SourcePlace::Page(page)) => theirs(source, page),

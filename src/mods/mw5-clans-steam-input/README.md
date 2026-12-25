@@ -14,7 +14,7 @@ input handlers directly, so they need no keyboard or mouse and the prompts stay 
 With [modset](../../apps/modset/README.md), run:
 
 ```
-modset add mw5-clans github:btrepp/game-mods#mw5-clans-steam-input
+modset add mw5-clans git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-steam-input
 modset apply mw5-clans
 ```
 

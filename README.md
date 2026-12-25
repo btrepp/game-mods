@@ -11,7 +11,7 @@ Mods for PC games, mostly for playing with a Steam Controller on Linux and Steam
 [Install modset](https://btrepp.github.io/game-mods/start/install.html), then for example:
 
 ```
-modset add pragmata github:btrepp/game-mods#pragmata-suppress-mouse-switch
+modset add pragmata git+https://github.com/btrepp/game-mods#src/mods/pragmata-suppress-mouse-switch
 modset apply pragmata
 ```
 

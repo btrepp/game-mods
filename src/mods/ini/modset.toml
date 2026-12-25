@@ -4,3 +4,7 @@ tool = "ini.wasm"
 [args."*"]
 description = "keys and their new values, by section"
 example = { top = 1, Display = { Size = 3, FullScreen = "True" } }
+
+[platform.any]
+source.url = "https://github.com/btrepp/game-mods/releases/download/ini-a826546e03/ini.zip"
+source.sha256 = "205b88546cd2d981cfd306fba78974348d9d598f140e7e5c61fef129475a460e"

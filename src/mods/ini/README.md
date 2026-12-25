@@ -5,7 +5,7 @@ file names it as the file's tool:
 
 ```toml
 [requires]
-ini = "github:btrepp/game-mods#ini"
+ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
 
 [settings.config]
 path = "SomeMod/config.ini"
