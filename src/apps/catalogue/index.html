@@ -61,22 +61,25 @@ function el(name, attrs = {}, ...children) {
 const link = name => el("a", { href: "#" + name }, name);
 const gameName = p => p.game ? byName.get(p.game).description : "Any game";
 const spaced = nodes => nodes.flatMap((node, i) => i ? [", ", node] : [node]);
+// It's for any game, so it takes where to go.
+const isLoader = p => !!p.goesIn;
 const chips = p => p.tags.map(tag => el("a", { class: "tag", href: "#tag=" + tag }, tag));
 
 function matches(p) {
-  const text = [p.name, p.description, gameName(p), ...p.tags, p.isTool ? "tool" : "", ...(byName.get(p.game)?.tags ?? [])].join(" ").toLowerCase();
+  const text = [p.name, p.description, gameName(p), ...p.tags, p.isTool ? "tool" : "", isLoader(p) ? "loader" : "", ...(byName.get(p.game)?.tags ?? [])].join(" ").toLowerCase();
   return view.text.toLowerCase().split(/\s+/).every(word => text.includes(word));
 }
 
 function groups(found) {
   const keys = { game: p => [gameName(p)], tag: p => p.tags.length ? p.tags : ["no tag"], none: () => [""] }[view.group];
   const grouped = new Map();
-  const mods = found.filter(p => !p.isTool), tools = found.filter(p => p.isTool);
+  const mods = found.filter(p => !p.isTool && !isLoader(p));
   for (const p of mods) for (const key of keys(p)) grouped.set(key, [...(grouped.get(key) ?? []), p]);
   // Loaders and such go after the games.
   const last = key => key === "Any game" || key === "no tag";
   const sorted = [...grouped].sort(([a], [b]) => last(a) - last(b) || a.localeCompare(b));
-  return tools.length ? [...sorted, ["Tools for making mods", tools]] : sorted;
+  const own = [["Loaders", found.filter(isLoader)], ["Tools for making mods", found.filter(p => p.isTool)]];
+  return [...sorted, ...own.filter(([, items]) => items.length)];
 }
 
 function table(items, withGame) {
@@ -93,7 +96,7 @@ function list() {
     results.replaceChildren(...groups(found).flatMap(([title, items]) => {
       const game = view.group === "game" && games.find(g => g.description === title);
       const heading = title ? [el("h2", {}, game ? el("a", { href: "#" + game.name }, title) : title)] : [];
-      return [...heading, table(items, view.group !== "game" && !items[0].isTool)];
+      return [...heading, table(items, view.group !== "game" && !items[0].isTool && !isLoader(items[0]))];
     }));
     if (!found.length) results.replaceChildren(el("p", { class: "dim" }, "Nothing matches."));
   };
@@ -155,7 +158,6 @@ function details(p) {
   const set = p.game ?? "my-set";
   const usedBy = mods.filter(m => m.needs.includes(p.name));
   // A loader has the tag of an engine, and so do that engine's games.
-  const isLoader = m => m.tags.includes("loader");
   const related = others => others.filter(o => o.tags.some(tag => p.tags.includes(tag)));
   // One to show how, if it's for several.
   const like = p.isGame || p.game ? null : related(games)[0] ?? games[0];
@@ -178,7 +180,7 @@ function details(p) {
       ? [...(its.length ? [el("h2", {}, "Mods"), table(its, false)] : []),
          el("h2", {}, "Use it in a mod"), code([`game = "${p.address}"`])]
       : p.isTool ? toolUse(p)
-      : p.goesIn ? placedUse(p)
+      : isLoader(p) ? placedUse(p)
       : [el("h2", {}, "Install"),
          ...(like ? [el("p", {}, "For ", el("a", { href: "#" + like.name }, like.description), ":")] : []),
          code([...(like ? [`modset add ${set} ${like.address}`] : []), `modset add ${set} ${p.address}`, `modset apply ${set}`]),

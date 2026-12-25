@@ -14,7 +14,7 @@ description = "Shows how long is left in a song."
 game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires] # a name to use in this file = where it is
-bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
+bepinex = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour-bepinex"
 ini = "github:btrepp/game-mods#ini"
 
 [platform.any]
@@ -27,9 +27,6 @@ tool = "ini" # what changes it, from [requires]
 
 [values.self.config.Display] # values in that
 Corner = "top-left"
-
-[values.bepinex.config.Logging] # and in the loader's
-UnityLogListening = false
 ```
 
 - `game` is the address of the game's `game.toml`. Look in the [catalogue](https://btrepp.github.io/game-mods/catalogue/), or

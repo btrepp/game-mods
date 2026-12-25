@@ -1,0 +1,11 @@
+description = "REFramework, the script and plugin loader, for PRAGMATA."
+game = "git+https://github.com/btrepp/game-mods#src/games/pragmata"
+
+[requires.reframework]
+mod = "git+https://github.com/btrepp/game-mods#src/mods/reframework"
+in = "."
+
+# Its menu captures the mouse (and so gyro aim) while open, so start with it closed.
+[values.reframework.config]
+REFrameworkConfig_MenuOpen = false
+REFrameworkConfig_RememberMenuState = true

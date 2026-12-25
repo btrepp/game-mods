@@ -1,5 +1,4 @@
 description = "UE4SS, the Lua mod loader, for MechWarrior 5: Mercenaries, set up for the mods here."
-tags = ["loader"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [requires.ue4ss]

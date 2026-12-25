@@ -3,12 +3,7 @@ tags = ["controller"]
 game = "git+https://github.com/btrepp/game-mods#src/games/pragmata"
 
 [requires]
-reframework = "git+https://github.com/btrepp/game-mods#src/mods/reframework"
+reframework = "git+https://github.com/btrepp/game-mods#src/mods/pragmata-reframework"
 
 [platform.any]
 files."reframework" = "reframework"
-
-# Its menu captures the mouse (and so gyro aim) while open, so start with it closed.
-[values.reframework.config]
-REFrameworkConfig_MenuOpen = false
-REFrameworkConfig_RememberMenuState = true

@@ -1,5 +1,5 @@
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
-tags = ["loader", "unreal"]
+tags = ["unreal"]
 
 [in]
 description = "the folder with the game's program"

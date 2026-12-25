@@ -63,6 +63,9 @@ impl TryFrom<Written> for Manifest {
         if written.game.is_none() && !game_values.is_empty() {
             bail!("values.{GAME} needs game =");
         }
+        if written.game.is_some() && written.place.is_some() {
+            bail!("a mod for one game knows its folders, so leave out either game or [in]");
+        }
         let tool = tool(written.tool, written.args, written.with)?;
         let (requires, places) = places(written.requires);
         let mut platforms = BTreeMap::new();
@@ -195,6 +198,7 @@ mod tests {
             "args.a = { description = '', example = 1 }",
             "tool = 'a.wasm'\nargs.a = 1",
             "tool = 'a.wasm'",
+            "game = 'github:t/g'\nin = { description = '', example = '' }",
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }

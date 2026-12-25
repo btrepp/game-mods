@@ -5,7 +5,7 @@ A loader for several games leaves out `game`. For example,
 
 ```toml
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
-tags = ["loader", "unreal"]
+tags = ["unreal"]
 
 [in]
 description = "the folder with the game's program"
@@ -27,7 +27,7 @@ path = "ue4ss/UE4SS-settings.ini"
 tool = "ini"
 ```
 
-- `[in]` says which folder it needs. Leave it out if that's always the top of the game folder, like for BepInEx.
+- `[in]` says which folder it needs, for whoever requires it. That's what makes it a loader.
 - With `[settings.config]`, mods can change its settings file by name.
 - The `unreal` tag is the engine. The catalogue uses it to match loaders and games.
 

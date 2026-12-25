@@ -1,5 +1,5 @@
 description = "Starts UEVR with the game, without an injector."
-tags = ["loader", "unreal", "vr"]
+tags = ["unreal", "vr"]
 
 [in]
 description = "the folder with the game's program"

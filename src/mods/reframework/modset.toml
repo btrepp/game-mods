@@ -1,5 +1,9 @@
 description = "REFramework (nightly 01470), the script and plugin loader for RE Engine games."
-tags = ["loader", "re-engine"]
+tags = ["re-engine"]
+
+[in]
+description = "the folder with the game's program"
+example = "."
 
 [requires]
 ini = "github:btrepp/game-mods#ini"

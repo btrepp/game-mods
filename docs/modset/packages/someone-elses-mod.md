@@ -49,6 +49,10 @@ example is REFramework:
    ```toml
    description = "REFramework (nightly 01470), the script and plugin loader for RE Engine games."
 
+   [in] # as it's for several games. For one, have game = "…" instead
+   description = "the folder with the game's program"
+   example = "."
+
    [requires]
    ini = "github:btrepp/game-mods#ini"
 

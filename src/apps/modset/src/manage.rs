@@ -8,6 +8,7 @@ use crate::edit;
 use crate::edit_set;
 use crate::fetch;
 use crate::game::{self, Game};
+use crate::home;
 use crate::known_game;
 use crate::lock::{self, Locked};
 use crate::manifest::{Manifest, Origin, game_facts};
@@ -79,6 +80,7 @@ fn put(config: &Path, set: &SetName, package: &PackageId, mut keep: Vec<Locked>)
         }
     })?;
     let picked = pick::set(config, set, &keep)?;
+    home::find(&picked.packages)?;
     known_game(set, &picked.packages)?;
     Ok(picked)
 }

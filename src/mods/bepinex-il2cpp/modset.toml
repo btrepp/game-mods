@@ -1,5 +1,9 @@
 description = "BepInEx 6 (build 793), the mod loader for Unity IL2CPP games."
-tags = ["loader", "unity-il2cpp"]
+tags = ["unity-il2cpp"]
+
+[in]
+description = "the folder with the game's program"
+example = "."
 
 [requires]
 ini = "github:btrepp/game-mods#ini"

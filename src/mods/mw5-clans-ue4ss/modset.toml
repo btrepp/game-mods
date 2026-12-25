@@ -1,5 +1,4 @@
 description = "UE4SS, the Lua mod loader, for MechWarrior 5: Clans, without the hooks that crash it."
-tags = ["loader"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 
 [requires.ue4ss]

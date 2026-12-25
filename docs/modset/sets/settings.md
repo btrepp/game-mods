@@ -7,7 +7,10 @@ description = "Random songs, with a console window."
 
 [requires]
 random-song = "github:btrepp/game-mods#stage-tour-random-song"
-bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
+
+[requires.bepinex]
+mod = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
+in = "."
 
 [values.bepinex.config."Logging.Console"] # the name from [requires], its settings file, the section
 Enabled = true

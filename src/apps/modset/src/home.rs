@@ -1,34 +1,60 @@
-//! Which folder each package's paths start in. That's the game's own, unless something that requires the
-//! package says `in`. So a loader needn't know any game, and whatever joins the two says where it goes.
+//! Which folder each package's paths start in. A mod for one game knows that game's folders, so its paths
+//! start at the top. One for any game, like a loader, has `in`, and whatever requires it says where it goes.
 
 use crate::dest::{self, Dest};
+use crate::manifest::{Manifest, Variant};
 use crate::package_id::PackageId;
 use crate::rel_path::{RelPath, fold, relocate};
 use crate::resolve::{self, Packages};
-use crate::takes;
+use crate::takes::{self, Input};
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
-/// Only those that aren't in the game's own folder.
+/// Only those that are told where to go.
 #[derive(Debug, Default)]
 pub struct Homes(BTreeMap<PackageId, RelPath>);
 
 pub fn find(packages: &Packages) -> Result<Homes> {
     let mut homes = Homes::default();
     for (id, package) in packages {
-        match (home(packages, id, &[])?, &package.manifest.place) {
-            (Some(home), _) => {
-                homes.0.insert(id.clone(), home);
-            }
-            (None, Some(place)) => bail!(
-                "{id} has to be told where to go. Whatever requires it has to say, with in: {}. \
-                 There may be a mod that does that for your game",
-                takes::in_words(place)
-            ),
-            (None, None) => {}
+        let takes = &package.manifest.place;
+        if takes.is_none() && !knows_its_folders(id, &package.manifest) {
+            bail!(
+                "{id} has files and is for any game, so it needs an [in], for others to say where it goes"
+            );
+        }
+        check_told(packages, id, takes.as_ref())?;
+        if let Some(home) = home(packages, id, &[])? {
+            homes.0.insert(id.clone(), home);
         }
     }
     Ok(homes)
+}
+
+/// Whether it's for one game, or has nothing that goes in a game's folder. The player's own sets are for one.
+fn knows_its_folders(id: &PackageId, manifest: &Manifest) -> bool {
+    let is_empty =
+        |part: &Variant| part.files.is_empty() && part.edits.is_empty() && part.hide.is_empty();
+    let has_none = manifest.settings.is_empty() && manifest.platforms.values().all(is_empty);
+    manifest.game.is_some() || matches!(id, PackageId::Set(_)) || has_none
+}
+
+/// Stops unless everything that requires it says where it goes, or nothing does if it doesn't take that.
+fn check_told(packages: &Packages, id: &PackageId, takes: Option<&Input>) -> Result<()> {
+    let users = packages
+        .iter()
+        .filter(|(_, by)| by.manifest.requires.contains_key(id));
+    for (by, user) in users {
+        match (takes, user.manifest.places.contains_key(id)) {
+            (Some(_), true) | (None, false) => {}
+            (Some(place), false) => bail!(
+                "{by} has to say where {id} goes, with in: {}. There may be a mod that has it for your game",
+                takes::in_words(place)
+            ),
+            (None, true) => bail!("{by} says in for {id}, which doesn't take that"),
+        }
+    }
+    Ok(())
 }
 
 /// Where a path of that package's goes.
@@ -87,28 +113,35 @@ mod tests {
         format!("requires.p{i} = {{ mod = 'github:t/p{i}', in = '{place}' }}\n")
     }
 
+    const IN: &str = "in = { description = 'by the program', example = 'A/B' }\n";
+
     #[test]
     fn goes_where_it_is_told() -> Result<()> {
         let (x, y) = (requires(0, "X"), requires(0, "Y"));
-        let plain = "requires.p0 = 'github:t/p0'";
-        assert_eq!(place(&[""])?, "a.dll");
-        assert_eq!(place(&["", &x])?, "X/a.dll");
-        assert_eq!(place(&["", &x, plain])?, "X/a.dll", "p2 says nothing");
-        assert_eq!(place(&["", &x, &requires(0, "x")])?, "X/a.dll");
-        assert_eq!(place(&["", &x, &requires(1, "Z")])?, "Z/X/a.dll");
-        assert!(place(&["", &x, &y]).is_err(), "they disagree");
+        assert_eq!(place(&[IN, &x])?, "X/a.dll");
+        assert_eq!(place(&[IN, &requires(0, ".")])?, "a.dll");
+        assert_eq!(place(&[IN, &x, &requires(0, "x")])?, "X/a.dll");
+        let nested = format!("{IN}{x}");
+        assert_eq!(place(&[IN, &nested, &requires(1, "Z")])?, "Z/X/a.dll");
+        assert!(place(&[IN, &x, &y]).is_err(), "they disagree");
         let over = format!("{y}requires.p1 = 'github:t/p1'");
-        assert_eq!(place(&["", &x, &over])?, "Y/a.dll", "the outermost");
-        assert!(place(&[&requires(1, "X"), &x]).is_err(), "a loop");
+        assert_eq!(place(&[IN, &x, &over])?, "Y/a.dll", "the outermost");
+        let around = format!("{IN}{}", requires(1, "X"));
+        assert!(place(&[&around, &nested]).is_err(), "a loop");
         Ok(())
     }
 
     #[test]
-    fn can_insist_on_being_told() -> Result<()> {
-        let folder = "in = { description = 'by the program', example = 'A/B' }";
-        assert!(place(&[folder]).is_err());
-        assert_eq!(place(&[folder, &requires(0, ".")])?, "a.dll");
-        assert_eq!(place(&[folder, &requires(0, "X")])?, "X/a.dll");
+    fn says_in_if_and_only_if_it_takes_that() -> Result<()> {
+        let (x, plain) = (requires(0, "X"), "requires.p0 = 'github:t/p0'");
+        let files = "platform.any.files.a = 'a'";
+        let game = format!("game = 'github:t/g'\n{files}");
+        assert!(place(&[IN, plain]).is_err());
+        assert!(place(&[IN, &x, plain]).is_err(), "each of them");
+        assert!(place(&[files, plain]).is_err(), "it needs one");
+        assert_eq!(place(&[&game, plain])?, "a.dll");
+        assert!(place(&[&game, &x]).is_err());
+        assert_eq!(place(&["", plain])?, "a.dll", "it has no files");
         Ok(())
     }
 }

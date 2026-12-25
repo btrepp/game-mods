@@ -1,4 +1,4 @@
-//! A word that packages can be grouped by, like `loader`.
+//! A word that packages can be grouped by, like `vr`.
 
 use anyhow::{Result, bail};
 use serde::Deserialize;
