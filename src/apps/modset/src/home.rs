@@ -5,6 +5,7 @@ use crate::dest::{self, Dest};
 use crate::package_id::PackageId;
 use crate::rel_path::{RelPath, fold, relocate};
 use crate::resolve::{self, Packages};
+use crate::takes;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
 
@@ -15,13 +16,14 @@ pub struct Homes(BTreeMap<PackageId, RelPath>);
 pub fn find(packages: &Packages) -> Result<Homes> {
     let mut homes = Homes::default();
     for (id, package) in packages {
-        match (home(packages, id, &[])?, &package.manifest.folder) {
+        match (home(packages, id, &[])?, &package.manifest.place) {
             (Some(home), _) => {
                 homes.0.insert(id.clone(), home);
             }
-            (None, Some(folder)) => bail!(
-                "{id} has to be told where to go. Whatever requires it has to say, with in = \"…\": {folder}. \
-                 There may be a mod that does that for your game"
+            (None, Some(place)) => bail!(
+                "{id} has to be told where to go. Whatever requires it has to say, with in: {}. \
+                 There may be a mod that does that for your game",
+                takes::in_words(place)
             ),
             (None, None) => {}
         }
@@ -103,7 +105,7 @@ mod tests {
 
     #[test]
     fn can_insist_on_being_told() -> Result<()> {
-        let folder = "folder = 'where the program is'";
+        let folder = "in = { description = 'by the program', example = 'A/B' }";
         assert!(place(&[folder]).is_err());
         assert_eq!(place(&[folder, &requires(0, ".")])?, "a.dll");
         assert_eq!(place(&[folder, &requires(0, "X")])?, "X/a.dll");

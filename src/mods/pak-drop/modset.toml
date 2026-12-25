@@ -3,5 +3,5 @@ tags = ["unreal"]
 tool = "pak-drop.wasm"
 
 [args.drop]
-description = "files to drop, or folders to drop everything in, by their paths in the pak"
+description = "files or folders in the pak"
 example = ["TheirGame/AssetRegistry.bin", "TheirGame/Content/Old"]

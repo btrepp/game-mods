@@ -2,5 +2,5 @@ description = "Applies BPS patches, so that a mod can change any file without sh
 tool = "bps.wasm"
 
 [with.patch]
-description = "the BPS patch. It only fits the exact file it was made from"
+description = "the patch"
 example = "their-file.bps"

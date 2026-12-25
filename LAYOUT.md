@@ -7,7 +7,7 @@ src/mods/<tool>/         a tool that edits files for mods
 src/games/<game>/        what mods need to know about a game: only a game.toml
 src/apps/<app>/          modset, and what helps to make mods or tools
 dist/                    how it's all released
-docs/                    modset's docs, and the Steam Input reference
+docs/                    modset's docs, and steam-input-layouts.md, on writing those
 ```
 
 `src/` is flat, not grouped by engine or platform. [Tags](docs/modset/format/keys.md) do that.

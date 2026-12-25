@@ -126,6 +126,10 @@ const toml = (name, value) => value && typeof value === "object" && !Array.isArr
   ? Object.entries(value).flatMap(([inner, v]) => toml(`${name}.${key(inner)}`, v))
   : [`${name} = ${Array.isArray(value) ? `[${value.map(v => JSON.stringify(v)).join(", ")}]` : JSON.stringify(value)}`];
 
+// What others can give a package, by name.
+const takes = inputs => el("div", {}, el("h2", {}, "What it takes"), el("table", { class: "details" }, el("tbody", {},
+  inputs.map(([name, input]) => el("tr", {}, el("th", {}, name ? el("code", {}, name) : "Any name"), el("td", {}, input.description))))));
+
 // What a mod has to write to use a tool. One that takes any name is for settings files.
 function toolUse(p) {
   const any = p.args["*"];
@@ -134,20 +138,20 @@ function toolUse(p) {
     ? ["[settings.config]", 'path = "TheirMod/its-settings-file"', `tool = "${p.name}"`, "", "[values.self]", ...toml("config", any.example)]
     : ["[[platform.any.edits]]", 'file = "path/in/the/game/folder"', `tool = "${p.name}"`,
        ...inputs.flatMap(i => toml(`${i.kind}.${key(i.name)}`, i.example))];
-  const rows = inputs.map(i => el("tr", {},
-    el("th", {}, i.name === "*" ? "Any name" : el("code", {}, `${i.kind}.${i.name}`)), el("td", {}, i.description)));
+  const names = inputs.map(i => [i.name === "*" ? null : `${i.kind}.${i.name}`, i]);
   return [el("h2", {}, "Use it in a mod"), code(["[requires]", `${p.name} = "${p.address}"`, "", ...example]),
-    ...(rows.length ? [el("h2", {}, "What it takes"), el("table", { class: "details" }, el("tbody", {}, rows))] : [])];
+    ...(names.length ? [takes(names)] : [])];
 }
 
 // For what has to be told where to go.
 function placedUse(p, usedBy) {
-  const place = usedBy.map(m => m.places[p.name]).find(Boolean) ?? "a/folder";
+  const places = usedBy.map(m => el("div", {}, link(m.name), ": ", el("code", {}, m.places[p.name])));
   return [el("h2", {}, "Install"),
-    el("p", {}, "It has to be put in the right folder, and these do that: ", ...spaced(usedBy.map(m => link(m.name))), "."),
+    el("p", {}, "Comes with:"),
+    ...places,
     el("h2", {}, "Use it in a mod"),
-    code(["[requires]", `${p.name} = { mod = "${p.address}", in = "${place}" }`]),
-    el("p", {}, el("code", {}, "in"), " is the folder it goes in: ", p.goesIn, ".")];
+    code([`[requires.${key(p.name)}]`, `mod = "${p.address}"`, ...toml("in", p.goesIn.example)]),
+    takes([["in", p.goesIn]])];
 }
 
 function details(p) {
@@ -181,7 +185,7 @@ function details(p) {
       : p.isTool ? toolUse(p)
       : p.goesIn ? placedUse(p, usedBy)
       : [el("h2", {}, "Install"),
-         ...(like ? [el("p", {}, "It works with several games, so a new set needs its game first. For ", el("a", { href: "#" + like.name }, like.description), ":")] : []),
+         ...(like ? [el("p", {}, "For ", el("a", { href: "#" + like.name }, like.description), ":")] : []),
          code([...(like ? [`modset add ${set} ${like.address}`] : []), `modset add ${set} ${p.address}`, `modset apply ${set}`]),
          ...(p.game ? [] : [el("h2", {}, "Use it in a mod"), code(["[requires]", `${p.name} = "${p.address}"`])])]),
     el("h2", {}, "Details"),

@@ -1,20 +1,15 @@
 # A mod loader
 
-A loader is a mod that other mods require. If it works with several games, make two kinds of package: the loader, which
-knows no games, and a small one for each game, which says where it goes.
-
-If it always goes at the top of the game folder, like BepInEx, you only need the first. If a loader already has a
-package, use the same address as other mods. The same loader from two addresses counts as two mods with the same files,
-and modset stops.
-
-## The loader
-
-Leave out `game`. For example, [ue4ss](https://github.com/btrepp/game-mods/blob/main/src/mods/ue4ss/modset.toml):
+A loader for several games leaves out `game`. For example,
+[ue4ss](https://github.com/btrepp/game-mods/blob/main/src/mods/ue4ss/modset.toml):
 
 ```toml
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
 tags = ["loader", "unreal"]
-folder = "the one that the game's real program is in, like TheirGame/Binaries/Win64"
+
+[in]
+description = "the folder with the game's program"
+example = "TheirGame/Binaries/Win64"
 
 [requires]
 ini = "github:btrepp/game-mods#ini"
@@ -32,24 +27,22 @@ path = "ue4ss/UE4SS-settings.ini"
 tool = "ini"
 ```
 
-- Paths only say how its own files go together.
-- `folder` says, in words, where all of that has to go. Windows games only load a DLL like this one from the folder that
-  their program is in, and in Unreal games that isn't the top one.
+- `[in]` says which folder it needs. Leave it out if that's always the top of the game folder, like for BepInEx.
 - With `[settings.config]`, mods can change its settings file by name.
-- The `unreal` tag is the engine. Games have it too, so the catalogue shows which loaders go with which games.
+- The `unreal` tag is the engine. The catalogue uses it to match loaders and games.
 
-## The loader in a game
+If a loader already has a package, use that. Two for the same loader have the same files, and modset stops.
 
-This one requires both, and puts one [in the other](../format/keys.md#putting-a-package-in-a-folder):
+## In a game
+
+A small mod for each game [puts it in the right folder](../format/keys.md#putting-a-package-in-a-folder), with any settings
+the game needs. Other mods for the game require this one:
 
 ```toml
-description = "UE4SS, the Lua mod loader, for MechWarrior 5: Clans, without the hooks that crash it."
-tags = ["loader"]
+description = "UE4SS for MechWarrior 5: Clans."
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 
-[requires]
-ue4ss = { mod = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss", in = "MW5Clans/Binaries/Win64" }
+[requires.ue4ss]
+mod = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
+in = "MW5Clans/Binaries/Win64"
 ```
-
-It's also the place for settings that the game needs from the loader. Mods for the game then require this one, and
-get the loader in the right place.

@@ -14,7 +14,7 @@ use crate::platform::Platform;
 use crate::rel_path::RelPath;
 use crate::settings::{Asked, SettingsFile};
 use crate::tag::Tag;
-use crate::takes::Takes;
+use crate::takes::{Input, Takes};
 use crate::unpack::Archive;
 use crate::written::Written;
 use anyhow::{Result, bail};
@@ -35,7 +35,7 @@ pub struct Manifest {
     /// The folders that some of those go in, from the one that this is in.
     pub places: BTreeMap<PackageId, RelPath>,
     /// What folder it has to be put in, if it can't tell and whatever requires it has to say.
-    pub folder: Option<String>,
+    pub place: Option<Input>,
     /// The program in it that edits files for other packages, if it's a tool.
     pub tool: Option<Program>,
     /// What it has for which builds of the game. Only empty for a game.

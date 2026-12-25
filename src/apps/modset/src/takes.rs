@@ -1,4 +1,4 @@
-//! What a tool says that mods can give it. The catalogue shows it, and modset holds mods to it, so that it can't
+//! What a package says that others can give it: a tool its values and files, and a loader its folder. The catalogue shows it, and modset holds mods to it, so that it can't
 //! fall behind what the tool does.
 
 use anyhow::{Result, bail};
@@ -46,15 +46,14 @@ pub fn check<'a>(
     }
 }
 
+pub fn in_words(input: &Input) -> String {
+    format!("{}, like {}", input.description, input.example)
+}
+
 fn list(takes: &Takes) -> String {
     let lines = |kind: &'static str, inputs: &BTreeMap<String, Input>| -> Vec<String> {
-        let line = |(name, input): (&String, &Input)| {
-            let Input {
-                description,
-                example,
-            } = input;
-            format!("\n  {kind}.{name}: {description}, like {example}")
-        };
+        let line =
+            |(name, input): (&String, &Input)| format!("\n  {kind}.{name}: {}", in_words(input));
         inputs.iter().map(line).collect()
     };
     [lines("args", &takes.args), lines("with", &takes.with)]

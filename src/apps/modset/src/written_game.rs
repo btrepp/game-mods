@@ -46,7 +46,7 @@ impl TryFrom<WrittenGame> for Manifest {
             settings: written_settings::read(settings, &requires)?,
             requires: written::by_package(requires, BTreeMap::new())?,
             places,
-            folder: None,
+            place: None,
             tool: None,
             platforms: BTreeMap::new(),
             overrides: BTreeMap::new(),

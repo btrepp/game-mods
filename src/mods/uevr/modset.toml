@@ -1,6 +1,9 @@
 description = "UEVR (nightly 01143), which makes Unreal games VR. Needs something to load it, like uevr-loader."
 tags = ["unreal", "vr"]
-folder = "wherever its loader looks for it"
+
+[in]
+description = "the folder that its loader looks in"
+example = "uevr"
 
 [platform.windows-x64]
 source.url = "https://github.com/praydog/UEVR-nightly/releases/download/nightly-01143-4ee5c6b6162dee2291fc75f9dfc57667f6d45a2d/uevr.zip"

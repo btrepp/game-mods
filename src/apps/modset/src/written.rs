@@ -29,7 +29,9 @@ pub struct Written {
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
     requires: BTreeMap<String, Required>,
-    folder: Option<String>,
+    /// The folder that it has to be put in.
+    #[serde(rename = "in")]
+    place: Option<Input>,
     tool: Option<RelPath>,
     /// What the tool takes, by the names that mods give it with.
     args: Option<BTreeMap<String, Input>>,
@@ -74,7 +76,7 @@ impl TryFrom<Written> for Manifest {
             game: written.game,
             requires: by_package(requires, written.values)?,
             places,
-            folder: written.folder,
+            place: written.place,
             tool,
             platforms,
             overrides: written.overrides,
@@ -199,7 +201,7 @@ mod tests {
         for good in [
             "[requires]",
             "requires.x = { mod = 'github:t/a' }",
-            "folder = 'x'\nrequires.x = { mod = 'github:t/a', in = 'a/b' }",
+            "in = { description = 'x', example = 'y' }\nrequires.x = { mod = 'github:t/a', in = 'a/b' }",
             "tags = ['loader', 'steam-input']",
             "tool = 'a.wasm'\nargs.'*' = { description = '', example.a.b = 1 }",
             "tool = 'a.wasm'\nargs = {}",

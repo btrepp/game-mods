@@ -4,7 +4,13 @@ Starts [UEVR](https://github.com/praydog/UEVR) with an Unreal game, without an i
 next to the game's program that loads UEVR from the `uevr` folder there, once the game gets to its main menu.
 Loading it earlier froze MechWarrior 5: Mercenaries, the only game it's been tried in.
 
-Mods can require it, like [mw5-mercs-vr](../mw5-mercs-vr/).
+Mods can require it, like [mw5-mercs-vr](../mw5-mercs-vr/), and say where the game's program is:
+
+```toml
+[requires.uevr-loader]
+mod = "github:btrepp/game-mods#uevr-loader"
+in = "TheirGame/Binaries/Win64"
+```
 
 - Without a headset it leaves UEVR out, so the game is flat.
 - What it did is in `uevr_loader.log`, next to the game's program.

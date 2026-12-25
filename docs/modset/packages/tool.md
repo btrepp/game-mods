@@ -24,12 +24,12 @@ mods install or of the game itself, or for [settings files](../format/settings.m
 
 ## Saying what it takes
 
-A tool has to say what mods can give it, so that people can see how to use it. The
-[catalogue](https://btrepp.github.io/game-mods/catalogue/#pak-drop) shows that for ours, with an example made from it.
+Every tool has to. The [catalogue](https://btrepp.github.io/game-mods/catalogue/#pak-drop) shows it, and modset stops a mod
+that gives anything else.
 
 ```toml
 [args.drop]
-description = "files to drop, or folders to drop everything in, by their paths in the pak"
+description = "files or folders in the pak"
 example = ["TheirGame/Content/Old"]
 
 [with.patch]
@@ -37,10 +37,7 @@ description = "the patch"
 example = "their-file.bps"
 ```
 
-- `args` are values and `with` are files, by the names that mods use. `"*"` is for any name, like in a settings file.
-- Each needs a `description`, and an `example` of what a mod would write.
-- modset stops if a mod gives anything else, and shows this list.
-- If it takes nothing, say `args = {}`.
+`args` are values and `with` are files. `"*"` is any name. If it takes nothing, say `args = {}`.
 
 ## Requests
 
