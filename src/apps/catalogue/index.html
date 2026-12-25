@@ -144,12 +144,8 @@ function toolUse(p) {
 }
 
 // For what has to be told where to go.
-function placedUse(p, usedBy) {
-  const places = usedBy.map(m => el("div", {}, link(m.name), ": ", el("code", {}, m.places[p.name])));
-  return [el("h2", {}, "Install"),
-    el("p", {}, "Comes with:"),
-    ...places,
-    el("h2", {}, "Use it in a mod"),
+function placedUse(p) {
+  return [el("h2", {}, "Use it in a mod"),
     code([`[requires.${key(p.name)}]`, `mod = "${p.address}"`, ...toml("in", p.goesIn.example)]),
     takes([["in", p.goesIn]])];
 }
@@ -170,7 +166,6 @@ function details(p) {
     ["Loaders", p.isGame ? spaced(related(mods.filter(isLoader)).map(m => link(m.name))) : []],
     ["Games", isLoader(p) ? spaced(related(games).map(g => el("a", { href: "#" + g.name }, g.description))) : []],
     ["Needs", spaced(p.needs.map(link))],
-    ["Used by", spaced(usedBy.map(m => link(m.name)))],
     ["Builds", p.builds.length ? [p.builds.join(", ")] : []],
     ["Steam ID", p.steam ? [String(p.steam)] : []],
     ["Settings", files],
@@ -183,11 +178,12 @@ function details(p) {
       ? [...(its.length ? [el("h2", {}, "Mods"), table(its, false)] : []),
          el("h2", {}, "Use it in a mod"), code([`game = "${p.address}"`])]
       : p.isTool ? toolUse(p)
-      : p.goesIn ? placedUse(p, usedBy)
+      : p.goesIn ? placedUse(p)
       : [el("h2", {}, "Install"),
          ...(like ? [el("p", {}, "For ", el("a", { href: "#" + like.name }, like.description), ":")] : []),
          code([...(like ? [`modset add ${set} ${like.address}`] : []), `modset add ${set} ${p.address}`, `modset apply ${set}`]),
          ...(p.game ? [] : [el("h2", {}, "Use it in a mod"), code(["[requires]", `${p.name} = "${p.address}"`])])]),
+    ...(usedBy.length ? [el("h2", {}, "Used in"), ...usedBy.map(m => el("div", {}, link(m.name)))] : []),
     el("h2", {}, "Details"),
     el("table", { class: "details" }, el("tbody", {},
       rows.filter(([, value]) => value.length).map(([title, value]) => el("tr", {}, el("th", {}, title), el("td", {}, value))))));
