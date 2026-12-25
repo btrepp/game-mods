@@ -24,6 +24,8 @@ cargo clippy --all-targets
 cargo test
 ```
 
+Each tool in `src/mods/` is a project of its own, so run them there too.
+
 Clippy is strict here. [PRINCIPLES.md](PRINCIPLES.md#code) says why.
 
 ## Adding a mod
@@ -36,9 +38,9 @@ Clippy is strict here. [PRINCIPLES.md](PRINCIPLES.md#code) says why.
 There's nothing to register: the flake, the catalogue and the releases find it by its folder.
 
 - Give it [tags](docs/modset/format/keys.md), like `controller`, `steam-input` or `quality-of-life`. A loader
-  has `loader` and its engine, and a game has its engine: `unreal`, `re-engine` or `unity-il2cpp`.
-- Keep the `modset.toml` in this order: description, tags, game, requires, platform, settings, values. Each
-  platform is one block: `launch.…`, `source.…`, then `files.…`.
+  has `loader` and its engine, a tool has `tool`, and a game has its engine: `unreal`, `re-engine` or `unity-il2cpp`.
+- Keep the `modset.toml` in this order: description, tags, game, tool, requires, platform, settings, values. Each
+  platform is one block: `launch.…`, `source.…`, then `files.…`. Edits come after it.
 - Name every file that goes next to the game's program, so that the `INSTALL.md` can say which DLLs Proton
   needs.
 - Don't commit other people's files. Point at their download, with a checksum.

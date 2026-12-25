@@ -18,7 +18,7 @@ let
     in
     if both && (p.any ? source || p.${build} ? source)
     then throw "${name}: the steps by hand can't tell files from several places apart yet"
-    else if both then lib.recursiveUpdate p.any p.${build}
+    else if both then lib.recursiveUpdate p.any p.${build} // { edits = p.any.edits or [ ] ++ p.${build}.edits or [ ]; }
     else p.${build} or p.any or null;
   builds = names:
     let
@@ -44,17 +44,17 @@ let
       "Get the file from <https://www.nexusmods.com/${lib.elemAt nexus 0}/mods/${lib.elemAt nexus 1}?tab=files&file_id=${lib.elemAt nexus 2}>"
     else "Download <${source.url}>";
 
-  copy = game: build: count: number: name:
+  copy = game: build: mod: number: name:
     let v = variant build name; p = definitions.${name}; in
-    lib.optional (v.files or { } != { }) (''
-      ### ${toString number}. ${if number == count then "The mod" else name}
+    ''
+      ### ${toString number}. ${if name == mod then "The mod" else name}
 
     '' + (if v ? source then ''
       ${p.description}
 
       ${download v.source} and unpack it.
       Its SHA-256 checksum should be `${v.source.sha256}`.
-    '' else if number == count then ''
+    '' else if name == mod then ''
       These are in the zip that this file came in.
     '' else ''
       Download the zip from <https://github.com/btrepp/game-mods/releases?q=${name}-> and unpack it.
@@ -64,19 +64,22 @@ let
       |---|---|
       ${lib.concatStringsSep "\n" (lib.mapAttrsToList
         (from: to: "| ${file from} | ${place game to} |") v.files)}
-    '');
+    '';
 
-  patch = game: build: name:
-    lib.mapAttrsToList (to: patch: "| ${place game to} | `${patch}` |")
-      ((variant build name).patches or { });
-  patches = rows: lib.optional (rows != [ ]) ''
-    ### Patches
+  # A tool's README says how to do the same without modset.
+  edit = game: build: name:
+    map (e:
+      let its = nameOf definitions.${name}.requires.${e.tool}; in
+      "| ${place game e.file} | `${e."with"}` | [${its}](https://github.com/btrepp/game-mods/blob/main/src/mods/${its}/README.md) |")
+      ((variant build name).edits or [ ]);
+  edits = rows: lib.optional (rows != [ ]) ''
+    ### Changes to those files
 
-    Patch these files where you've copied them to, with a tool for BPS patches like
-    [Flips](https://github.com/Alcaro/Flips). The patches are in the zip.
+    Change these where you've copied them to. What each needs is in the zip of the mod, and the last column says
+    how to use it.
 
-    | File | Patch |
-    |---|---|
+    | File | With | How |
+    |---|---|---|
     ${lib.concatStringsSep "\n" rows}
   '';
 
@@ -154,12 +157,13 @@ let
 
   steps = game: names: build:
     let
-      copies = lib.concatLists (lib.imap1 (copy game build (lib.length names)) names);
+      copied = lib.filter (n: (variant build n).files or { } != { }) names;
+      copies = lib.imap1 (copy game build (lib.last names)) copied;
       sets = lib.concatMap (setting game names) ([ (nameOf definitions.${lib.last names}.game) ] ++ names);
     in lib.concatStringsSep "\n" (
       lib.optional (build != "any") "## ${buildNames.${build}}\n"
       ++ copies
-      ++ patches (lib.concatMap (patch game build) names)
+      ++ edits (lib.concatMap (edit game build) names)
       ++ hide game (lib.concatMap (n: (variant build n).hide or [ ]) names)
       ++ lib.optional (sets != [ ]) ''
         ### Settings

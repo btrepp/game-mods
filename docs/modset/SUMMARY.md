@@ -35,6 +35,7 @@
   - [Building on someone else's mod](packages/building-on.md)
   - [A mod with several builds](packages/several-builds.md)
   - [A mod loader](packages/loader.md)
+  - [A tool](packages/tool.md)
   - [A game](packages/game.md)
   - [A modpack](packages/modpack.md)
 - [Format reference](format/README.md)

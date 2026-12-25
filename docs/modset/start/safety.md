@@ -1,6 +1,7 @@
 # Is it safe?
 
-- Installing a package doesn't run anything from it. The mods do run when you play, and can do whatever a program can,
+- Installing a package doesn't run anything from it on your computer. [Tools](../packages/tool.md), which edit files
+  for mods, run shut in: they only get the file and the patch, and can only make a new file. The mods do run when you play, and can do whatever a program can,
   so only use ones you trust.
 - If a mod starts the game with [a command of its own](../sets/launch-options.md#commands-from-mods), modset shows it
   and asks first.

@@ -3,6 +3,7 @@
 ```
 src/mods/<game>-<what>/  a mod, named for what it does
 src/mods/<loader>/       someone else's mod loader: only a modset.toml that points at its download
+src/mods/<tool>/         a tool that edits files for mods
 src/games/<game>/        what mods need to know about a game: only a game.toml
 src/apps/<app>/          modset, and tools for making mods
 dist/                    how it's all released
@@ -22,7 +23,7 @@ docs/                    modset's docs, and the Steam Input reference
 
 ## dist
 
-- `default.nix` makes a zip of each mod that has files, and `modset.nix` makes modset's downloads.
+- `default.nix` makes a zip of each mod or tool that has files, and `modset.nix` makes modset's downloads.
 - `by-hand.nix` writes the `INSTALL.md` in each zip from the `modset.toml`. It's an extra for people without modset,
   so don't write one yourself.
 - `addresses.nix` knows each package's address. Those without files of their own aren't released, as modset

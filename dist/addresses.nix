@@ -4,11 +4,12 @@
 let
   release = "github:btrepp/game-mods#";
   repo = "git+https://github.com/btrepp/game-mods#";
-  hasFiles = v: v.files or { } != { } && !(v ? source) || v.patches or { } != { };
+  hasFiles = v: v.files or { } != { } && !(v ? source) || v.edits or [ ] != [ ];
 in rec {
   isGame = name: builtins.isAttrs (definitions.${name}.game or null);
   folder = name: if isGame name then "src/games" else "src/mods";
-  isReleased = name: !(definitions ? ${name}) || lib.any hasFiles (lib.attrValues (definitions.${name}.platform or { }));
+  isReleased = name: !(definitions ? ${name}) || definitions.${name} ? tool
+    || lib.any hasFiles (lib.attrValues (definitions.${name}.platform or { }));
   address = name: if isReleased name then "${release}${name}" else "${repo}${folder name}/${name}";
   nameOf = to: lib.foldl' (to: prefix: lib.removePrefix prefix to) to
     [ release "${repo}src/mods/" "${repo}src/games/" ];

@@ -5,7 +5,7 @@ streamed by [WiVRn](https://github.com/WiVRn/WiVRn) (e.g. a Quest 3), played wit
 gamepad. It has:
 
 - [MechWarriorVR](https://www.nexusmods.com/mechwarrior5mercenaries/mods/1009) 2.60 (cockpits, VR HUD),
-  patched so that new games and Instant Action start on game 1.16
+  [patched](../bps/) so that new games and Instant Action start on game 1.16
 - [UEVR](https://github.com/praydog/UEVR), started by [uevr-loader](../uevr-loader/) at the main menu
 - a readable HUD: black outlines on the text, crosshairs and icons, also on snow and fog
 - head look only: you still aim with the stick or gyro

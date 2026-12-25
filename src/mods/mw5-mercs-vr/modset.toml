@@ -3,6 +3,7 @@ tags = ["vr"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [requires]
+bps = "github:btrepp/game-mods#bps"
 mechwarriorvr = "git+https://github.com/btrepp/game-mods#src/mods/mechwarriorvr"
 ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
 uevr-loader = "github:btrepp/game-mods#uevr-loader"
@@ -14,9 +15,21 @@ launch.command = "PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 PRESSURE_VESSEL_FIL
 hide = ["Engine/Binaries/ThirdParty/Oculus", "Engine/Binaries/ThirdParty/OpenVR"]
 files."profile" = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping"
 files."ue4ss/HudContrast" = "%EXE_DIR%/ue4ss/Mods/HudContrast"
-patches."MW5Mercs/Mods/MechWarriorVR/Paks/BATTLETECH_3015_Interfaces.pak" = "patches/BATTLETECH_3015_Interfaces.bps"
-patches."MW5Mercs/Mods/MechWarriorVR/Paks/MechWarriorVR.pak" = "patches/MechWarriorVR.bps"
-patches."MW5Mercs/Mods/MechWarriorVR/Paks/MechWarriorVR_Overrides.pak" = "patches/MechWarriorVR_Overrides.bps"
+
+[[platform.windows-x64.edits]]
+file = "MW5Mercs/Mods/MechWarriorVR/Paks/BATTLETECH_3015_Interfaces.pak"
+tool = "bps"
+with = "patches/BATTLETECH_3015_Interfaces.bps"
+
+[[platform.windows-x64.edits]]
+file = "MW5Mercs/Mods/MechWarriorVR/Paks/MechWarriorVR.pak"
+tool = "bps"
+with = "patches/MechWarriorVR.bps"
+
+[[platform.windows-x64.edits]]
+file = "MW5Mercs/Mods/MechWarriorVR/Paks/MechWarriorVR_Overrides.pak"
+tool = "bps"
+with = "patches/MechWarriorVR_Overrides.bps"
 
 # UEVR saves its settings here, from its menu in the game.
 [settings.uevr]

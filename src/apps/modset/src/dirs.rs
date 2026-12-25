@@ -15,6 +15,16 @@ pub fn cache() -> Result<PathBuf> {
     Ok(base(&["XDG_CACHE_HOME", "LOCALAPPDATA"], ".cache")?.join("downloads"))
 }
 
+/// For files that are only there while modset runs. `/tmp` can be in memory, which is too small for some.
+pub fn temporary() -> Result<PathBuf> {
+    if cfg!(test) {
+        return Ok(std::env::temp_dir());
+    }
+    let dir = base(&["XDG_CACHE_HOME", "LOCALAPPDATA"], ".cache")?;
+    std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
+    Ok(dir)
+}
+
 /// Downloads that the player put there. Unlike the cache, modset can't get these again.
 pub fn manual() -> Result<PathBuf> {
     Ok(base(&["XDG_DATA_HOME", "LOCALAPPDATA"], ".local/share")?.join("manual"))

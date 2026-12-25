@@ -1,18 +1,16 @@
 //! Every file a set of packages installs.
 
 use crate::archive::{self, Picked};
-use crate::bps;
 use crate::choice::Choices;
 use crate::content::{self, Content};
 use crate::dest::{self, Dest};
-use crate::digest::{self, Digest};
+use crate::digest::Digest;
 use crate::download;
-use crate::folder;
-use crate::git_files;
+use crate::edits;
 use crate::link::Link;
-use crate::manifest::{Origin, OwnFiles, Source, SourcePlace, Variant};
+use crate::manifest::{Source, SourcePlace, Variant};
 use crate::over::{self, Claim, Replaced};
-use crate::package_id::PackageId;
+use crate::own_files;
 use crate::platform::{AllChosen, Chosen};
 use crate::rel_path::RelPath;
 use crate::unpack::Archive;
@@ -70,7 +68,7 @@ pub fn files(
         }
     }
     let mut all = over::settle(claims, choices)?;
-    patch(&mut all.wanted, packages, exe_dir, choices)?;
+    edits::make(&mut all.wanted, packages, exe_dir, choices)?;
     Ok(all)
 }
 
@@ -124,63 +122,8 @@ fn shipped(chosen: &Chosen, part: &Variant, mirror: Option<&Link>) -> Result<Vec
             &RelPath::folder(),
             files,
         ),
-        None => own(chosen, files),
+        None => own_files::pick(chosen.package, files),
     }
-}
-
-/// Files in the package itself.
-fn own(chosen: &Chosen, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec<Picked>> {
-    match &chosen.package.origin {
-        _ if files.is_empty() => Ok(Vec::new()),
-        Origin::Local(folder) => folder::pick(folder, files),
-        Origin::Download { files: own, .. } => match own {
-            OwnFiles::Archive(own) => archive::pick(&own.bytes, &own.root, files),
-            OwnFiles::Git(folder, commit) => git_files::pick(folder, commit, files),
-            OwnFiles::Nowhere => bail!("it's only a modset.toml, so it has no files of its own"),
-        },
-    }
-}
-
-/// Changes files that are about to be installed, whichever package they're from.
-fn patch(
-    all: &mut WantedFiles,
-    packages: &AllChosen,
-    exe_dir: Option<&RelPath>,
-    choices: &Choices,
-) -> Result<()> {
-    let mut from: BTreeMap<Dest, &PackageId> = BTreeMap::new();
-    for (id, chosen) in packages {
-        if choices.get(id).is_some_and(|choice| choice.external) {
-            continue;
-        }
-        let mut patches = BTreeMap::new();
-        for (path, patch) in chosen.parts.iter().flat_map(|part| &part.patches) {
-            let dest = dest::resolve(path, exe_dir).with_context(|| format!("package {id}"))?;
-            patches.insert(dest, patch);
-        }
-        for (dest, patch) in patches {
-            if let Some(other) = from.insert(dest.clone(), id) {
-                bail!("{other} and {id} both patch {dest}");
-            }
-            let context = || format!("{id}'s patch for {dest}");
-            let file = all
-                .get_mut(&dest)
-                .context("no package installs that file, and modset doesn't patch the game's own")
-                .with_context(context)?;
-            let patch = own(chosen, &BTreeMap::from([(patch.clone(), patch.clone())]))?;
-            let patch = patch
-                .into_iter()
-                .next()
-                .context("it isn't in the package")
-                .with_context(context)?;
-            let patch = content::into_bytes(patch.content)?;
-            let original = content::into_bytes(file.content.clone())?;
-            let patched = bps::apply(&patch, &original).with_context(context)?;
-            file.sha256 = digest::of(&patched);
-            file.content = Content::Here(patched);
-        }
-    }
-    Ok(())
 }
 
 fn package_files(

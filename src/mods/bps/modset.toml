@@ -1,0 +1,3 @@
+description = "Applies BPS patches, so that a mod can change any file without sharing the original."
+tags = ["tool"]
+tool = "bps.wasm"

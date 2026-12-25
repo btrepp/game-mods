@@ -1,11 +1,13 @@
 //! `modset.toml` as it's written, where requirements have short names.
 
 use crate::choice::Choices;
-use crate::manifest::{Game, Manifest, Variant};
+use crate::manifest::{Game, Manifest};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
+use crate::rel_path::RelPath;
 use crate::settings::{Asked, SettingsFile};
 use crate::tag::Tag;
+use crate::written_variant::{self, WrittenVariant};
 use anyhow::{Result, bail};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -24,9 +26,10 @@ pub struct Written {
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
+    tool: Option<RelPath>,
     /// By build of the game.
     #[serde(default)]
-    platform: BTreeMap<Platform, Variant>,
+    platform: BTreeMap<Platform, WrittenVariant>,
     /// Any name → a settings file. Other packages use the name too.
     #[serde(default)]
     settings: BTreeMap<String, SettingsFile>,
@@ -42,19 +45,26 @@ impl TryFrom<Written> for Manifest {
     fn try_from(mut written: Written) -> Result<Self> {
         if written.platform.is_empty() {
             // It only has settings or requirements, which are for every build.
-            written.platform.insert(Platform::Any, Variant::default());
+            written
+                .platform
+                .insert(Platform::Any, WrittenVariant::default());
         }
         let values = written.values.remove(SELF).unwrap_or_default();
         let game_values = written.values.remove(GAME).unwrap_or_default();
         if written.game.is_none() && !game_values.is_empty() {
             bail!("values.{GAME} needs game =");
         }
+        let mut platforms = BTreeMap::new();
+        for (build, variant) in written.platform {
+            platforms.insert(build, written_variant::read(variant, &written.requires)?);
+        }
         Ok(Self {
             description: written.description,
             tags: written.tags,
             game: written.game,
             requires: by_package(written.requires, written.values)?,
-            platforms: written.platform,
+            tool: written.tool,
+            platforms,
             overrides: written.overrides,
             settings: written.settings,
             values,

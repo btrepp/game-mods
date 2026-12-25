@@ -31,6 +31,8 @@ pub struct Manifest {
     pub game: Option<Game>,
     /// Each with the values to set in its files.
     pub requires: BTreeMap<PackageId, Asked>,
+    /// The program in it that edits files for other packages, if it's a tool.
+    pub tool: Option<RelPath>,
     /// What it has for which builds of the game. Only empty for a game.
     pub platforms: BTreeMap<Platform, Variant>,
     /// Changes to the packages it brings in. Only for a set, and only the one that's applied has
@@ -53,22 +55,27 @@ pub fn game_facts(manifest: &Manifest) -> Option<&GameFacts> {
 }
 
 /// What a package has for one build of the game.
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, Default)]
 pub struct Variant {
     /// Someone else's archive that the files are in, if they're not in the package itself.
     pub source: Option<Source>,
     /// Path in the package → where it goes; folders bring everything in them.
-    #[serde(default)]
     pub files: BTreeMap<RelPath, RelPath>,
-    /// A file that this or another package installs → the patch for it, in the package itself.
-    #[serde(default)]
-    pub patches: BTreeMap<RelPath, RelPath>,
+    /// In the order they're made.
+    pub edits: Vec<Edit>,
     /// The game's own files or folders that have to be out of the way.
-    #[serde(default)]
     pub hide: BTreeSet<RelPath>,
-    #[serde(default)]
     pub launch: Launch,
+}
+
+/// A change to a file that this or another package installs.
+#[derive(Clone, Debug)]
+pub struct Edit {
+    pub file: RelPath,
+    /// The package that makes it, which this one requires.
+    pub tool: PackageId,
+    /// What the tool goes by, in the package that wants the edit.
+    pub with: RelPath,
 }
 
 /// What Steam's launch option has to do.

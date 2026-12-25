@@ -35,6 +35,7 @@ impl From<WrittenGame> for Manifest {
             tags,
             game: Some(Game::Is(GameFacts { steam, exe_dir })),
             requires: BTreeMap::new(),
+            tool: None,
             platforms: BTreeMap::new(),
             overrides: BTreeMap::new(),
             settings,

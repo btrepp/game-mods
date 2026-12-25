@@ -33,12 +33,18 @@ game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 big-notes = "github:someone/song-mods#big-notes"
+bps = "github:btrepp/game-mods#bps"
 
-[platform.any]
-patches."BepInEx/plugins/big-notes/BigNotes.dll" = "BigNotes.bps"
+[[platform.any.edits]]
+file = "BepInEx/plugins/big-notes/BigNotes.dll"
+tool = "bps"
+with = "BigNotes.bps"
 ```
 
-The key is the file's path in the game folder. The patch is a BPS file, which works on any kind of file.
+`file` is its path in the game folder. `tool` is a name from `[requires]`, here for
+[one that applies BPS patches](https://github.com/btrepp/game-mods/tree/main/src/mods/bps), which work on any kind of
+file. `with` is the patch, in your package.
+
 Make it with [Flips](https://github.com/Alcaro/Flips), from the file before and after:
 
 ```sh
@@ -47,8 +53,10 @@ flips --create --bps BigNotes.dll BigNotes.fixed.dll BigNotes.bps
 
 - A patch only fits the exact file it was made from. If their update changes that file, modset stops until
   you make a new patch, or drop it because they've fixed it.
-- Only one mod can patch a file.
-- It can patch files from any mod, but not [the game's own](../start/limits.md) yet, or a mod the player
+- Only one mod can edit a file. It can do so several times, in the order you have them.
+- It can edit files from any mod, but not [the game's own](../start/limits.md) yet, or a mod the player
   [installed themselves](../overrides/installed-yourself.md).
+
+If there's no tool for what you need, [make one](tool.md).
 
 You can also add files, with `files` as in [a mod of your own](your-mod.md).

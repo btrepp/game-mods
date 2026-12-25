@@ -7,14 +7,25 @@ same for all of them.
 | Key | Is |
 |---|---|
 | `files."from" = "to"` | a file or folder in the package, and its [path](paths.md) in the game folder. A folder brings everything in it. `"."` is the top |
-| `patches."file" = "patch"` | the [path](paths.md) of a file that this or another package installs, and a BPS patch for it in this package. See [an example](../packages/building-on.md) |
+| `edits` | [changes](#edits) to files that this or another package installs |
 | `hide = ["path"]` | the game's own files or folders that have to be out of the way, by their [path](paths.md). modset hides or renames them, and puts them back when you uninstall the mod |
 | `source.url` | someone else's archive to take the files from, instead of the package. An `https://` or `file:///` link, or [a file on Nexus](#files-on-nexus) |
 | `source.interactive` | `true` if a person has to download it, like when the site wants an account. `source.url` is then the web page it's on, and players [get it in their browser](../sets/manual-downloads.md). Not for Nexus, where modset knows |
 | `source.sha256` | that archive's checksum, in lower case. Needed with a `source` |
 | `launch.command` | what to run instead of the game, as in a Steam launch option. `%command%` is the game. Players [have to agree to it](../sets/launch-options.md#commands-from-mods) |
 
-With a `source`, `files` come from that archive. Patches always come from the package.
+With a `source`, `files` come from that archive. What edits use always comes from the package.
+
+## Edits
+
+Each is a `[[platform.<build>.edits]]` of its own, and they're made in that order. See
+[an example](../packages/building-on.md#compatibility-fixes).
+
+| Key | Is |
+|---|---|
+| `file` | the [path](paths.md) of the file in the game folder |
+| `tool` | the [tool](../packages/tool.md) that makes the edit, by its name in `[requires]` |
+| `with` | what the tool goes by, like a patch: a file in this package |
 
 ## Files on Nexus
 

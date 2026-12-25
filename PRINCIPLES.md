@@ -6,9 +6,11 @@ What to go by when it isn't obvious how to do something.
 
 - **Say what you want, not how to get there.** A set is the whole answer to what's installed. Applying it
   twice changes nothing the second time.
-- **Packages are data.** Nothing in one runs when it's installed, so you can read what it'll do.
+- **Packages are data.** Nothing in one runs when it's installed, so you can read what it'll do. Only tools
+  do, and all they can do is make a file out of the ones they're given.
 - **You can override anything.** Nobody should have to fork a mod to change a setting or a download.
-- **There's no central list.** A package's name is where it is. Ours have no special place in modset.
+- **There's no central list.** A package's name is where it is. Ours have no special place in modset, and get nothing that others
+  can't have.
 - **One way to do each thing.** A mod, a loader and a modpack are the same kind of thing, used differently.
 - **Work out what can be worked out**, instead of asking for it twice. Docs, links and versions all come from the
   packages.
