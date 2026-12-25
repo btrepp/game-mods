@@ -34,10 +34,11 @@ tool = "ini"
 
 If there's a package for it already, use that. Two for the same mod have the same files, and modset stops.
 
-## In a game
+## Shipping a loader
 
-A small mod for each game [puts it in the right folder](../format/keys.md#putting-a-package-in-a-folder), with any settings
-the game needs. Other mods for the game require this one:
+Make two packages: the loader, as above, and a small mod for each game that
+[puts it in the right folder](../format/keys.md#putting-a-package-in-a-folder), with any settings the game needs. Other
+mods for the game require that one:
 
 ```toml
 description = "UE4SS for MechWarrior 5: Clans."
