@@ -30,10 +30,19 @@ let
     windows-x64 = "The game's Windows build (also on Linux, with Proton)";
   };
 
+  # The folder that a package's paths start in, like modset's home.rs. Ours never disagree on it.
+  join = folder: path: if folder == "." then path else if path == "." then folder else "${folder}/${path}";
+  home = names: name:
+    let
+      by = lib.filter (other: definitions.${other}.places ? ${address name}) names;
+      said = map (other: join (home names other) definitions.${other}.places.${address name}) by;
+    in if said == [ ] then "." else lib.last said;
+  full = names: name: path: if lib.hasPrefix "%" path then path else join (home names name) path;
+
   # Paths as the player sees them.
-  place = game: path:
-    let full = lib.replaceStrings [ "%EXE_DIR%" ] [ (game.exe-dir or ".") ] path; in
-    if full == "." then "the top of the game folder" else "`${full}`";
+  place = names: name: path:
+    let its = full names name path; in
+    if its == "." then "the top of the game folder" else "`${its}`";
   file = path: if path == "." then "everything" else "`${path}`";
 
   # A file on Nexus is written nxm://game/mods/12/files/345, which has a page to get it from.
@@ -44,7 +53,7 @@ let
       "Get the file from <https://www.nexusmods.com/${lib.elemAt nexus 0}/mods/${lib.elemAt nexus 1}?tab=files&file_id=${lib.elemAt nexus 2}>"
     else "Download <${source.url}>";
 
-  copy = game: build: mod: number: name:
+  copy = names: build: mod: number: name:
     let v = variant build name; p = definitions.${name}; in
     ''
       ### ${toString number}. ${if name == mod then "The mod" else name}
@@ -63,7 +72,7 @@ let
       | Copy | To |
       |---|---|
       ${lib.concatStringsSep "\n" (lib.mapAttrsToList
-        (from: to: "| ${file from} | ${place game to} |") v.files)}
+        (from: to: "| ${file from} | ${place names name to} |") v.files)}
     '';
 
   asks = e: lib.concatStringsSep ", " (
@@ -71,10 +80,10 @@ let
     ++ lib.mapAttrsToList (name: value: "${name}: `${builtins.toJSON value}`") (e.args or { }));
 
   # A tool's README says how to do the same without modset.
-  edit = game: build: name:
+  edit = names: build: name:
     map (e:
       let its = nameOf definitions.${name}.requires.${e.tool}; in
-      "| ${place game e.file} | ${asks e} | [${its}](https://github.com/btrepp/game-mods/blob/main/src/mods/${its}/README.md) |")
+      "| ${place names name e.file} | ${asks e} | [${its}](https://github.com/btrepp/game-mods/blob/main/src/mods/${its}/README.md) |")
       ((variant build name).edits or [ ]);
   edits = rows: lib.optional (rows != [ ]) ''
     ### Changes to those files
@@ -87,12 +96,12 @@ let
     ${lib.concatStringsSep "\n" rows}
   '';
 
-  hide = game: rows: lib.optional (rows != [ ]) ''
+  hide = rows: lib.optional (rows != [ ]) ''
     ### The game's own files
 
     Rename these in the game folder, by adding `.modset-off` to the end:
 
-    ${lib.concatMapStringsSep "\n" (path: "- ${place game path}") rows}
+    ${lib.concatMapStringsSep "\n" (path: "- ${path}") rows}
   '';
 
   # What's set in each of a package's settings files. Whatever requires a package goes over it.
@@ -116,9 +125,9 @@ let
   nested = indent: all: "{\n" + lib.concatStringsSep ",\n" (lib.mapAttrsToList
     (k: v: "${indent}  ${builtins.toJSON k}: ${if lib.isAttrs v then nested "${indent}  " v else builtins.toJSON v}") all)
     + "\n${indent}}";
-  setting = game: names: name:
+  setting = names: name:
     lib.mapAttrsToList (file: all: ''
-      In ${place game definitions.${name}.settings.${file}.path}, set:
+      In ${place names name definitions.${name}.settings.${file}.path}, set:
 
       ```${format name file}
       ${(written.${format name file} or (throw "the steps by hand can't show ${format name file} yet")) all}
@@ -128,25 +137,26 @@ let
   # Our tools for settings are named after the format.
   format = name: file: nameOf definitions.${name}.requires.${definitions.${name}.settings.${file}.tool};
 
-  # The DLLs that go next to the game's program, which Proton has to be told about. If a whole folder
-  # goes there, there's no telling what's in it, so our packages have to name the files.
-  dlls = game: build: name:
+  # The DLLs that go next to the game's program, which Proton has to be told about. That's at the top, or where
+  # a mod for the game puts a loader. If a whole folder goes there, there's no telling what's in it, so our
+  # packages have to name the files.
+  dlls = build: names: name:
     let
-      exeDir = game.exe-dir or ".";
-      to = map (lib.replaceStrings [ "%EXE_DIR%" ] [ exeDir ])
-        (lib.attrValues ((variant build name).files or { }));
-      beside = path: (if dirOf path == "." then "." else dirOf path) == exeDir;
+      forGame = lib.filter (other: definitions.${other} ? game) names;
+      beside = [ "." ] ++ lib.concatMap (other: map (join (home names other)) (lib.attrValues definitions.${other}.places)) forGame;
+      to = map (full names name) (lib.attrValues ((variant build name).files or { }));
+      whole = lib.intersectLists beside to;
     in
     if build != "windows-x64" then [ ]
-    else if lib.elem exeDir to then throw "${name} has to name the files that go in ${exeDir}"
+    else if whole != [ ] then throw "${name} has to name the files that go in ${lib.head whole}"
     else map (path: lib.removeSuffix ".dll" (lib.toLower (baseNameOf path)))
-      (lib.filter (path: beside path && lib.hasSuffix ".dll" (lib.toLower path)) to);
+      (lib.filter (path: lib.elem (dirOf path) beside && lib.hasSuffix ".dll" (lib.toLower path)) to);
 
-  launch = game: build: names:
+  launch = build: names:
     let
       commands = lib.unique (lib.concatMap (n: lib.toList ((variant build n).launch.command or [ ])) names);
       command = if commands == [ ] then "%command%" else lib.concatStringsSep " " commands;
-      proxies = lib.unique (lib.concatMap (dlls game build) names);
+      proxies = lib.unique (lib.concatMap (dlls build names) names);
       script = lib.head (lib.splitString " " command);
       env = lib.optionalString (proxies != [ ]) "WINEDLLOVERRIDES=\"${lib.concatStringsSep "," (lib.sort lib.lessThan proxies)}=n,b\" ";
     in lib.optional (env + command != "%command%") (''
@@ -161,29 +171,29 @@ let
       That script has to be executable. In a terminal in the game folder: `chmod +x ${lib.removePrefix "./" script}`
     '');
 
-  steps = game: names: build:
+  steps = names: build:
     let
       copied = lib.filter (n: (variant build n).files or { } != { }) names;
-      copies = lib.imap1 (copy game build (lib.last names)) copied;
-      sets = lib.concatMap (setting game names) ([ (nameOf definitions.${lib.last names}.game) ] ++ names);
+      copies = lib.imap1 (copy names build (lib.last names)) copied;
+      sets = lib.concatMap (setting names) ([ (nameOf definitions.${lib.last names}.game) ] ++ names);
     in lib.concatStringsSep "\n" (
       lib.optional (build != "any") "## ${buildNames.${build}}\n"
       ++ copies
-      ++ edits (lib.concatMap (edit game build) names)
-      ++ hide game (lib.concatMap (n: (variant build n).hide or [ ]) names)
+      ++ edits (lib.concatMap (edit names build) names)
+      ++ hide (lib.concatMap (n: map (place names n) ((variant build n).hide or [ ])) names)
       ++ lib.optional (sets != [ ]) ''
         ### Settings
 
         Note the old values first, to put them back later. If the file or section doesn't exist, make it.
       ''
       ++ sets
-      ++ map (l: "### Launch options\n\n" + l) (launch game build names));
+      ++ map (l: "### Launch options\n\n" + l) (launch build names));
 
   guide = name: p:
     let
       names = everything name;
       game = (define p.game).game;
-      text = lib.concatMapStringsSep "\n" (steps game names) (builds names);
+      text = lib.concatMapStringsSep "\n" (steps names) (builds names);
       appData = lib.hasInfix "APPDATA%" text;
     in writeText "INSTALL.md" ''
       # Installing ${name}

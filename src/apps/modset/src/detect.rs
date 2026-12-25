@@ -1,46 +1,32 @@
 //! Which build of a game is in a folder, going by its programs.
 
+use crate::levels;
 use crate::platform::Platform;
 use crate::program;
-use crate::rel_path::RelPath;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
-/// Folders within folders to look in: Unreal keeps its program three down.
-const DEPTH: usize = 4;
-
-/// Looks where the game's program is known to be, then from the top down, and stops at the
-/// first folders that have programs: tools and installers tend to be further in.
-pub fn platform(game: &Path, exe_dir: Option<&RelPath>) -> Option<Platform> {
-    let known = exe_dir.and_then(|dir| best(&[game.join(dir.as_str())]));
-    if known.is_some() {
-        return known;
-    }
-    let mut level = vec![game.to_owned()];
-    for _ in 0..DEPTH {
-        let found = best(&level);
-        if found.is_some() {
-            return found;
-        }
-        level = level
-            .iter()
-            .flat_map(|dir| entries(dir))
-            .filter(|path| path.is_dir())
-            .collect();
-    }
-    None
+/// Stops at the first folders that have programs: tools and installers tend to be further in.
+pub fn platform(game: &Path) -> Option<Platform> {
+    levels::of(game).find_map(|level| best(&level))
 }
 
-/// Of the programs in these folders. A game's own build comes before Windows tools next to it,
-/// and 64-bit before a 32-bit launcher.
-fn best(dirs: &[PathBuf]) -> Option<Platform> {
-    let programs = dirs
-        .iter()
-        .flat_map(|dir| entries(dir))
-        .filter(|path| may_be_program(path));
+/// Of the programs here. A game's own build comes before Windows tools next to it, and 64-bit before
+/// a 32-bit launcher.
+fn best(level: &[PathBuf]) -> Option<Platform> {
+    let programs = level.iter().filter(|path| may_be_program(path));
     programs
-        .filter_map(|path| program::platform(&head(&path)?))
+        .filter_map(|path| program::platform(&head(path)?))
         .min_by_key(|found| rank(*found))
+}
+
+/// Whether there's a Windows program in this folder.
+pub fn has_windows_program(dir: &Path) -> bool {
+    let mut entries = levels::entries(dir).into_iter();
+    entries.any(|path| {
+        path.extension()
+            .is_some_and(|ending| ending.eq_ignore_ascii_case("exe"))
+    })
 }
 
 fn rank(platform: Platform) -> u8 {
@@ -71,9 +57,4 @@ fn head(path: &Path) -> Option<Vec<u8>> {
     let mut head = Vec::new();
     file.take(program::HEAD).read_to_end(&mut head).ok()?;
     Some(head)
-}
-
-fn entries(dir: &Path) -> Vec<PathBuf> {
-    let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
-    entries.map(|entry| entry.path()).collect()
 }

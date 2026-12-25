@@ -5,12 +5,12 @@ use crate::chain::{self, Request, Step};
 use crate::choice::Choices;
 use crate::collect::{Wanted, WantedFiles};
 use crate::content;
-use crate::dest::{self, Dest};
+use crate::dest::Dest;
+use crate::home::{self, Homes};
 use crate::manifest::{Edit, Package};
 use crate::own_files;
 use crate::package_id::PackageId;
 use crate::platform::AllChosen;
-use crate::rel_path::RelPath;
 use crate::resolve::Packages;
 use crate::tools::{self, Tools};
 use anyhow::{Context, Result};
@@ -21,11 +21,11 @@ pub fn make(
     chosen: &AllChosen,
     packages: &Packages,
     tools: &mut Tools,
-    exe_dir: Option<&RelPath>,
+    homes: &Homes,
     choices: &Choices,
     original: impl Fn(&Dest) -> Result<Option<Wanted>>,
 ) -> Result<()> {
-    for (path, steps) in steps(chosen, packages, tools, exe_dir, choices)? {
+    for (path, steps) in steps(chosen, packages, tools, homes, choices)? {
         let mut file = match wanted.remove(&path) {
             Some(file) => file,
             None => original(&path)?.with_context(|| {
@@ -55,7 +55,7 @@ fn steps(
     chosen: &AllChosen,
     packages: &Packages,
     tools: &mut Tools,
-    exe_dir: Option<&RelPath>,
+    homes: &Homes,
     choices: &Choices,
 ) -> Result<BTreeMap<Dest, Vec<Step>>> {
     let mut all: BTreeMap<Dest, Vec<Step>> = BTreeMap::new();
@@ -71,7 +71,7 @@ fn steps(
                     tool: tools::find(tools, packages, &edit.tool)?,
                     request: request(chosen.package, edit)?,
                 };
-                anyhow::Ok((dest::resolve(&edit.file, exe_dir)?, step))
+                anyhow::Ok((home::resolve(homes, id, &edit.file)?, step))
             };
             let (dest, step) = read().with_context(|| format!("{id}'s edit of {}", edit.file))?;
             all.entry(dest).or_default().push(step);
@@ -129,13 +129,13 @@ mod tests {
         }
         let choices = Choices::new();
         let chosen = platform::choose(&packages, &choices, None)?;
-        let Collected { mut wanted, .. } = collect::files(&chosen, None, &choices)?;
+        let Collected { mut wanted, .. } = collect::files(&chosen, &Homes::default(), &choices)?;
         make(
             &mut wanted,
             &chosen,
             &packages,
             &mut Tools::default(),
-            None,
+            &Homes::default(),
             &choices,
             |_| Ok(None),
         )?;

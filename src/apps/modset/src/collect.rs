@@ -3,13 +3,15 @@
 use crate::archive::{self, Picked};
 use crate::choice::Choices;
 use crate::content::{self, Content};
-use crate::dest::{self, Dest};
+use crate::dest::Dest;
 use crate::digest::Digest;
 use crate::download;
+use crate::home::{self, Homes};
 use crate::link::Link;
 use crate::manifest::{Source, SourcePlace, Variant};
 use crate::over::{self, Claim, Replaced};
 use crate::own_files;
+use crate::package_id::PackageId;
 use crate::platform::{AllChosen, Chosen};
 use crate::rel_path::RelPath;
 use crate::unpack::Archive;
@@ -45,11 +47,7 @@ pub struct Collected {
     pub replaced: Replaced,
 }
 
-pub fn files(
-    packages: &AllChosen,
-    exe_dir: Option<&RelPath>,
-    choices: &Choices,
-) -> Result<Collected> {
+pub fn files(packages: &AllChosen, homes: &Homes, choices: &Choices) -> Result<Collected> {
     let mut claims: BTreeMap<Dest, Vec<Claim>> = BTreeMap::new();
     for (id, chosen) in packages {
         let choice = choices.get(id);
@@ -58,7 +56,7 @@ pub fn files(
         }
         let mirror = choice.and_then(|choice| choice.source.as_ref());
         for (path, wanted) in
-            package_files(chosen, mirror, exe_dir).with_context(|| format!("package {id}"))?
+            package_files(id, chosen, mirror, homes).with_context(|| format!("package {id}"))?
         {
             let claim = Claim {
                 by: id,
@@ -72,29 +70,26 @@ pub fn files(
 }
 
 /// Files that the packages the player installed themselves should have, as far as they name them.
-pub fn external(
-    packages: &AllChosen,
-    exe_dir: Option<&RelPath>,
-    choices: &Choices,
-) -> Result<Vec<Dest>> {
+pub fn external(packages: &AllChosen, homes: &Homes, choices: &Choices) -> Result<Vec<Dest>> {
     packages
         .iter()
         .filter(|(id, _)| choices.get(id).is_some_and(|choice| choice.external))
-        .flat_map(|(_, chosen)| &chosen.parts)
-        .flat_map(|part| part.files.values())
-        .map(|path| dest::resolve(path, exe_dir))
+        .flat_map(|(id, chosen)| chosen.parts.iter().map(move |part| (id, part)))
+        .flat_map(|(id, part)| part.files.values().map(move |path| (id, path)))
+        .map(|(id, path)| home::resolve(homes, id, path))
         .collect()
 }
 
 /// Files that a package the player installed themselves would have, but aren't there.
 pub fn missing(
+    id: &PackageId,
     chosen: &Chosen,
-    exe_dir: Option<&RelPath>,
+    homes: &Homes,
     exists: impl Fn(&Dest) -> bool,
 ) -> Result<Vec<Dest>> {
     let named = chosen.parts.iter().flat_map(|part| part.files.values());
     let dests = named
-        .map(|path| dest::resolve(path, exe_dir))
+        .map(|path| home::resolve(homes, id, path))
         .collect::<Result<Vec<_>>>()?;
     Ok(dests.into_iter().filter(|dest| !exists(dest)).collect())
 }
@@ -126,9 +121,10 @@ fn shipped(chosen: &Chosen, part: &Variant, mirror: Option<&Link>) -> Result<Vec
 }
 
 fn package_files(
+    id: &PackageId,
     chosen: &Chosen,
     mirror: Option<&Link>,
-    exe_dir: Option<&RelPath>,
+    homes: &Homes,
 ) -> Result<WantedFiles> {
     let sources = chosen.parts.iter().filter(|part| part.source.is_some());
     match sources.count() {
@@ -145,7 +141,7 @@ fn package_files(
                   }: Picked|
      -> Result<(Dest, Wanted)> {
         let sha256 = content::digest(&content)?;
-        let dest = dest::resolve(&path, exe_dir)?;
+        let dest = home::resolve(homes, id, &path)?;
         Ok((
             dest,
             Wanted {

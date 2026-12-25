@@ -61,10 +61,12 @@ mod git_folder;
 mod git_object;
 mod github;
 mod hide;
+mod home;
 mod launch;
 mod launch_debug;
 mod launch_file;
 mod layers;
+mod levels;
 mod link;
 mod lock;
 mod manage;
@@ -117,6 +119,7 @@ mod write;
 mod written;
 mod written_game;
 mod written_game_place;
+mod written_requires;
 mod written_settings;
 mod written_variant;
 
@@ -124,6 +127,7 @@ use anyhow::{Context, Result, bail};
 use args::{Args, Asked, Command};
 use choice::{Choices, GamePlace};
 use game::Game;
+use home::Homes;
 use moving::Leaving;
 use package_id::PackageId;
 use resolve::Packages;
@@ -259,11 +263,11 @@ fn update(
 ) -> Result<()> {
     report::game(game, packages, overrides);
     anti_cheat::warn(game, packages);
-    let exe_dir = resolve::game(packages).and_then(|(_, facts)| facts.exe_dir.as_ref());
-    let platform = detect::platform(&game.dir, exe_dir);
+    let homes = &home::find(packages)?;
+    let platform = detect::platform(&game.dir);
     let chosen = platform::choose(packages, overrides, platform)?;
     let mut tools = tools::Tools::default();
-    let settings = settings::collect(packages, &mut tools, exe_dir)?;
+    let settings = settings::collect(packages, &mut tools, homes)?;
     let preferences = config::preferences(config)?;
     let (state, any_mods) = (state::load(game)?, !resolve::no_mods(packages));
     let apply = how != How::Plan;
@@ -283,31 +287,31 @@ fn update(
         state.overlay
     };
     let game = &in_layer(game, overlay)?;
-    warn_missing(game, overrides, &chosen, exe_dir)?;
+    warn_missing(game, overrides, &chosen, homes)?;
     let commands = launch::commands(&chosen, packages);
     agreed::show(&commands);
     by_hand::get(&chosen, overrides, how == How::Apply)?;
     let collect::Collected {
         mut wanted,
         replaced,
-    } = collect::files(&chosen, exe_dir, overrides)?;
+    } = collect::files(&chosen, homes, overrides)?;
     report::replaced(&replaced);
     edits::make(
         &mut wanted,
         &chosen,
         packages,
         &mut tools,
-        exe_dir,
+        homes,
         overrides,
         |path| game_files::original(&before, &state, &settings, path),
     )?;
     settings::overlay(packages, &settings, &mut wanted)?;
-    settings::mark(packages, exe_dir, &mut wanted)?;
-    let hidden = hide::wanted(&chosen, exe_dir, overrides)?;
+    settings::mark(packages, homes, &mut wanted)?;
+    let hidden = hide::wanted(&chosen, homes, overrides)?;
     hide::check(&hidden, &wanted)?;
     game::check_roots(game, wanted.keys())?;
-    let theirs = collect::external(&chosen, exe_dir, overrides)?;
-    let env = proton::overrides(wanted.keys().chain(&theirs), exe_dir, platform);
+    let theirs = collect::external(&chosen, homes, overrides)?;
+    let env = proton::overrides(wanted.keys().chain(&theirs), &game.dir, platform);
     let launch = launch::wanted(&PackageId::Set(set.clone()), &chosen, packages, env);
     let (launch, command) = if overlay {
         launch::through_modset(launch, any_mods)?
@@ -438,14 +442,14 @@ fn warn_missing(
     game: &Game,
     choices: &Choices,
     packages: &platform::AllChosen,
-    exe_dir: Option<&rel_path::RelPath>,
+    homes: &Homes,
 ) -> Result<()> {
     let exists = |dest: &dest::Dest| {
         game::root(game, dest.root).is_ok_and(|root| game_dir::exists(&root, &dest.path))
     };
     for (id, chosen) in packages {
         if choices.get(id).is_some_and(|choice| choice.external) {
-            for dest in collect::missing(chosen, exe_dir, exists)? {
+            for dest in collect::missing(id, chosen, homes, exists)? {
                 say!("  warning: your set says {id} is already installed, but {dest} isn't there");
             }
         }

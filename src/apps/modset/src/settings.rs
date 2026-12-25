@@ -3,8 +3,9 @@
 use crate::chain::{self, Step};
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::content::{self, Content};
-use crate::dest::{self, Dest};
+use crate::dest::Dest;
 use crate::digest;
+use crate::home::{self, Homes};
 use crate::manifest::{Manifest, game_facts};
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
@@ -28,16 +29,12 @@ pub type Asked = BTreeMap<String, serde_json::Value>;
 pub type Settings = BTreeMap<Dest, Vec<Step>>;
 
 /// Every package's values, in the files it keeps them in.
-pub fn collect(
-    packages: &Packages,
-    tools: &mut Tools,
-    exe_dir: Option<&RelPath>,
-) -> Result<Settings> {
+pub fn collect(packages: &Packages, tools: &mut Tools, homes: &Homes) -> Result<Settings> {
     let mut all = Settings::new();
     for (id, package) in packages {
         for (by, name, values) in asked(id, &package.manifest, packages) {
             let SettingsFile { path, tool } = file(id, &package.manifest, name)?;
-            let dest = dest::resolve(path, exe_dir).with_context(|| format!("package {id}"))?;
+            let dest = home::resolve(homes, id, path)?;
             let names = values.as_object().into_iter().flat_map(|all| all.keys());
             tools::check(packages, tool, names, [])
                 .with_context(|| format!("{by}'s values for {dest}"))?;
@@ -114,15 +111,10 @@ pub fn overlay(packages: &Packages, settings: &Settings, wanted: &mut WantedFile
 }
 
 /// Marks the settings files that packages ship, as players may edit those.
-pub fn mark(
-    packages: &Packages,
-    exe_dir: Option<&RelPath>,
-    wanted: &mut WantedFiles,
-) -> Result<()> {
+pub fn mark(packages: &Packages, homes: &Homes, wanted: &mut WantedFiles) -> Result<()> {
     for (id, package) in packages {
         for file in package.manifest.settings.values() {
-            let dest =
-                dest::resolve(&file.path, exe_dir).with_context(|| format!("package {id}"))?;
+            let dest = home::resolve(homes, id, &file.path)?;
             if let Some(file) = wanted.get_mut(&dest).filter(|f| f.kind == Kind::Shipped) {
                 file.kind = Kind::ShippedSettings;
             }

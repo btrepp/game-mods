@@ -140,6 +140,16 @@ function toolUse(p) {
     ...(rows.length ? [el("h2", {}, "What it takes"), el("table", { class: "details" }, el("tbody", {}, rows))] : [])];
 }
 
+// For what has to be told where to go.
+function placedUse(p, usedBy) {
+  const place = usedBy.map(m => m.places[p.name]).find(Boolean) ?? "a/folder";
+  return [el("h2", {}, "Install"),
+    el("p", {}, "It has to be put in the right folder, and these do that: ", ...spaced(usedBy.map(m => link(m.name))), "."),
+    el("h2", {}, "Use it in a mod"),
+    code(["[requires]", `${p.name} = { mod = "${p.address}", in = "${place}" }`]),
+    el("p", {}, el("code", {}, "in"), " is the folder it goes in: ", p.goesIn, ".")];
+}
+
 function details(p) {
   const its = p.isGame ? mods.filter(m => m.game === p.name) : [];
   const set = p.game ?? "my-set";
@@ -169,6 +179,7 @@ function details(p) {
       ? [...(its.length ? [el("h2", {}, "Mods"), table(its, false)] : []),
          el("h2", {}, "Use it in a mod"), code([`game = "${p.address}"`])]
       : p.isTool ? toolUse(p)
+      : p.goesIn ? placedUse(p, usedBy)
       : [el("h2", {}, "Install"),
          ...(like ? [el("p", {}, "It works with several games, so a new set needs its game first. For ", el("a", { href: "#" + like.name }, like.description), ":")] : []),
          code([...(like ? [`modset add ${set} ${like.address}`] : []), `modset add ${set} ${p.address}`, `modset apply ${set}`]),

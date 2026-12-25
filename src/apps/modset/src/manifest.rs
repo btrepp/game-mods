@@ -32,6 +32,10 @@ pub struct Manifest {
     pub game: Option<Game>,
     /// Each with the values to set in its files.
     pub requires: BTreeMap<PackageId, Asked>,
+    /// The folders that some of those go in, from the one that this is in.
+    pub places: BTreeMap<PackageId, RelPath>,
+    /// What folder it has to be put in, if it can't tell and whatever requires it has to say.
+    pub folder: Option<String>,
     /// The program in it that edits files for other packages, if it's a tool.
     pub tool: Option<Program>,
     /// What it has for which builds of the game. Only empty for a game.
@@ -111,8 +115,6 @@ pub enum Game {
 #[derive(Clone, Debug)]
 pub struct GameFacts {
     pub steam: Option<AppId>,
-    /// The folder with the game's program, which `%EXE_DIR%` stands for in every package.
-    pub exe_dir: Option<RelPath>,
     /// What it's called, if it has any.
     pub anti_cheat: Option<String>,
 }

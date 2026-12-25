@@ -1,0 +1,19 @@
+description = "UE4SS, the Lua mod loader, for MechWarrior 5: Mercenaries, set up for the mods here."
+tags = ["loader"]
+game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
+
+[requires]
+ue4ss = { mod = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss", in = "MW5Mercs/Binaries/Win64" }
+
+# These hooks crash MW5: Clans; off here too, which is how it was tested.
+[values.ue4ss.config.Hooks]
+HookInitGameState = 0
+HookLoadMap = 0
+HookCallFunctionByNameWithArguments = 0
+HookBeginPlay = 0
+HookEndPlay = 0
+HookLocalPlayerExec = 0
+HookAActorTick = 0
+HookGameViewportClientTick = 0
+HookProcessConsoleExec = 0
+HookUStructLink = 0

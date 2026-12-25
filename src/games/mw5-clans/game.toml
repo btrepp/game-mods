@@ -1,7 +1,6 @@
 description = "MechWarrior 5: Clans"
 tags = ["unreal"]
 steam = 2000890
-exe-dir = "MW5Clans/Binaries/Win64"
 
 [requires]
 ini = "github:btrepp/game-mods#ini"

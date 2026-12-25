@@ -6,8 +6,8 @@ game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 ini = "github:btrepp/game-mods#ini"
 mechwarriorvr = "git+https://github.com/btrepp/game-mods#src/mods/mechwarriorvr"
 pak-drop = "github:btrepp/game-mods#pak-drop"
-ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
-uevr-loader = "github:btrepp/game-mods#uevr-loader"
+ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-ue4ss"
+uevr-loader = { mod = "github:btrepp/game-mods#uevr-loader", in = "MW5Mercs/Binaries/Win64" }
 
 [platform.windows-x64]
 # WiVRn's own, for Steam's container to have its files.
@@ -15,7 +15,7 @@ launch.command = "PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 PRESSURE_VESSEL_FIL
 # The engine's own VR, which gets in UEVR's way.
 hide = ["Engine/Binaries/ThirdParty/Oculus", "Engine/Binaries/ThirdParty/OpenVR"]
 files."profile" = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping"
-files."ue4ss/HudContrast" = "%EXE_DIR%/ue4ss/Mods/HudContrast"
+files."ue4ss/HudContrast" = "MW5Mercs/Binaries/Win64/ue4ss/Mods/HudContrast"
 
 # These hide the game's own list of missions, so none would start.
 [[platform.windows-x64.edits]]
@@ -54,16 +54,3 @@ tool = "ini"
 # Your head only looks, and doesn't aim.
 [values.game.settings.MechWarriorVR]
 enableHeadAim = "False"
-
-# These hooks crash MW5: Clans; off here too, which is how it was tested.
-[values.ue4ss.config.Hooks]
-HookInitGameState = 0
-HookLoadMap = 0
-HookCallFunctionByNameWithArguments = 0
-HookBeginPlay = 0
-HookEndPlay = 0
-HookLocalPlayerExec = 0
-HookAActorTick = 0
-HookGameViewportClientTick = 0
-HookProcessConsoleExec = 0
-HookUStructLink = 0

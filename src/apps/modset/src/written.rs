@@ -8,6 +8,7 @@ use crate::rel_path::RelPath;
 use crate::settings::Asked;
 use crate::tag::Tag;
 use crate::takes::{Input, Takes};
+use crate::written_requires::Required;
 use crate::written_settings::{self, WrittenSettingsFile};
 use crate::written_variant::{self, WrittenVariant};
 use anyhow::{Result, bail};
@@ -27,7 +28,8 @@ pub struct Written {
     game: Option<Game>,
     /// Any name → the package. The names mean nothing outside this file.
     #[serde(default)]
-    requires: BTreeMap<String, PackageId>,
+    requires: BTreeMap<String, Required>,
+    folder: Option<String>,
     tool: Option<RelPath>,
     /// What the tool takes, by the names that mods give it with.
     args: Option<BTreeMap<String, Input>>,
@@ -60,16 +62,19 @@ impl TryFrom<Written> for Manifest {
             bail!("values.{GAME} needs game =");
         }
         let tool = tool(written.tool, written.args, written.with)?;
+        let (requires, places) = places(written.requires);
         let mut platforms = BTreeMap::new();
         for (build, variant) in written.platform {
-            platforms.insert(build, written_variant::read(variant, &written.requires)?);
+            platforms.insert(build, written_variant::read(variant, &requires)?);
         }
-        let settings = written_settings::read(written.settings, &written.requires)?;
+        let settings = written_settings::read(written.settings, &requires)?;
         Ok(Self {
             description: written.description,
             tags: written.tags,
             game: written.game,
-            requires: by_package(written.requires, written.values)?,
+            requires: by_package(requires, written.values)?,
+            places,
+            folder: written.folder,
             tool,
             platforms,
             overrides: written.overrides,
@@ -89,10 +94,7 @@ fn tool(
     match (path, args, with) {
         (None, None, None) => Ok(None),
         (None, _, _) => bail!("args and with say what a tool takes, so they need tool ="),
-        (Some(_), None, None) => bail!(
-            "a tool has to say what it takes, in args or with; if it's an old version of one, \
-             update your set"
-        ),
+        (Some(_), None, None) => bail!("a tool has to say what it takes, in args or with"),
         (Some(path), args, with) => {
             let takes = Takes {
                 args: args.unwrap_or_default(),
@@ -101,6 +103,16 @@ fn tool(
             Ok(Some(Program { path, takes }))
         }
     }
+}
+
+/// What it calls each required package, and the folders that it puts some in.
+pub fn places(
+    requires: BTreeMap<String, Required>,
+) -> (BTreeMap<String, PackageId>, BTreeMap<PackageId, RelPath>) {
+    let place = |required: &Required| Some((required.id.clone(), required.place.clone()?));
+    let places = requires.values().filter_map(place).collect();
+    let ids = requires.into_iter().map(|(name, r)| (name, r.id)).collect();
+    (ids, places)
 }
 
 /// Each required package, with the values to set in its files.
@@ -171,6 +183,9 @@ mod tests {
             "requires.self = 'github:t/a'",
             "requires = { x = 'github:t/a', y = 'github:T/A' }",
             "requires.x = 'a'",
+            "requires.x = { mod = 'github:t/a', in = '../a' }",
+            "requires.x = { mod = 'github:t/a', at = 'a' }",
+            "requires.x = { in = 'a' }",
             "game.steam = 1",
             "game = './other.toml'",
             "values.game.config.k = 1",
@@ -183,6 +198,8 @@ mod tests {
         }
         for good in [
             "[requires]",
+            "requires.x = { mod = 'github:t/a' }",
+            "folder = 'x'\nrequires.x = { mod = 'github:t/a', in = 'a/b' }",
             "tags = ['loader', 'steam-input']",
             "tool = 'a.wasm'\nargs.'*' = { description = '', example.a.b = 1 }",
             "tool = 'a.wasm'\nargs = {}",

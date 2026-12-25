@@ -3,22 +3,9 @@ tags = ["controller", "steam-input"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [requires]
-ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
+ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-ue4ss"
 
 [platform.windows-x64]
-files."xinput1_3.dll" = "%EXE_DIR%/xinput1_3.dll"
+files."xinput1_3.dll" = "MW5Mercs/Binaries/Win64/xinput1_3.dll"
 files."controller_config" = "controller_config"
-files."ue4ss/Mods/SteamInputState" = "%EXE_DIR%/ue4ss/Mods/SteamInputState"
-
-# These hooks crash MW5: Clans; off here too, which is how it was tested.
-[values.ue4ss.config.Hooks]
-HookInitGameState = 0
-HookLoadMap = 0
-HookCallFunctionByNameWithArguments = 0
-HookBeginPlay = 0
-HookEndPlay = 0
-HookLocalPlayerExec = 0
-HookAActorTick = 0
-HookGameViewportClientTick = 0
-HookProcessConsoleExec = 0
-HookUStructLink = 0
+files."ue4ss/Mods/SteamInputState" = "MW5Mercs/Binaries/Win64/ue4ss/Mods/SteamInputState"

@@ -19,6 +19,8 @@ let
       builds = lib.attrNames (p.platform or { });
       steam = if isGame name then p.game.steam or null else null;
       isTool = p ? tool;
+      goesIn = p.folder or null;
+      places = lib.mapAttrs' (to: lib.nameValuePair (nameOf to)) p.places;
       args = p.args or { };
       "with" = p."with" or { };
       settings = lib.mapAttrs (_: file: file.path) (p.settings or { });

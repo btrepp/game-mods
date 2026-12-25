@@ -17,10 +17,16 @@
       toml-files = dir: file: pkgs.lib.filterAttrs (_: builtins.pathExists)
         (builtins.mapAttrs (name: _: dir + "/${name}/${file}") (builtins.readDir dir));
       # Like in modset, a mod is for any build of the game unless it says.
-      read-mod = _: file: { platform.any = { }; } // pkgs.lib.importTOML file;
+      read-mod = _: file: requires ({ platform.any = { }; } // pkgs.lib.importTOML file);
+      # Just the addresses, and apart from that the folders that some go in.
+      requires = p: p // {
+        requires = builtins.mapAttrs (_: r: r.mod or r) (p.requires or { });
+        places = pkgs.lib.mapAttrs' (_: r: pkgs.lib.nameValuePair r.mod r."in")
+          (pkgs.lib.filterAttrs (_: r: r ? "in") (p.requires or { }));
+      };
       read-game = _: file:
         let game = pkgs.lib.importTOML file; in
-        removeAttrs game [ "steam" "exe-dir" "anti-cheat" ] // { game = removeAttrs game [ "description" "tags" "settings" ]; };
+        requires (removeAttrs game [ "steam" "anti-cheat" ]) // { game = removeAttrs game [ "description" "tags" "settings" ]; };
       definitions = builtins.mapAttrs read-mod (toml-files ./src/mods "modset.toml")
         // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
       addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };

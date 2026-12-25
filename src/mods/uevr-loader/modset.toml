@@ -1,8 +1,9 @@
 description = "Starts UEVR with the game, without an injector."
 tags = ["loader", "unreal", "vr"]
+folder = "the one that the game's real program is in, like TheirGame/Binaries/Win64"
 
 [requires]
-uevr = "git+https://github.com/btrepp/game-mods#src/mods/uevr"
+uevr = { mod = "git+https://github.com/btrepp/game-mods#src/mods/uevr", in = "uevr" }
 
 [platform.windows-x64]
-files."version.dll" = "%EXE_DIR%/version.dll"
+files."version.dll" = "version.dll"

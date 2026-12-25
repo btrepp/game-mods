@@ -11,6 +11,5 @@
 This is the build of the game, not the computer. A Windows game on Proton is `windows-x64`. `any` is for
 every build, and a section for one build adds to it and wins over it.
 
-It reads the build from the game's program, in `exe-dir` first, then from the top of the game folder down.
-If a folder has several, macOS comes before Linux, and Linux before Windows. If it can't tell, only mods
+It reads the build from the game's program, looking from the top of the game folder down. If there are several at once, macOS comes before Linux, and Linux before Windows. If it can't tell, only mods
 that have nothing but `any` install, unless you [pick one](../overrides/another-build.md).

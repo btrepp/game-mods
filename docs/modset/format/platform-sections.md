@@ -41,5 +41,5 @@ managers.
 
 ## Proton
 
-On Proton, modset sets `WINEDLLOVERRIDES` for every DLL that goes next to the game's program. Packages don't
+On Proton, modset sets `WINEDLLOVERRIDES` for every DLL that goes next to a program of the game. Packages don't
 have to.

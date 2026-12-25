@@ -11,7 +11,6 @@ If there isn't one yet:
 description = "MechWarrior 5: Clans"
 tags = ["unreal"]
 steam = 2000890
-exe-dir = "MW5Clans/Binaries/Win64"
 
 [requires]
 ini = "github:btrepp/game-mods#ini"
@@ -23,7 +22,6 @@ tool = "ini"
 
 - `tags` has its engine, with the same word as the [loaders](loader.md) for it.
 - `steam` is the number in the address of its Steam store page.
-- `exe-dir` is the folder its program is in. Mods use it as `%EXE_DIR%`. Leave it out if no mod needs it.
 - `[settings.<file>]` names a settings file, so that mods can change it. Its [tool](tool.md) is in `[requires]`.
 
 Give it a folder of its own and [publish it](publish.md) like any other package, so that others can use it
@@ -43,8 +41,8 @@ If the game has any, say what it's called:
 anti-cheat = "VAC"
 ```
 
-modset then warns players who bring mods. If you leave it out, it looks for Easy Anti-Cheat and BattlEye in the game's
-folder, but others, like VAC, leave nothing there to find.
+modset then warns players who bring mods. If you leave it out, it looks through the game's folder for what some leave
+there, like Easy Anti-Cheat and BattlEye. Others, like VAC, leave nothing to find.
 
 If there's a way to keep a modded game out of multiplayer, make that a mod, and put it in the game's `[requires]`.
 [offline](https://github.com/btrepp/game-mods/tree/main/src/mods/offline) is a simple one for any game, on Linux.

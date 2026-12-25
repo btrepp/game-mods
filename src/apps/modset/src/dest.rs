@@ -11,9 +11,6 @@ use std::fmt;
 const LOCAL_APP_DATA: &str = "%LOCALAPPDATA%";
 const ROAMING_APP_DATA: &str = "%APPDATA%";
 
-/// The folder with the game's program, which the game's package gives.
-const EXE_DIR: &str = "%EXE_DIR%";
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Root {
     Game,
@@ -52,19 +49,13 @@ impl PartialEq for Dest {
 
 impl Eq for Dest {}
 
-/// What a package or list means by `path`, which may start with `%EXE_DIR%/`.
-pub fn resolve(path: &RelPath, exe_dir: Option<&RelPath>) -> Result<Dest> {
-    let exe = RelPath::try_from(EXE_DIR.to_owned())?;
-    match relocate(path, &exe, &RelPath::folder()) {
-        None => path.to_string().try_into(),
-        Some(rest) => {
-            let dir = exe_dir.with_context(|| {
-                format!("{path}: no mod here says what {EXE_DIR} is; the game's package should, as exe-dir")
-            })?;
-            let path = relocate(&rest, &RelPath::folder(), dir).context("it's a folder")?;
-            path.to_string().try_into()
-        }
+/// What a package means by `path`, if its own start in `home`.
+pub fn resolve(path: &RelPath, home: &RelPath) -> Result<Dest> {
+    if path.as_str().starts_with('%') {
+        return path.to_string().try_into();
     }
+    let path = relocate(path, &RelPath::folder(), home).context("not a folder")?;
+    path.to_string().try_into()
 }
 
 impl TryFrom<String> for Dest {
@@ -80,9 +71,7 @@ impl TryFrom<String> for Dest {
                 path: path.to_owned().try_into()?,
             }),
             None | Some(_) if text.starts_with('%') => {
-                bail!(
-                    "{text:?} isn't in the game folder, {EXE_DIR}/, {LOCAL_APP_DATA}/ or {ROAMING_APP_DATA}/"
-                )
+                bail!("{text:?} isn't in the game folder, {LOCAL_APP_DATA}/ or {ROAMING_APP_DATA}/")
             }
             None | Some(_) => Ok(Self {
                 root: Root::Game,
@@ -136,14 +125,16 @@ mod tests {
     }
 
     #[test]
-    fn exe_dir_is_whatever_the_game_says() -> Result<()> {
-        let path = |text: &str| RelPath::try_from(text.to_owned());
-        let dll = path("%EXE_DIR%/a.dll")?;
-        let resolved = |dir: Option<&RelPath>| resolve(&dll, dir).map(|dest| dest.to_string());
-        assert_eq!(resolved(Some(&path("Game/Win64")?))?, "Game/Win64/a.dll");
-        assert_eq!(resolved(Some(&path(".")?))?, "a.dll");
-        assert!(resolved(None).is_err());
-        assert_eq!(resolve(&path("a.dll")?, None)?.to_string(), "a.dll");
+    fn a_home_is_only_for_the_game_folder() -> Result<()> {
+        let resolved = |path: &str, home: &str| -> Result<String> {
+            let (path, home) = (path.to_owned().try_into()?, home.to_owned().try_into()?);
+            Ok(resolve(&path, &home)?.to_string())
+        };
+        assert_eq!(resolved("a.dll", "Game/Win64")?, "Game/Win64/a.dll");
+        assert_eq!(resolved("a.dll", ".")?, "a.dll");
+        assert_eq!(resolved(".", "Game")?, "Game");
+        assert_eq!(resolved("%APPDATA%/a", "Game")?, "%APPDATA%/a");
+        assert!(resolved("%EXE_DIR%/a", "Game").is_err());
         Ok(())
     }
 }

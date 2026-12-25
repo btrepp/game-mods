@@ -59,7 +59,8 @@ pub fn remove(set: &mut DocumentMut, package: &PackageId) -> Result<()> {
 
 fn key_of(requires: &dyn TableLike, package: &PackageId) -> Option<String> {
     let same = |item: &Item| {
-        let id = item.as_str().map(|id| PackageId::try_from(id.to_owned()));
+        let id = item.as_str().or_else(|| item.get("mod")?.as_str());
+        let id = id.map(|id| PackageId::try_from(id.to_owned()));
         id.is_some_and(|id| id.is_ok_and(|id| id == *package))
     };
     let mut entries = requires.iter();
@@ -116,6 +117,9 @@ mod tests {
             remove(&one, "github:a/b#c")?.contains("[requires]"),
             "empty"
         );
+        let placed = "description = ''\n[requires]\nc = { mod = 'github:a/b#c', in = 'x' }\n";
+        assert_eq!(add(placed, "github:a/b#c")?, placed);
+        assert!(!remove(placed, "github:a/b#c")?.contains("mod"));
         assert!(remove(&two, "github:a/other").is_err());
         let for_game = |text: &str, game: &str| {
             let game = id(game)?;

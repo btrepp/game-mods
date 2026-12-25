@@ -2,10 +2,9 @@
 
 use crate::app_id::AppId;
 use crate::manifest::{Game, GameFacts, Manifest};
-use crate::package_id::PackageId;
-use crate::rel_path::RelPath;
 use crate::tag::Tag;
 use crate::written;
+use crate::written_requires::Required;
 use crate::written_settings::{self, WrittenSettingsFile};
 use anyhow::Result;
 use serde::Deserialize;
@@ -18,12 +17,11 @@ pub struct WrittenGame {
     #[serde(default)]
     tags: Vec<Tag>,
     steam: Option<AppId>,
-    exe_dir: Option<RelPath>,
     anti_cheat: Option<String>,
     /// Any name → the package. The tools for its settings files, and mods that everyone should have
     /// unless they turn them off.
     #[serde(default)]
-    requires: BTreeMap<String, PackageId>,
+    requires: BTreeMap<String, Required>,
     /// Any name → a settings file, which mods can set values in.
     #[serde(default)]
     settings: BTreeMap<String, WrittenSettingsFile>,
@@ -36,21 +34,19 @@ impl TryFrom<WrittenGame> for Manifest {
             description,
             tags,
             steam,
-            exe_dir,
             anti_cheat,
             requires,
             settings,
         } = written;
+        let (requires, places) = written::places(requires);
         Ok(Self {
             description,
             tags,
-            game: Some(Game::Is(GameFacts {
-                steam,
-                exe_dir,
-                anti_cheat,
-            })),
+            game: Some(Game::Is(GameFacts { steam, anti_cheat })),
             settings: written_settings::read(settings, &requires)?,
             requires: written::by_package(requires, BTreeMap::new())?,
+            places,
+            folder: None,
             tool: None,
             platforms: BTreeMap::new(),
             overrides: BTreeMap::new(),

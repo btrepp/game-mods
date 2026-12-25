@@ -55,7 +55,12 @@ fn download(id: &PackageId, from: Option<&PackageId>, picks: &[Locked]) -> Resul
         Some(locked) => (locked.clone(), again(place, locked)?),
         None => newest(id, from)?,
     };
-    let (definition, files) = open(place, &locked, got).with_context(|| locked.url.to_string())?;
+    let (definition, files) = open(place, &locked, got).with_context(|| {
+        format!(
+            "{}, which may be too old or new for this modset: try updating the set and modset",
+            locked.url
+        )
+    })?;
     let origin = Origin::Download {
         locked: Box::new(locked),
         files,

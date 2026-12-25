@@ -4,12 +4,13 @@
 use crate::choice::Choices;
 use crate::collect::WantedFiles;
 use crate::content::Content;
-use crate::dest::{self, Dest, Root};
+use crate::dest::{Dest, Root};
 use crate::game::{self, Game};
 use crate::game_dir;
+use crate::home::{self, Homes};
 use crate::platform::AllChosen;
 use crate::rel_path::{self, RelPath};
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use std::collections::BTreeSet;
 
 /// Files or folders in the game folder.
@@ -25,18 +26,14 @@ pub struct Hiding {
 }
 
 /// What the packages want out of the way.
-pub fn wanted(
-    packages: &AllChosen,
-    exe_dir: Option<&RelPath>,
-    choices: &Choices,
-) -> Result<Hidden> {
+pub fn wanted(packages: &AllChosen, homes: &Homes, choices: &Choices) -> Result<Hidden> {
     let mut all = Hidden::new();
     for (id, chosen) in packages {
         if choices.get(id).is_some_and(|choice| choice.external) {
             continue;
         }
         for path in chosen.parts.iter().flat_map(|part| &part.hide) {
-            let dest = dest::resolve(path, exe_dir).with_context(|| format!("package {id}"))?;
+            let dest = home::resolve(homes, id, path)?;
             if dest.root != Root::Game || dest.path == RelPath::folder() {
                 bail!("{id} can only hide something in the game folder, not {dest}");
             }
