@@ -105,6 +105,8 @@ pub struct GameFacts {
     pub steam: Option<AppId>,
     /// The folder with the game's program, which `%EXE_DIR%` stands for in every package.
     pub exe_dir: Option<RelPath>,
+    /// What it's called, if it has any.
+    pub anti_cheat: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

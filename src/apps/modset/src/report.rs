@@ -37,8 +37,12 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
             .keys()
             .any(|package| package_id::address(package) == id)
     };
-    for id in overrides.keys().filter(|id| !used(id)) {
-        say!("  (override for {id} not used: nothing here has it)");
+    for (id, choice) in overrides.iter().filter(|(id, _)| !used(id)) {
+        if choice.off {
+            say!("  {id}: off, as your set says");
+        } else {
+            say!("  (override for {id} not used: nothing here has it)");
+        }
     }
     for (id, choice) in overrides.iter().filter(|(id, _)| used(id)) {
         for other in choice.over.iter().filter(|other| !used(other)) {

@@ -33,6 +33,20 @@ too. Mods then have its address:
 game = "git+https://github.com/someone/song-mods#their-game"
 ```
 
+## Anti-cheat
+
+If the game has any, say what it's called:
+
+```toml
+anti-cheat = "VAC"
+```
+
+modset then warns players who bring mods. If you leave it out, it looks for Easy Anti-Cheat and BattlEye in the game's
+folder, but others, like VAC, leave nothing there to find.
+
+If there's a way to keep a modded game out of multiplayer, make that a mod, and put it in the game's `[requires]`.
+Everyone who mods the game then has it, unless they [turn it off](../overrides/off.md).
+
 ## While you're trying things out
 
 You can also put the `game.toml` next to your mod's `modset.toml`, which then has:

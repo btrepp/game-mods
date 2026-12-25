@@ -20,6 +20,7 @@ macro_rules! say {
 }
 
 mod agreed;
+mod anti_cheat;
 mod app_data;
 mod app_id;
 mod archive;
@@ -245,6 +246,7 @@ fn update(
     packages: &Packages,
 ) -> Result<()> {
     report::game(game, packages, overrides);
+    anti_cheat::warn(game, packages);
     let exe_dir = resolve::game(packages).and_then(|(_, facts)| facts.exe_dir.as_ref());
     let platform = detect::platform(&game.dir, exe_dir);
     let chosen = platform::choose(packages, overrides, platform)?;

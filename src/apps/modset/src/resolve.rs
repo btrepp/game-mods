@@ -15,15 +15,22 @@ enum Role {
 }
 
 /// The applied set, and everything it brings in. If it names a game, that goes over what its mods
-/// say. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
+/// say. What's `off` stays out, with what only that requires. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
 pub fn packages(
     set: &PackageId,
+    off: impl Fn(&PackageId) -> bool,
     package: impl Fn(&PackageId) -> Result<Fetched>,
 ) -> Result<Packages> {
     let mut found = Packages::new();
     let mut settled = false;
     let mut todo = vec![(set.clone(), Role::Mod, "you".to_owned())];
     while let Some((id, role, wanted_by)) = todo.pop() {
+        if id != *set && off(&id) {
+            if role == Role::Game {
+                bail!("your set says {id} is off, but that's the game");
+            }
+            continue;
+        }
         let bundled = PackageId::GameIn(Box::new(id.clone()));
         if role == Role::Game && found.contains_key(&bundled) {
             continue;
@@ -191,7 +198,7 @@ mod tests {
     }
 
     fn resolve(name: &str) -> Result<Packages> {
-        packages(&name.to_owned().try_into()?, fake)
+        packages(&name.to_owned().try_into()?, |_| false, fake)
     }
 
     #[test]
@@ -211,6 +218,26 @@ mod tests {
             ["github:t/ping", "github:t/pong"]
         );
         assert!(resolve("github:t/missing").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn leaves_out_whats_off() -> Result<()> {
+        let without = |off: &str| -> Result<Vec<String>> {
+            let song = "github:t/song".to_owned().try_into()?;
+            let found = packages(&song, |id| id.to_string() == off, fake)?;
+            Ok(found.keys().map(ToString::to_string).collect())
+        };
+        assert_eq!(
+            without("github:t/menu")?,
+            ["github:t/loader", "github:t/one", "github:t/song"]
+        );
+        assert_eq!(
+            without("github:t/loader")?,
+            ["github:t/menu", "github:t/one", "github:t/song"]
+        );
+        assert_eq!(without("github:t/song")?.len(), 4, "it's what's applied");
+        assert!(without("github:t/one").is_err(), "the game");
         Ok(())
     }
 

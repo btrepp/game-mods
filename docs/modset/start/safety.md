@@ -11,6 +11,9 @@
   of the way. Then modset hides it, or renames it where it copies mods,
   and puts it back later. That includes Steam's file for
   [launch options](../sets/launch-options.md), which you can turn off.
+- If modset knows that a game has anti-cheat, it warns you. That's a help and not a promise: some can't be seen, and any
+  mod can get you banned, even one that doesn't cheat. modset is for playing your own game your way. It does nothing to
+  hide mods from anti-cheat, and it isn't for cheating.
 - If another file is in the way, it stops and names it.
 - modset [updates itself](updating-modset.md) from its GitHub releases, unless you turn that off.
 - Every mod you download is checked against its checksum.

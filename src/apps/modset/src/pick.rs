@@ -29,7 +29,8 @@ pub fn set(config: &Path, name: &SetName, before: &Lock, keep: &[Locked]) -> Res
             config,
         )
     };
-    let packages = resolve::packages(&PackageId::Set(name.clone()), package)?;
+    let off = |id: &PackageId| overrides.get(id).is_some_and(|choice| choice.off);
+    let packages = resolve::packages(&PackageId::Set(name.clone()), off, package)?;
     let place = game::which(&overrides, before, &packages);
     let lock = lock::of(place, &packages);
     Ok(Picked {

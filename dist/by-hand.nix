@@ -204,7 +204,7 @@ let
 
       For ${(define p.game).description}.
 
-      ${if appData then "Start the game once so that it makes its settings folders, then quit it." else "Quit the game first."} To find its folder, right-click it in Steam, then Manage > Browse local files.
+      ${lib.optionalString (game ? anti-cheat) "This game has ${game.anti-cheat}, and any mod can get you banned, even one that doesn't cheat.\n"}${if appData then "Start the game once so that it makes its settings folders, then quit it." else "Quit the game first."} To find its folder, right-click it in Steam, then Manage > Browse local files.
       Paths below are in there. If a folder already exists, add to it.
       ${lib.optionalString appData ''
 

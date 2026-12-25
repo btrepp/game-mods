@@ -19,7 +19,9 @@ pub struct WrittenGame {
     tags: Vec<Tag>,
     steam: Option<AppId>,
     exe_dir: Option<RelPath>,
-    /// Any name → the package. Only the tools for its settings files, usually.
+    anti_cheat: Option<String>,
+    /// Any name → the package. The tools for its settings files, and mods that everyone should have
+    /// unless they turn them off.
     #[serde(default)]
     requires: BTreeMap<String, PackageId>,
     /// Any name → a settings file, which mods can set values in.
@@ -35,13 +37,18 @@ impl TryFrom<WrittenGame> for Manifest {
             tags,
             steam,
             exe_dir,
+            anti_cheat,
             requires,
             settings,
         } = written;
         Ok(Self {
             description,
             tags,
-            game: Some(Game::Is(GameFacts { steam, exe_dir })),
+            game: Some(Game::Is(GameFacts {
+                steam,
+                exe_dir,
+                anti_cheat,
+            })),
             settings: written_settings::read(settings, &requires)?,
             requires: written::by_package(requires, BTreeMap::new())?,
             tool: None,

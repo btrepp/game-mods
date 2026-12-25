@@ -25,6 +25,7 @@
   - [Another build of the game](overrides/another-build.md)
   - [Two mods with the same file](overrides/same-files.md)
   - [Something you installed yourself](overrides/installed-yourself.md)
+  - [Leaving something out](overrides/off.md)
   - [Which game](overrides/which-game.md)
   - [A game outside Steam](overrides/outside-steam.md)
 - [Making a package](packages/README.md)

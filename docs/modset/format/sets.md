@@ -9,6 +9,7 @@ address:
 | `path` | a folder with its `modset.toml`, instead of `from` |
 | `source` | another link for the archive in its `source.url`. The checksum has to match |
 | `external` | `true` if you installed its files yourself |
+| `off` | `true` to [leave it out](../overrides/off.md), whoever requires it. Goes with no other key |
 | `platform` | which of its [platforms](platforms.md) to use |
 | `over` | addresses of packages whose files [its own replace](../overrides/same-files.md) |
 | `game-path` | where the game is, if not in Steam. Only for a game's package |

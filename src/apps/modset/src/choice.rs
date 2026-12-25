@@ -21,6 +21,8 @@ pub struct Choice {
     pub source: Option<Link>,
     /// The player installed its files some other way, so leave those to them.
     pub external: bool,
+    /// Left out, although something requires it.
+    pub off: bool,
     /// Which of its builds to use, instead of the one for the game that's there.
     pub platform: Option<Platform>,
     /// Where a game is, if that's not Steam's copy. Only for a game's package.
@@ -44,7 +46,7 @@ pub enum GamePlace {
     Path(PathBuf),
 }
 
-#[derive(Deserialize)]
+#[derive(Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 struct Written {
     path: Option<PathBuf>,
@@ -52,6 +54,8 @@ struct Written {
     source: Option<Link>,
     #[serde(default)]
     external: bool,
+    #[serde(default)]
+    off: bool,
     platform: Option<Platform>,
     game_path: Option<PathBuf>,
     #[serde(default)]
@@ -61,6 +65,13 @@ struct Written {
 impl TryFrom<Written> for Choice {
     type Error = anyhow::Error;
     fn try_from(written: Written) -> Result<Self> {
+        let only_off = Written {
+            off: true,
+            ..Written::default()
+        };
+        if written.off && written != only_off {
+            bail!("it's off, so nothing else about it is used");
+        }
         let place = match (written.path, written.from) {
             (Some(_), Some(_)) => bail!("it can't come from both a path and somewhere else"),
             (Some(path), None) => Some(PackagePlace::Folder(path)),
@@ -77,6 +88,7 @@ impl TryFrom<Written> for Choice {
             place,
             source: written.source,
             external: written.external,
+            off: written.off,
             platform: written.platform,
             game_path: written.game_path,
             over: written.over,
@@ -116,6 +128,7 @@ mod tests {
             place: Some(PackagePlace::Folder("/lists/dev".into())),
             source: None,
             external: false,
+            off: false,
             platform: None,
             game_path: None,
             over: BTreeSet::new(),
@@ -143,6 +156,7 @@ mod tests {
             "{ platform = 'windows' }",
             "{ over = 'github:a/b' }",
             "{ external = true, over = ['github:a/b'] }",
+            "{ off = true, external = true }",
             "{ external = true, source = 'https://my.host/x.zip' }",
         ] {
             assert!(

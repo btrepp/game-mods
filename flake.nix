@@ -20,7 +20,7 @@
       read-mod = _: file: { platform.any = { }; } // pkgs.lib.importTOML file;
       read-game = _: file:
         let game = pkgs.lib.importTOML file; in
-        removeAttrs game [ "steam" "exe-dir" ] // { game = removeAttrs game [ "description" "tags" "settings" ]; };
+        removeAttrs game [ "steam" "exe-dir" "anti-cheat" ] // { game = removeAttrs game [ "description" "tags" "settings" ]; };
       definitions = builtins.mapAttrs read-mod (toml-files ./src/mods "modset.toml")
         // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
       addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
