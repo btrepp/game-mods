@@ -9,14 +9,14 @@ sha256 = "351a904c68de797bcc76b5337fe767731e9359428b1c9443a5cccc6e4eb6e73c"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
-date = "2026-12-25T14:19:02Z"
-commit = "6c75c8d933ddcb9994928b6b562764cab0360195"
+date = "2026-12-25T14:38:17Z"
+commit = "4ac164b9433139ad53b2c9bafcc22abeff5ec827"
 url = "https://github.com/btrepp/game-mods"
-sha256 = "a5aa3638e8a08685de951a4f5dbddb43a1fffafa6deb983c45606610a7c054d0"
+sha256 = "36250b1c959faf23f3dd3dff582d0f12b2e9d6cb59389402cda3f30d5889dca6"
 
 [[package]]
-name = "github:btrepp/game-mods#ini"
-release = "ini-3ef67598ce"
-date = "2026-12-25T11:05:17Z"
-url = "https://github.com/btrepp/game-mods/releases/download/ini-3ef67598ce/ini.zip"
-sha256 = "b2a00de55fb63b32ce2312adff0d4887a1a6dc87df326d323539cd33a13c1c5b"
+name = "git+https://github.com/btrepp/game-mods#src/mods/ini"
+date = "2026-12-25T14:38:15Z"
+commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "f40056999c80ef8bad3d5dacc761482231d0375321e91e1c735ba6c1d501c56b"
