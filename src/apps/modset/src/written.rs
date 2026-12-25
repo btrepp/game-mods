@@ -5,8 +5,9 @@ use crate::manifest::{Game, Manifest};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
 use crate::rel_path::RelPath;
-use crate::settings::{Asked, SettingsFile};
+use crate::settings::Asked;
 use crate::tag::Tag;
+use crate::written_settings::{self, WrittenSettingsFile};
 use crate::written_variant::{self, WrittenVariant};
 use anyhow::{Result, bail};
 use serde::Deserialize;
@@ -32,7 +33,7 @@ pub struct Written {
     platform: BTreeMap<Platform, WrittenVariant>,
     /// Any name → a settings file. Other packages use the name too.
     #[serde(default)]
-    settings: BTreeMap<String, SettingsFile>,
+    settings: BTreeMap<String, WrittenSettingsFile>,
     /// By a name from `requires`, `game` or `self`, then the name of one of its settings files.
     #[serde(default)]
     values: BTreeMap<String, Asked>,
@@ -58,6 +59,7 @@ impl TryFrom<Written> for Manifest {
         for (build, variant) in written.platform {
             platforms.insert(build, written_variant::read(variant, &written.requires)?);
         }
+        let settings = written_settings::read(written.settings, &written.requires)?;
         Ok(Self {
             description: written.description,
             tags: written.tags,
@@ -66,7 +68,7 @@ impl TryFrom<Written> for Manifest {
             tool: written.tool,
             platforms,
             overrides: written.overrides,
-            settings: written.settings,
+            settings,
             values,
             game_values,
         })
@@ -74,7 +76,7 @@ impl TryFrom<Written> for Manifest {
 }
 
 /// Each required package, with the values to set in its files.
-fn by_package(
+pub fn by_package(
     requires: BTreeMap<String, PackageId>,
     mut values: BTreeMap<String, Asked>,
 ) -> Result<BTreeMap<PackageId, Asked>> {
@@ -135,7 +137,7 @@ mod tests {
     fn refuses_unclear_names() {
         for bad in [
             "values.x.config.k = 1",
-            "settings.x = { path = 'a.yaml', format = 'yaml' }",
+            "settings.x = { path = 'a.ini', tool = 't' }",
             "settings.x.path = 'a.ini'",
             "requires.game = 'github:t/a'",
             "requires.self = 'github:t/a'",
@@ -154,7 +156,7 @@ mod tests {
             "[requires]\n[override]\n'github:t/a'.external = true",
             "game = './game.toml'\nvalues.game.config.k = 1",
             "game = 'github:t/g'\nrequires.x = 'github:t/a'\nvalues.x.config.k = 1",
-            "settings.x = { path = 'a.ini', format = 'ini' }",
+            "requires.t = 'github:t/a'\nsettings.x = { path = 'a.ini', tool = 't' }",
         ] {
             assert!(read(good).is_ok(), "{good}");
         }

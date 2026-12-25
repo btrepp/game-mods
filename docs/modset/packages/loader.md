@@ -11,6 +11,9 @@ For example, [ue4ss](https://github.com/btrepp/game-mods/blob/main/src/mods/ue4s
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
 tags = ["loader", "unreal"]
 
+[requires]
+ini = "github:btrepp/game-mods#ini"
+
 [platform.windows-x64]
 source.url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip"
 source.sha256 = "251ad0d1381a241750e036f5918cbf2b5d7ec58ebc608cb2dd09d459d0c81e45"
@@ -21,7 +24,7 @@ files."ue4ss/LICENSE" = "%EXE_DIR%/ue4ss/LICENSE"
 
 [settings.config]
 path = "%EXE_DIR%/ue4ss/UE4SS-settings.ini"
-format = "ini"
+tool = "ini"
 ```
 
 The `unreal` tag is the engine. Games have it too, so the catalogue shows which loaders go with which games.

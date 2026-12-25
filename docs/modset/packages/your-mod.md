@@ -15,6 +15,7 @@ game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires] # a name to use in this file = where it is
 bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
+ini = "github:btrepp/game-mods#ini"
 
 [platform.any]
 # path in the package = path in the game folder
@@ -22,7 +23,7 @@ files."SongTimer.dll" = "BepInEx/plugins/song-timer/SongTimer.dll"
 
 [settings.config] # a settings file, by any name
 path = "BepInEx/config/song-timer.cfg"
-format = "ini"
+tool = "ini" # what changes it, from [requires]
 
 [values.self.config.Display] # values in that
 Corner = "top-left"
@@ -33,7 +34,7 @@ UnityLogListening = false
 
 - `game` is the address of the game's `game.toml`. Look in the [catalogue](https://btrepp.github.io/game-mods/catalogue/), or
   [make one](game.md).
-- `[requires]` is what your mod needs, like its loader.
+- `[requires]` is what your mod needs, like its loader, and [tools](tool.md) for its files.
 - `[platform.any]` has the files for every build of the game. If builds also need their own files, see
   [A mod with several builds](several-builds.md).
 - `files` lists what to install. A folder brings everything in it. For a file, give the full new name.

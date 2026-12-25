@@ -31,6 +31,7 @@ mod browser_downloads;
 mod by_hand;
 #[cfg(target_os = "linux")]
 mod canvas;
+mod chain;
 mod channel;
 mod choice;
 mod collect;
@@ -41,6 +42,7 @@ mod copies;
 mod definition;
 mod dest;
 mod detect;
+mod difference;
 mod digest;
 mod dirs;
 mod download;
@@ -49,7 +51,6 @@ mod edit_set;
 mod edits;
 mod fetch;
 mod folder;
-mod format;
 mod game;
 mod game_dir;
 mod git;
@@ -58,8 +59,6 @@ mod git_folder;
 mod git_object;
 mod github;
 mod hide;
-mod ini;
-mod json;
 mod launch;
 mod launch_debug;
 mod launch_file;
@@ -92,6 +91,8 @@ mod proton;
 mod rel_path;
 mod report;
 mod resolve;
+mod sandbox;
+mod sandbox_files;
 mod self_update;
 mod set_name;
 mod settings;
@@ -100,8 +101,7 @@ mod state;
 mod steam;
 mod steam_client;
 mod tag;
-mod tool;
-mod tool_files;
+mod tools;
 mod tree;
 mod undo;
 mod unpack;
@@ -114,6 +114,7 @@ mod write;
 mod written;
 mod written_game;
 mod written_game_place;
+mod written_settings;
 mod written_variant;
 
 use anyhow::{Context, Result, bail};
@@ -246,7 +247,8 @@ fn update(
     let exe_dir = resolve::game(packages).and_then(|(_, facts)| facts.exe_dir.as_ref());
     let platform = detect::platform(&game.dir, exe_dir);
     let chosen = platform::choose(packages, overrides, platform)?;
-    let settings = settings::merge(packages, exe_dir)?;
+    let mut tools = tools::Tools::default();
+    let settings = settings::collect(packages, &mut tools, exe_dir)?;
     let preferences = config::preferences(config)?;
     let (state, any_mods) = (state::load(game)?, !resolve::no_mods(packages));
     let apply = how != How::Plan;
@@ -275,7 +277,15 @@ fn update(
         replaced,
     } = collect::files(&chosen, exe_dir, overrides)?;
     report::replaced(&replaced);
-    settings::overlay(&settings, &mut wanted)?;
+    edits::make(
+        &mut wanted,
+        &chosen,
+        packages,
+        &mut tools,
+        exe_dir,
+        overrides,
+    )?;
+    settings::overlay(packages, &settings, &mut wanted)?;
     settings::mark(packages, exe_dir, &mut wanted)?;
     let hidden = hide::wanted(&chosen, exe_dir, overrides)?;
     hide::check(&hidden, &wanted)?;
@@ -322,6 +332,9 @@ fn update(
             Some(leaving) => write::apply(leaving.from, &leaving.plan, &state, state.set.clone())?,
             None => state,
         };
+        for step in settings.values().flatten() {
+            tools::keep(&step.tool)?;
+        }
         let set = any_mods.then(|| set.clone());
         write::apply(game, &plan, &state, set)?
     } else {
@@ -356,7 +369,7 @@ fn in_layer(game: &Game, overlay: bool) -> Result<Game> {
 fn plan(
     game: &Game,
     wanted: collect::WantedFiles,
-    settings: &settings::Fixed,
+    settings: &settings::Settings,
     hidden: hide::Hidden,
     state: &state::State,
     leaving: Option<&Leaving>,
@@ -373,12 +386,18 @@ fn plan(
     )?;
     let stale = copies::stale(game, &state.copies, settings)?;
     let mut state = state.clone();
-    state.settings.retain(|made| !stale.contains(&made.file));
-    let mut plan = plan::make(wanted, settings, &state, |dest| match leaving {
-        Some(leaving) => moving::read(leaving, game, dest),
-        None if stale.contains(dest) => game_dir::read_below(&root(dest)?, &dest.path),
-        None => hide::read(game, &hiding, dest),
-    })?;
+    state.notes.retain(|file, _| !stale.contains(file));
+    let mut plan = plan::make(
+        wanted,
+        settings,
+        &state,
+        &tools::kept,
+        |dest| match leaving {
+            Some(leaving) => moving::read(leaving, game, dest),
+            None if stale.contains(dest) => game_dir::read_below(&root(dest)?, &dest.path),
+            None => hide::read(game, &hiding, dest),
+        },
+    )?;
     plan.copies = copies::after(game, &state.copies, &stale, &plan.edit)?;
     plan.stale = stale;
     plan.hiding = hiding;
@@ -387,7 +406,7 @@ fn plan(
 
 /// Taking all of modset's out of where it was put before.
 fn take_out<'a>(game: &'a Game, state: &state::State) -> Result<Leaving<'a>> {
-    let nothing = (collect::WantedFiles::new(), settings::Fixed::new());
+    let nothing = (collect::WantedFiles::new(), settings::Settings::new());
     let hidden = hide::Hidden::new();
     let plan = plan(game, nothing.0, &nothing.1, hidden, state, None)?;
     Ok(Leaving { from: game, plan })

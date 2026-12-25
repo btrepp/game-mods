@@ -3,8 +3,8 @@
 //!
 //! Docs, for who makes one: docs/modset/packages/tool.md
 
-use crate::tool_files::{self, ToolFiles};
-use anyhow::{Result, anyhow, bail};
+use crate::sandbox_files::{self, Files};
+use anyhow::{Context, Result, anyhow, bail};
 use std::fs::File;
 use wasmi::{
     Caller, Config, Engine, Error, Extern, Instance, Linker, Memory, Module, Store, StoreLimits,
@@ -25,30 +25,43 @@ const MOST: u64 = 1 << 30;
 const MOST_TIMES: u64 = 4;
 /// The longest reason to stop, in bytes.
 const REASON: u32 = 1000;
+/// The longest note, in bytes.
+const NOTE: usize = 1 << 20;
 
-pub struct Tool {
+/// What it can have functions for: changing a file, and taking that back.
+pub const EDIT: &str = "edit";
+pub const UNDO: &str = "undo";
+
+pub struct Program {
     module: Module,
     linker: Linker<Running>,
 }
 
 struct Running {
-    files: ToolFiles,
+    files: Files,
     limits: StoreLimits,
+    /// For undoing it, in UTF-8.
+    note: Vec<u8>,
     /// Why it stopped, if it said.
     why: Option<String>,
 }
 
-pub fn load(wasm: &[u8]) -> Result<Tool> {
+pub fn load(wasm: &[u8]) -> Result<Program> {
     let mut config = Config::default();
     config.consume_fuel(true);
     let engine = Engine::new(&config);
     let module = Module::new(&engine, wasm).map_err(|e| anyhow!("it isn't WebAssembly: {e}"))?;
     let linker = functions(&engine).map_err(|e| anyhow!("{e}"))?;
-    Ok(Tool { module, linker })
+    Ok(Program { module, linker })
 }
 
-/// Runs its `edit`, and gives back `made` with what it made in it. The inputs are numbered from 0.
-pub fn edit(tool: &Tool, inputs: Vec<File>, made: File) -> Result<File> {
+pub fn has(program: &Program, job: &str) -> bool {
+    program.module.exports().any(|export| export.name() == job)
+}
+
+/// Does one of its jobs, and gives back `made` with what it made in it, and its note. The inputs are
+/// numbered from 0.
+pub fn run(program: &Program, job: &str, inputs: Vec<File>, made: File) -> Result<(File, String)> {
     let mut total = 0_u64;
     for input in &inputs {
         total = total.saturating_add(input.metadata()?.len());
@@ -61,19 +74,29 @@ pub fn edit(tool: &Tool, inputs: Vec<File>, made: File) -> Result<File> {
         .tables(1)
         .build();
     let running = Running {
-        files: tool_files::open(inputs, made, most)?,
+        files: sandbox_files::open(inputs, made, most)?,
         limits,
+        note: Vec::new(),
         why: None,
     };
-    let mut store = Store::new(tool.module.engine(), running);
+    let mut store = Store::new(program.module.engine(), running);
     store.limiter(|running| &mut running.limits);
     let ran = store
         .set_fuel(STEPS.saturating_add(total))
-        .and_then(|()| tool.linker.instantiate_and_start(&mut store, &tool.module))
-        .and_then(|instance| call(&mut store, &instance));
-    let Running { files, why, .. } = store.into_data();
+        .and_then(|()| {
+            program
+                .linker
+                .instantiate_and_start(&mut store, &program.module)
+        })
+        .and_then(|instance| call(&mut store, &instance, job));
+    let Running {
+        files, note, why, ..
+    } = store.into_data();
     match (ran, why) {
-        (Ok(()), _) => Ok(tool_files::made(files)),
+        (Ok(()), _) => {
+            let note = String::from_utf8(note).context("its note isn't UTF-8")?;
+            Ok((sandbox_files::made(files), note))
+        }
         (Err(_), Some(why)) => bail!("{why}"),
         (Err(e), None) if e.as_trap_code() == Some(TrapCode::OutOfFuel) => {
             bail!("the tool takes too long")
@@ -82,16 +105,16 @@ pub fn edit(tool: &Tool, inputs: Vec<File>, made: File) -> Result<File> {
     }
 }
 
-fn call(store: &mut Store<Running>, instance: &Instance) -> Result<(), Error> {
-    let edit = instance.get_typed_func::<(), ()>(&*store, "edit")?;
-    edit.call(store, ())
+fn call(store: &mut Store<Running>, instance: &Instance, job: &str) -> Result<(), Error> {
+    let job = instance.get_typed_func::<(), ()>(&*store, job)?;
+    job.call(store, ())
 }
 
 /// Everything that a tool can ask for.
 fn functions(engine: &Engine) -> Result<Linker<Running>, Error> {
     let mut all = Linker::new(engine);
     all.func_wrap(FROM, "size", |caller: Caller<Running>, input: u32| {
-        tool_files::size(&caller.data().files, input).map_err(told)
+        sandbox_files::size(&caller.data().files, input).map_err(told)
     })?;
     all.func_wrap(FROM, "read", read)?;
     all.func_wrap(FROM, "write", write)?;
@@ -99,7 +122,7 @@ fn functions(engine: &Engine) -> Result<Linker<Running>, Error> {
         FROM,
         "copy",
         |mut caller: Caller<Running>, input: u32, at: u64, len: u64| {
-            tool_files::copy(&mut caller.data_mut().files, input, at, len).map_err(told)
+            sandbox_files::copy(&mut caller.data_mut().files, input, at, len).map_err(told)
         },
     )?;
     all.func_wrap(
@@ -107,9 +130,10 @@ fn functions(engine: &Engine) -> Result<Linker<Running>, Error> {
         "crc32",
         |mut caller: Caller<Running>, input: u32, at: u64, len: u64| {
             charge(&mut caller, len)?;
-            tool_files::crc32(&caller.data().files, input, at, len).map_err(told)
+            sandbox_files::crc32(&caller.data().files, input, at, len).map_err(told)
         },
     )?;
+    all.func_wrap(FROM, "note", note)?;
     all.func_wrap(FROM, "fail", fail)?;
     Ok(all)
 }
@@ -119,13 +143,23 @@ fn read(mut caller: Caller<Running>, input: u32, at: u64, to: u32, len: u32) -> 
     let (memory, running) = memory(&caller)?.data_and_store_mut(&mut caller);
     let to = range(to, len).and_then(|range| memory.get_mut(range));
     let to = to.ok_or_else(outside)?;
-    tool_files::read(&running.files, input, at, to).map_err(told)
+    sandbox_files::read(&running.files, input, at, to).map_err(told)
 }
 
 fn write(mut caller: Caller<Running>, from: u32, len: u32) -> Result<(), Error> {
     let (memory, running) = memory(&caller)?.data_and_store_mut(&mut caller);
     let from = range(from, len).and_then(|range| memory.get(range));
-    tool_files::write(&mut running.files, from.ok_or_else(outside)?).map_err(told)
+    sandbox_files::write(&mut running.files, from.ok_or_else(outside)?).map_err(told)
+}
+
+fn note(mut caller: Caller<Running>, from: u32, len: u32) -> Result<(), Error> {
+    let (memory, running) = memory(&caller)?.data_and_store_mut(&mut caller);
+    let from = range(from, len).and_then(|range| memory.get(range));
+    running.note.extend(from.ok_or_else(outside)?);
+    if running.note.len() > NOTE {
+        return Err(Error::new("its note is too long"));
+    }
+    Ok(())
 }
 
 /// Always an error, as it stops the tool.
@@ -195,7 +229,7 @@ pub mod tests {
         let mut input = tempfile::tempfile()?;
         input.write_all(b"0123456789")?;
         let tool = load(&wasm(functions, body)?)?;
-        let mut made = edit(&tool, vec![input], tempfile::tempfile()?)?;
+        let (mut made, _) = super::run(&tool, EDIT, vec![input], tempfile::tempfile()?)?;
         let mut bytes = Vec::new();
         made.rewind()?;
         made.read_to_end(&mut bytes)?;
@@ -216,6 +250,19 @@ pub mod tests {
                     (call $write (i32.const 101) (i32.const 2))
                     (call $copy (i32.const -1) (i64.const 9) (i64.const 3))";
         assert_eq!(run("copy size read write", body)?, b"2345678923333");
+        Ok(())
+    }
+
+    #[test]
+    fn takes_a_note() -> Result<()> {
+        let body =
+            "(call $note (i32.const 5) (i32.const 2)) (call $note (i32.const 6) (i32.const 2))";
+        let tool = load(&wasm("note", body)?)?;
+        let note = super::run(&tool, EDIT, Vec::new(), tempfile::tempfile()?)?.1;
+        assert_eq!(note, "oood");
+        assert!(!has(&tool, UNDO));
+        let endless = "(loop $on (call $note (i32.const 0) (i32.const 60000)) (br $on))";
+        assert!(error("note", endless).contains("too long"));
         Ok(())
     }
 
@@ -253,7 +300,8 @@ pub mod tests {
         assert!(error("open_a_file", "").contains("open_a_file"));
         assert!(load(b"MZ").is_err());
         let nothing = load(&wat::parse_str("(module)")?)?;
-        assert!(edit(&nothing, Vec::new(), tempfile::tempfile()?).is_err());
+        assert!(!has(&nothing, EDIT));
+        assert!(super::run(&nothing, EDIT, Vec::new(), tempfile::tempfile()?).is_err());
         Ok(())
     }
 }

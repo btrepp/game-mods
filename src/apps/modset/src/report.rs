@@ -83,8 +83,9 @@ pub fn plan(game: &Game, plan: &Plan) {
         }
     }
     for edit in &plan.edit {
+        say!("  changing {}:", edit.path);
         for change in &edit.changes {
-            say!("  {} {change}", edit.path);
+            say!("  {change}");
         }
     }
     match (plan.write.len(), plan.remove.len()) {

@@ -6,7 +6,6 @@ use crate::content::{self, Content};
 use crate::dest::{self, Dest};
 use crate::digest::Digest;
 use crate::download;
-use crate::edits;
 use crate::link::Link;
 use crate::manifest::{Source, SourcePlace, Variant};
 use crate::over::{self, Claim, Replaced};
@@ -67,9 +66,7 @@ pub fn files(
             claims.entry(path).or_default().push(claim);
         }
     }
-    let mut all = over::settle(claims, choices)?;
-    edits::make(&mut all.wanted, packages, exe_dir, choices)?;
-    Ok(all)
+    over::settle(claims, choices)
 }
 
 /// Files that the packages the player installed themselves should have, as far as they name them.

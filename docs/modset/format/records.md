@@ -1,6 +1,6 @@
 # What it keeps track of
 
-For each game, modset records the files it wrote, the old values of settings it changed, the launch option
+For each game, modset records the files it wrote, how to put back settings it changed, the launch option
 and the applied set. The records are in:
 
 - `~/.local/state/modset/games` on Linux and macOS
@@ -8,5 +8,7 @@ and the applied set. The records are in:
 
 The [launch commands](../sets/launch-options.md#commands-from-mods) you agreed to are in `agreed-commands.json`, next to
 that folder.
+
+The [tools](../packages/tool.md) that changed settings are in `tools`, also next to it, as they're needed to put those back.
 
 Don't delete these records while mods are installed. Without them, modset can't update or remove its files.

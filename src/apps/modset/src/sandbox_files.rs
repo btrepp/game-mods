@@ -16,7 +16,7 @@ struct Sized {
     size: u64,
 }
 
-pub struct ToolFiles {
+pub struct Files {
     inputs: Vec<Sized>,
     made: Sized,
     /// How big it can get.
@@ -24,12 +24,12 @@ pub struct ToolFiles {
 }
 
 /// `made` is an empty file.
-pub fn open(inputs: Vec<File>, made: File, most: u64) -> Result<ToolFiles> {
+pub fn open(inputs: Vec<File>, made: File, most: u64) -> Result<Files> {
     let sized = |file: File| -> Result<Sized> {
         let size = file.metadata()?.len();
         Ok(Sized { file, size })
     };
-    Ok(ToolFiles {
+    Ok(Files {
         inputs: inputs.into_iter().map(sized).collect::<Result<_>>()?,
         made: Sized {
             file: made,
@@ -40,15 +40,15 @@ pub fn open(inputs: Vec<File>, made: File, most: u64) -> Result<ToolFiles> {
 }
 
 /// The file that was made.
-pub fn made(files: ToolFiles) -> File {
+pub fn made(files: Files) -> File {
     files.made.file
 }
 
-pub fn size(files: &ToolFiles, input: u32) -> Result<u64> {
+pub fn size(files: &Files, input: u32) -> Result<u64> {
     Ok(find(files, input)?.size)
 }
 
-fn find(files: &ToolFiles, input: u32) -> Result<&Sized> {
+fn find(files: &Files, input: u32) -> Result<&Sized> {
     if input == MADE {
         return Ok(&files.made);
     }
@@ -57,7 +57,7 @@ fn find(files: &ToolFiles, input: u32) -> Result<&Sized> {
 }
 
 /// The file, ready to be read from there.
-fn piece(files: &ToolFiles, input: u32, at: u64, len: u64) -> Result<&File> {
+fn piece(files: &Files, input: u32, at: u64, len: u64) -> Result<&File> {
     let Sized { file, size } = find(files, input)?;
     if at.checked_add(len).is_none_or(|end| end > *size) {
         bail!("it asked for something past the end of a file");
@@ -67,12 +67,12 @@ fn piece(files: &ToolFiles, input: u32, at: u64, len: u64) -> Result<&File> {
     Ok(file)
 }
 
-pub fn read(files: &ToolFiles, input: u32, at: u64, to: &mut [u8]) -> Result<()> {
+pub fn read(files: &Files, input: u32, at: u64, to: &mut [u8]) -> Result<()> {
     let mut from = piece(files, input, at, u64::try_from(to.len())?)?;
     Ok(from.read_exact(to)?)
 }
 
-pub fn crc32(files: &ToolFiles, input: u32, at: u64, len: u64) -> Result<u32> {
+pub fn crc32(files: &Files, input: u32, at: u64, len: u64) -> Result<u32> {
     let mut left = piece(files, input, at, len)?.take(len);
     let mut hash = crc32fast::Hasher::new();
     let mut buffer = vec![0; usize::try_from(len.min(CHUNK))?];
@@ -85,7 +85,7 @@ pub fn crc32(files: &ToolFiles, input: u32, at: u64, len: u64) -> Result<u32> {
 }
 
 /// Adds something of the tool's own to the result.
-pub fn write(files: &mut ToolFiles, bytes: &[u8]) -> Result<()> {
+pub fn write(files: &mut Files, bytes: &[u8]) -> Result<()> {
     let end = room(files, u64::try_from(bytes.len())?)?;
     append(&files.made, bytes)?;
     files.made.size = end;
@@ -93,7 +93,7 @@ pub fn write(files: &mut ToolFiles, bytes: &[u8]) -> Result<()> {
 }
 
 /// Adds a piece of a file to the result. One of what's been made can run into itself, which repeats it.
-pub fn copy(files: &mut ToolFiles, input: u32, at: u64, len: u64) -> Result<()> {
+pub fn copy(files: &mut Files, input: u32, at: u64, len: u64) -> Result<()> {
     let end = room(files, len)?;
     if input == MADE {
         repeat(&files.made, at, len)?;
@@ -111,7 +111,7 @@ pub fn copy(files: &mut ToolFiles, input: u32, at: u64, len: u64) -> Result<()> 
 }
 
 /// How big the result is with that much more.
-fn room(files: &ToolFiles, more: u64) -> Result<u64> {
+fn room(files: &Files, more: u64) -> Result<u64> {
     let end = files.made.size.checked_add(more);
     end.filter(|end| *end <= files.most)
         .context("it makes too much")
@@ -159,7 +159,7 @@ fn repeat(made: &Sized, at: u64, len: u64) -> Result<()> {
 mod tests {
     use super::*;
 
-    fn files(inputs: &[&[u8]], most: u64) -> Result<ToolFiles> {
+    fn files(inputs: &[&[u8]], most: u64) -> Result<Files> {
         let file = |bytes: &&[u8]| -> Result<File> {
             let mut file = tempfile::tempfile()?;
             file.write_all(bytes)?;
@@ -169,7 +169,7 @@ mod tests {
         open(inputs, tempfile::tempfile()?, most)
     }
 
-    fn all(files: &ToolFiles) -> Result<Vec<u8>> {
+    fn all(files: &Files) -> Result<Vec<u8>> {
         let mut bytes = vec![0; usize::try_from(size(files, MADE)?)?];
         read(files, MADE, 0, &mut bytes)?;
         Ok(bytes)

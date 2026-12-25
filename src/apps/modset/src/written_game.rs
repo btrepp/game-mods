@@ -2,9 +2,12 @@
 
 use crate::app_id::AppId;
 use crate::manifest::{Game, GameFacts, Manifest};
+use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
-use crate::settings::SettingsFile;
 use crate::tag::Tag;
+use crate::written;
+use crate::written_settings::{self, WrittenSettingsFile};
+use anyhow::Result;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -16,31 +19,36 @@ pub struct WrittenGame {
     tags: Vec<Tag>,
     steam: Option<AppId>,
     exe_dir: Option<RelPath>,
+    /// Any name → the package. Only the tools for its settings files, usually.
+    #[serde(default)]
+    requires: BTreeMap<String, PackageId>,
     /// Any name → a settings file, which mods can set values in.
     #[serde(default)]
-    settings: BTreeMap<String, SettingsFile>,
+    settings: BTreeMap<String, WrittenSettingsFile>,
 }
 
-impl From<WrittenGame> for Manifest {
-    fn from(written: WrittenGame) -> Self {
+impl TryFrom<WrittenGame> for Manifest {
+    type Error = anyhow::Error;
+    fn try_from(written: WrittenGame) -> Result<Self> {
         let WrittenGame {
             description,
             tags,
             steam,
             exe_dir,
+            requires,
             settings,
         } = written;
-        Self {
+        Ok(Self {
             description,
             tags,
             game: Some(Game::Is(GameFacts { steam, exe_dir })),
-            requires: BTreeMap::new(),
+            settings: written_settings::read(settings, &requires)?,
+            requires: written::by_package(requires, BTreeMap::new())?,
             tool: None,
             platforms: BTreeMap::new(),
             overrides: BTreeMap::new(),
-            settings,
             values: BTreeMap::new(),
             game_values: BTreeMap::new(),
-        }
+        })
     }
 }

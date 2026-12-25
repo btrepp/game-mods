@@ -53,7 +53,7 @@ flips --create --bps BigNotes.dll BigNotes.fixed.dll BigNotes.bps
 
 - A patch only fits the exact file it was made from. If their update changes that file, modset stops until
   you make a new patch, or drop it because they've fixed it.
-- Only one mod can edit a file. It can do so several times, in the order you have them.
+- Two mods can't patch the same file, unless one requires the other. Its patch then goes on top.
 - It can edit files from any mod, but not [the game's own](../start/limits.md) yet, or a mod the player
   [installed themselves](../overrides/installed-yourself.md).
 

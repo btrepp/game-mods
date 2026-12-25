@@ -72,7 +72,7 @@ fn parse(file: File, bytes: &[u8]) -> Result<Manifest> {
         let text = std::str::from_utf8(bytes)?;
         match file {
             File::Mod => Ok(toml::from_str(text)?),
-            File::Game => Ok(toml::from_str::<WrittenGame>(text)?.into()),
+            File::Game => Ok(toml::from_str::<WrittenGame>(text)?.try_into()?),
         }
     };
     read().with_context(|| format!("its {}", name(file)))
@@ -90,7 +90,7 @@ pub mod tests {
 
     #[test]
     fn its_name_says_what_it_is() -> Result<()> {
-        let game = "description = 'x'\nsteam = 1\nsettings.a = { path = 'a.ini', format = 'ini' }";
+        let game = "description = 'x'\nsteam = 1\nrequires.t = 'github:t/t'\nsettings.a = { path = 'a.ini', tool = 't' }";
         let read_game = alone(File::Game, game)?;
         assert!(game_facts(&read_game).is_some());
         assert!(read_game.platforms.is_empty());

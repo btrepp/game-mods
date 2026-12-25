@@ -4,6 +4,7 @@ game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [requires]
 bps = "github:btrepp/game-mods#bps"
+ini = "github:btrepp/game-mods#ini"
 mechwarriorvr = "git+https://github.com/btrepp/game-mods#src/mods/mechwarriorvr"
 ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
 uevr-loader = "github:btrepp/game-mods#uevr-loader"
@@ -34,19 +35,19 @@ with = "patches/MechWarriorVR_Overrides.bps"
 # UEVR saves its settings here, from its menu in the game.
 [settings.uevr]
 path = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping/config.txt"
-format = "ini"
+tool = "ini"
 
 [settings.cameras]
 path = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping/cameras.txt"
-format = "ini"
+tool = "ini"
 
 [settings.cvars]
 path = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping/cvars_standard.txt"
-format = "ini"
+tool = "ini"
 
 [settings.cvars-data]
 path = "%APPDATA%/UnrealVRMod/MechWarrior-Win64-Shipping/cvars_data.txt"
-format = "ini"
+tool = "ini"
 
 # Your head only looks, and doesn't aim.
 [values.game.settings.MechWarriorVR]

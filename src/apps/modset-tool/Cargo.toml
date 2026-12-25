@@ -1,0 +1,29 @@
+[package]
+name = "modset-tool"
+description = "For making tools for modset in Rust."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+
+[features]
+# For tools that set values by name, like in a settings file.
+values = ["dep:serde", "dep:serde_json"]
+
+# As in the repo's Cargo.toml. That one also forbids unsafe code, but asking modset for things needs it.
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+wildcard_enum_match_arm = "deny"
+
+[workspace]

@@ -18,7 +18,8 @@ With a `source`, `files` come from that archive. What edits use always comes fro
 
 ## Edits
 
-Each is a `[[platform.<build>.edits]]` of its own, and they're made in that order. See
+Each is a `[[platform.<build>.edits]]` of its own, and they're made in that order. Edits by what a package requires
+go before its own. See
 [an example](../packages/building-on.md#compatibility-fixes).
 
 | Key | Is |

@@ -3,17 +3,24 @@
 A package says which settings files it has, and gives each a name:
 
 ```toml
+[requires]
+ini = "github:btrepp/game-mods#ini"
+
 [settings.engine]
 path = "%LOCALAPPDATA%/TheirGame/Saved/Config/Windows/Engine.ini"
-format = "ini"
+tool = "ini"
 ```
 
 | Key | Is |
 |---|---|
 | `path` | [where it is](paths.md) |
-| `format` | `"ini"`, which is `key = value` lines and `[section]` headings, or `"json"` |
+| `tool` | the [tool](../packages/tool.md) that changes it, by its name in `[requires]` |
 
-Any mod or set can then set values in them, with `[values.<name>.<file>.<section>]`:
+We have tools for [ini](https://github.com/btrepp/game-mods/tree/main/src/mods/ini) and
+[JSON](https://github.com/btrepp/game-mods/tree/main/src/mods/json) files. For another kind, look for one or
+[make it](../packages/tool.md).
+
+Any mod or set can then set values in them, with `[values.<name>.<file>]`. For an ini file, sections go after that:
 
 ```toml
 [values.loader.config.Logging]
@@ -26,10 +33,8 @@ bSmoothFrameRate = "True"
 
 - `<name>` is from `[requires]`, or `game` for the package that `game` names, or `self`.
 - `<file>` is the name that package gave the file.
-- Keys outside any section go in `[values.<name>.<file>]`.
-- JSON can go deeper, like `[values.game.modlist.modStatus.SomeMod]`. Values in a JSON list can't be set.
+- What's in there is up to the tool. Its README says what it takes.
 - Names with a `.` or `/` need quotes.
-- Values are text, numbers, `true` or `false`. If an ini file needs `True` with a capital, use `"True"`.
-- If the file doesn't exist, modset makes it. It has to be UTF-8.
+- If the file doesn't exist, modset makes it.
 
 See [who wins](../sets/settings.md) if several packages set the same thing.

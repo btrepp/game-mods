@@ -13,15 +13,18 @@ tags = ["unreal"]
 steam = 2000890
 exe-dir = "MW5Clans/Binaries/Win64"
 
+[requires]
+ini = "github:btrepp/game-mods#ini"
+
 [settings.engine]
 path = "%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini"
-format = "ini"
+tool = "ini"
 ```
 
 - `tags` has its engine, with the same word as the [loaders](loader.md) for it.
 - `steam` is the number in the address of its Steam store page.
 - `exe-dir` is the folder its program is in. Mods use it as `%EXE_DIR%`. Leave it out if no mod needs it.
-- `[settings.<file>]` names a settings file, so that mods can change it.
+- `[settings.<file>]` names a settings file, so that mods can change it. Its [tool](tool.md) is in `[requires]`.
 
 Give it a folder of its own and [publish it](publish.md) like any other package, so that others can use it
 too. Mods then have its address:

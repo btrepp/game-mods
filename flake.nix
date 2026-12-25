@@ -25,7 +25,8 @@
         // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
       addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
       by-hand = import ./dist/by-hand.nix { inherit (pkgs) lib writeText; inherit definitions addresses; };
-      build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge; });
+      modset-tool = pkgs.callPackage ./src/apps/modset-tool { };
+      build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge modset-tool; });
       package = name: _:
         let
           dir = ./src/mods + "/${name}";

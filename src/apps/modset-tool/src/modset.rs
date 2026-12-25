@@ -1,22 +1,34 @@
 //! The functions that modset has for tools.
 
 use crate::files::{Files, Input};
+use anyhow::Result;
 
 #[link(wasm_import_module = "modset")]
 unsafe extern "C" {
     safe fn size(input: u32) -> u64;
     unsafe fn read(input: u32, at: u64, to: *mut u8, len: usize);
     safe fn copy(input: u32, at: u64, len: u64);
+    unsafe fn write(from: *const u8, len: usize);
     safe fn crc32(input: u32, at: u64, len: u64) -> u32;
+    unsafe fn note(from: *const u8, len: usize);
     unsafe fn fail(why: *const u8, len: usize);
 }
 
 pub struct Modset;
 
+/// Does a job, and if it can't be done, has modset tell the player why.
+pub fn run(job: impl FnOnce(&mut Modset) -> Result<()>) {
+    if let Err(why) = job(&mut Modset) {
+        let why = format!("{why:#}");
+        // SAFETY: it only reads those bytes. modset doesn't go on with the tool after this.
+        unsafe { fail(why.as_ptr(), why.len()) }
+    }
+}
+
 fn number(input: Input) -> u32 {
     match input {
         Input::File => 0,
-        Input::Patch => 1,
+        Input::Request => 1,
         Input::Made => u32::MAX,
     }
 }
@@ -35,13 +47,17 @@ impl Files for Modset {
         copy(number(input), at, len);
     }
 
+    fn write(&mut self, bytes: &[u8]) {
+        // SAFETY: it only reads those bytes.
+        unsafe { write(bytes.as_ptr(), bytes.len()) }
+    }
+
     fn crc32(&self, input: Input, at: u64, len: u64) -> u32 {
         crc32(number(input), at, len)
     }
-}
 
-/// modset doesn't go on with the tool after this.
-pub fn stop(why: &str) {
-    // SAFETY: it only reads those bytes.
-    unsafe { fail(why.as_ptr(), why.len()) }
+    fn note(&mut self, text: &str) {
+        // SAFETY: it only reads those bytes.
+        unsafe { note(text.as_ptr(), text.len()) }
+    }
 }

@@ -24,7 +24,7 @@ cargo clippy --all-targets
 cargo test
 ```
 
-Each tool in `src/mods/` is a project of its own, so run them there too.
+Tools like `src/mods/ini`, and `src/apps/modset-tool` that they use, are projects of their own, so run them there too.
 
 Clippy is strict here. [PRINCIPLES.md](PRINCIPLES.md#code) says why.
 

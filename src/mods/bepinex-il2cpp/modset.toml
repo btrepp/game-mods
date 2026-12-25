@@ -1,6 +1,9 @@
 description = "BepInEx 6 (build 793), the mod loader for Unity IL2CPP games."
 tags = ["loader", "unity-il2cpp"]
 
+[requires]
+ini = "github:btrepp/game-mods#ini"
+
 [platform.linux-x64]
 launch.command = "./run_bepinex.sh %command%"
 source.url = "https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-linux-x64-6.0.0-be.793%2Bdbc82f0.zip"
@@ -18,4 +21,4 @@ files."winhttp.dll" = "winhttp.dll"
 
 [settings.config]
 path = "BepInEx/config/BepInEx.cfg"
-format = "ini"
+tool = "ini"

@@ -1,92 +1,85 @@
 //! Changes to files that are about to be installed, whichever package they're from. Tools make them, which
 //! are packages too.
 
+use crate::chain::{self, Step};
 use crate::choice::Choices;
-use crate::collect::{Wanted, WantedFiles};
+use crate::collect::WantedFiles;
 use crate::content;
 use crate::dest::{self, Dest};
-use crate::dirs;
-use crate::manifest::{Edit, Package};
 use crate::own_files;
 use crate::package_id::PackageId;
 use crate::platform::AllChosen;
 use crate::rel_path::RelPath;
-use crate::tool::{self, Tool};
-use anyhow::{Context, Result, bail};
+use crate::resolve::Packages;
+use crate::tools::{self, Tools};
+use anyhow::{Context, Result};
 use std::collections::BTreeMap;
-use std::path::Path;
-
-/// Those that were needed so far.
-type Tools<'a> = BTreeMap<&'a PackageId, Tool>;
 
 pub fn make(
-    all: &mut WantedFiles,
-    packages: &AllChosen,
+    wanted: &mut WantedFiles,
+    chosen: &AllChosen,
+    packages: &Packages,
+    tools: &mut Tools,
     exe_dir: Option<&RelPath>,
     choices: &Choices,
 ) -> Result<()> {
-    let mut by: BTreeMap<Dest, &PackageId> = BTreeMap::new();
-    let mut tools = Tools::new();
-    for (id, chosen) in packages {
+    for (path, steps) in steps(chosen, packages, tools, exe_dir, choices)? {
+        let file = wanted.get_mut(&path).with_context(|| {
+            let by: Vec<String> = steps.iter().map(|step| step.by.to_string()).collect();
+            format!(
+                "{} edits {path}, but no package installs that, and modset doesn't edit the game's own files",
+                by.join(" and ")
+            )
+        })?;
+        let edit = || {
+            let made = chain::run(&steps, &file.content)?.0;
+            chain::check(packages, &steps, &made)?;
+            anyhow::Ok((content::digest(&made)?, made))
+        };
+        (file.sha256, file.content) = edit().with_context(|| format!("edits of {path}"))?;
+    }
+    Ok(())
+}
+
+/// By file, in the order to make them.
+fn steps(
+    chosen: &AllChosen,
+    packages: &Packages,
+    tools: &mut Tools,
+    exe_dir: Option<&RelPath>,
+    choices: &Choices,
+) -> Result<BTreeMap<Dest, Vec<Step>>> {
+    let mut all: BTreeMap<Dest, Vec<Step>> = BTreeMap::new();
+    for (id, chosen) in chosen {
         if choices.get(id).is_some_and(|choice| choice.external) {
             continue;
         }
         for edit in chosen.parts.iter().flat_map(|part| &part.edits) {
-            let dest =
-                dest::resolve(&edit.file, exe_dir).with_context(|| format!("package {id}"))?;
-            // One package's are in the order it has them. Between packages there's no order.
-            if let Some(other) = by.insert(dest.clone(), id).filter(|other| other != id) {
-                bail!("{other} and {id} both edit {dest}");
-            }
-            let mut edited = || {
-                let file = all.get_mut(&dest).context(
-                    "no package installs that file, and modset doesn't edit the game's own",
-                )?;
-                let tool = find(&mut tools, packages, &edit.tool)?;
-                run(tool, chosen.package, edit, file, &dirs::temporary()?)
+            let mut read = || {
+                let step = Step {
+                    by: PackageId::clone(id),
+                    tool: tools::find(tools, packages, &edit.tool)?,
+                    request: own_files::one(chosen.package, &edit.with)?,
+                };
+                anyhow::Ok((dest::resolve(&edit.file, exe_dir)?, step))
             };
-            edited().with_context(|| format!("{id}'s edit of {dest}, with {}", edit.tool))?;
+            let (dest, step) = read().with_context(|| format!("{id}'s edit of {}", edit.file))?;
+            all.entry(dest).or_default().push(step);
         }
     }
-    Ok(())
-}
-
-fn find<'a, 'b>(
-    tools: &'b mut Tools<'a>,
-    packages: &AllChosen<'a>,
-    id: &PackageId,
-) -> Result<&'b Tool> {
-    let (id, chosen) = packages.get_key_value(id).context("the tool isn't there")?;
-    if !tools.contains_key(id) {
-        let program = chosen.package.manifest.tool.as_ref();
-        let program = program.context("that package isn't a tool: it has no tool = \"…\"")?;
-        let program = content::into_bytes(own_files::one(chosen.package, program)?)?;
-        tools.insert(id, tool::load(&program)?);
-    }
-    tools.get(id).context("the tool isn't there")
-}
-
-fn run(tool: &Tool, by: &Package, edit: &Edit, file: &mut Wanted, temporary: &Path) -> Result<()> {
-    let with = own_files::one(by, &edit.with)?;
-    let inputs = vec![
-        content::open(&file.content, temporary)?,
-        content::open(&with, temporary)?,
-    ];
-    let made = tool::edit(tool, inputs, tempfile::tempfile_in(temporary)?)?;
-    let made = content::of_temporary(made)?;
-    file.sha256 = content::digest(&made)?;
-    file.content = made;
-    Ok(())
+    let ordered = |(dest, steps)| (dest, chain::order(packages, steps));
+    Ok(all.into_iter().map(ordered).collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::collect::{self, Collected};
-    use crate::manifest::Origin;
+    use crate::manifest::{Origin, Package};
     use crate::platform;
     use crate::resolve::Packages;
-    use crate::tool::tests::wasm;
+    use crate::sandbox::tests::wasm;
+    use std::path::Path;
 
     /// What's in `a.txt` with these mods, which can use `join`: it puts `with` after the file.
     fn edited(dir: &Path, mods: &[&str]) -> Result<Vec<u8>> {
@@ -102,7 +95,7 @@ mod tests {
         let mut packages = Packages::new();
         for (i, text) in [tool, base].iter().chain(mods).enumerate() {
             let text = format!(
-                "description = ''\nrequires = {{ join = 'github:t/p0', base = 'github:t/p1' }}\n{text}"
+                "description = ''\nrequires.join = 'github:t/p0'\nrequires.base = 'github:t/p1'\n{text}"
             );
             let package = Package {
                 origin: Origin::Local(dir.to_owned()),
@@ -112,7 +105,15 @@ mod tests {
         }
         let choices = Choices::new();
         let chosen = platform::choose(&packages, &choices, None)?;
-        let Collected { wanted, .. } = collect::files(&chosen, None, &choices)?;
+        let Collected { mut wanted, .. } = collect::files(&chosen, None, &choices)?;
+        make(
+            &mut wanted,
+            &chosen,
+            &packages,
+            &mut Tools::default(),
+            None,
+            &choices,
+        )?;
         let file = wanted.into_values().next().context("no files")?;
         let digest = content::digest(&file.content)?;
         assert_eq!(digest, file.sha256);
@@ -136,6 +137,8 @@ mod tests {
         assert_eq!(ends(&[&b])?, "b");
         assert_eq!(ends(&[&format!("{c}{b}")])?, "cb");
         assert!(ends(&[&b, &c]).is_err(), "no order between packages");
+        let after = format!("requires.p2 = 'github:t/p2'\n{c}");
+        assert_eq!(ends(&[&b, &after])?, "bc", "one on top of the other");
         for (file, tool, with) in [
             ("x/other.txt", "join", "b"),
             ("x/a.txt", "base", "b"),

@@ -40,6 +40,11 @@ pub fn state() -> Result<PathBuf> {
     Ok(base(&["XDG_STATE_HOME", "LOCALAPPDATA"], ".local/state")?.join("games"))
 }
 
+/// The tools that made settings, to undo them with.
+pub fn tools() -> Result<PathBuf> {
+    Ok(base(&["XDG_STATE_HOME", "LOCALAPPDATA"], ".local/state")?.join("tools"))
+}
+
 /// One of the desktop's own folders, rather than modset's.
 pub fn xdg(var: &str, fallback: &str) -> Result<PathBuf> {
     let set = std::env::var_os(var).map(PathBuf::from);

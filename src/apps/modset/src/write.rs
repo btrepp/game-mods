@@ -5,7 +5,7 @@ use crate::game::{self, Game};
 use crate::game_dir;
 use crate::plan::Plan;
 use crate::set_name::SetName;
-use crate::state::{self, Setting, State};
+use crate::state::{self, State};
 use anyhow::{Result, bail};
 
 /// Changes nothing unless the whole plan can go ahead. Returns the state afterwards.
@@ -46,7 +46,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
     }
     let after = State {
         files: plan.owned.clone(),
-        settings: plan.settings.clone(),
+        notes: plan.notes.clone(),
         hidden: hiding.hidden.clone(),
         copies: plan.copies.clone(),
         overlay: game.layer.is_some(),
@@ -90,12 +90,12 @@ fn claimed(plan: &Plan, before: &State, set: Option<SetName>) -> State {
             })
             .or_insert_with(|| new.clone());
     }
-    let same =
-        |a: &Setting, b: &Setting| (&a.file, &a.path, &a.value) == (&b.file, &b.path, &b.value);
-    claimed
-        .settings
-        .retain(|old| !plan.settings.iter().any(|new| same(old, new)));
-    claimed.settings.extend(plan.settings.iter().cloned());
+    for (path, new) in &plan.notes {
+        // The last is undone first. Undoing what isn't there changes nothing.
+        let notes = claimed.notes.entry(path.clone()).or_default();
+        notes.retain(|old| !new.contains(old));
+        notes.extend(new.iter().cloned());
+    }
     for (path, new) in &plan.copies {
         claimed
             .copies
@@ -117,7 +117,8 @@ mod tests {
     use crate::dest::Dest;
     use crate::digest;
     use crate::plan;
-    use crate::settings::Fixed;
+    use crate::settings::Settings;
+    use crate::tools;
 
     #[test]
     fn an_interrupted_update_can_still_be_undone() -> Result<()> {
@@ -137,9 +138,14 @@ mod tests {
         };
         let state = claimed(&to("3"), &claimed(&to("2"), &before, None), None);
         let undo = |disk: &str| {
-            plan::make(WantedFiles::new(), &Fixed::new(), &state, |_| {
-                Ok(Some(Content::Here(disk.as_bytes().to_vec())))
-            })
+            let on_disk = |_: &Dest| Ok(Some(Content::Here(disk.as_bytes().to_vec())));
+            plan::make(
+                WantedFiles::new(),
+                &Settings::new(),
+                &state,
+                &tools::kept,
+                on_disk,
+            )
         };
         for ours in ["1", "2", "3"] {
             assert_eq!(undo(ours)?.remove.len(), 1, "{ours}");

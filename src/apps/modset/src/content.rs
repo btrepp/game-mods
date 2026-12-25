@@ -107,7 +107,7 @@ pub fn is_same(a: &Content, b: &Content) -> Result<bool> {
     Ok(size(a)? == size(b)? && digest(a)? == digest(b)?)
 }
 
-fn size(content: &Content) -> Result<u64> {
+pub fn size(content: &Content) -> Result<u64> {
     Ok(match content {
         Content::Here(bytes) => u64::try_from(bytes.len())?,
         Content::File(path) => path.metadata()?.len(),

@@ -37,30 +37,35 @@ pub fn packages(
         match (role, game) {
             // Only the game is wanted, not the mod that it's with.
             (Role::Game, Some(game)) => {
+                todo.extend(requires(&game, &bundled));
                 found.insert(bundled, game);
                 continue;
             }
             (Role::Mod, Some(game)) if !settled => {
+                todo.extend(requires(&game, &bundled));
                 found.insert(bundled, game);
             }
             (Role::Mod | Role::Game, _) => {}
         }
         check_role(&id, &p, role, &wanted_by)?;
-        let requires = p.manifest.requires.keys().map(|dep| (dep, Role::Mod));
         let named = match &p.manifest.game {
             Some(Game::For(named)) if !settled => Some((named, Role::Game)),
             Some(Game::For(_) | Game::Beside | Game::Is(_)) | None => None,
         };
         settled |= id == *set && named.is_some();
-        todo.extend(
-            requires
-                .chain(named)
-                .map(|(dep, role)| (dep.clone(), role, id.to_string())),
-        );
+        todo.extend(requires(&p, &id));
+        todo.extend(named.map(|(dep, role)| (dep.clone(), role, id.to_string())));
         found.insert(id, p);
     }
     one_game(&found)?;
     Ok(found)
+}
+
+fn requires(package: &Package, by: &PackageId) -> Vec<(PackageId, Role, String)> {
+    let requires = package.manifest.requires.keys();
+    requires
+        .map(|dep| (dep.clone(), Role::Mod, by.to_string()))
+        .collect()
 }
 
 fn check_role(id: &PackageId, package: &Package, role: Role, wanted_by: &str) -> Result<()> {
@@ -100,11 +105,13 @@ pub fn outermost<'a, T>(
     said: Vec<(&'a PackageId, T)>,
 ) -> Vec<(&'a PackageId, T)> {
     let ids: Vec<&PackageId> = said.iter().map(|(id, _)| *id).collect();
-    let outranked = |id: &PackageId| {
-        ids.iter()
-            .any(|by| needs(packages, by, id) && !needs(packages, id, by))
-    };
+    let outranked = |id: &PackageId| ids.iter().any(|by| outranks(packages, by, id));
     said.into_iter().filter(|(id, _)| !outranked(id)).collect()
+}
+
+/// Whether what `id` says goes over what `other` says, as it requires that. Not if they require each other.
+pub fn outranks(packages: &Packages, id: &PackageId, other: &PackageId) -> bool {
+    needs(packages, id, other) && !needs(packages, other, id)
 }
 
 /// Whether `id` requires `other`, or requires something that does.
@@ -134,7 +141,8 @@ pub fn no_mods(packages: &Packages) -> bool {
     packages.iter().all(|(id, package)| {
         let mut variants = package.manifest.platforms.values();
         let own = matches!(id, PackageId::Set(_));
-        variants.all(|variant| own && !changes_anything(variant))
+        // A tool does nothing by itself.
+        package.manifest.tool.is_some() || variants.all(|variant| own && !changes_anything(variant))
     })
 }
 

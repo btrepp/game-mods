@@ -5,7 +5,7 @@ src/mods/<game>-<what>/  a mod, named for what it does
 src/mods/<loader>/       someone else's mod loader: only a modset.toml that points at its download
 src/mods/<tool>/         a tool that edits files for mods
 src/games/<game>/        what mods need to know about a game: only a game.toml
-src/apps/<app>/          modset, and tools for making mods
+src/apps/<app>/          modset, and what helps to make mods or tools
 dist/                    how it's all released
 docs/                    modset's docs, and the Steam Input reference
 ```

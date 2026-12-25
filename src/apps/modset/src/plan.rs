@@ -1,13 +1,16 @@
 //! What has to change for the game folder to match. Pure: it only compares contents.
 
+use crate::chain::{self, Note, Step};
 use crate::collect::{Kind, Wanted, WantedFiles};
 use crate::content::{self, Content};
 use crate::copies::Copies;
 use crate::dest::Dest;
+use crate::difference;
 use crate::digest::{self, Digest};
 use crate::hide::Hiding;
-use crate::settings::{self, Change, Fixed, Path, Values};
-use crate::state::{Owned, OwnedFiles, Setting, State, is_untouched, owned};
+use crate::settings::Settings;
+use crate::state::{Notes, Owned, OwnedFiles, State, is_untouched, owned};
+use crate::tools::Tool;
 use anyhow::{Context, Result};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,8 +31,8 @@ pub struct Plan {
     pub copies: Copies,
     /// What modset owns afterwards.
     pub owned: OwnedFiles,
-    /// The settings to put back later.
-    pub settings: Vec<Setting>,
+    /// For putting settings back later.
+    pub notes: Notes,
 }
 
 /// Settings to change in a file that's there.
@@ -37,7 +40,8 @@ pub struct Plan {
 pub struct Edit {
     pub path: Dest,
     pub bytes: Vec<u8>,
-    pub changes: Vec<Change>,
+    /// The lines that change, for the player. None if nothing does.
+    pub changes: Vec<String>,
 }
 
 enum Verdict {
@@ -51,12 +55,15 @@ enum Verdict {
 
 pub fn make(
     wanted: WantedFiles,
-    settings: &Fixed,
+    settings: &Settings,
     state: &State,
+    tool: &dyn Fn(&Digest) -> Result<Tool>,
     on_disk: impl Fn(&Dest) -> Result<Option<Content>>,
 ) -> Result<Plan> {
     let mut plan = Plan::default();
-    let mut dropped = dropped(&state.settings, settings);
+    // What's to undo in files that nothing sets anything in now.
+    let mut dropped: BTreeMap<&Dest, &Vec<Note>> = state.notes.iter().collect();
+    dropped.retain(|path, _| !settings.contains_key(path));
     for (path, was) in state
         .files
         .iter()
@@ -73,14 +80,15 @@ pub fn make(
     }
     for (path, file) in wanted {
         let (was, now) = (state.files.get(&path), on_disk(&path)?);
-        let undo = dropped.remove(&path).unwrap_or_default();
+        dropped.remove(&path);
+        let steps = settings.get(&path).map(Vec::as_slice).unwrap_or_default();
         let sum = now.as_ref().map(content::digest).transpose()?;
         let still_owned = match judge(&file, was, sum.as_ref()) {
             Verdict::Write => {
                 let entry = ownership(&file);
                 if file.kind == Kind::Default {
-                    plan.settings
-                        .extend(remember(&path, settings, None, &state.settings));
+                    let nothing = Content::Here(Vec::new());
+                    remember(&mut plan, &path, chain::run(steps, &nothing)?.1);
                 }
                 plan.write.push((path.clone(), file));
                 Some(entry)
@@ -91,9 +99,10 @@ pub fn make(
                     .map(content::into_bytes)
                     .transpose()?
                     .unwrap_or_default();
-                let edit = edit(&path, &undo, settings.get(&path), &now)?;
-                plan.settings
-                    .extend(remember(&path, settings, Some(&edit), &state.settings));
+                let made = state.notes.get(&path).map(Vec::as_slice);
+                let made = made.unwrap_or_default();
+                let (edit, notes) = edit(&path, made, steps, &now, tool)?;
+                remember(&mut plan, &path, notes);
                 let entry = after_edit(was, &now, &edit);
                 plan.edit
                     .extend(Some(edit).filter(|edit| !edit.changes.is_empty()));
@@ -109,8 +118,8 @@ pub fn make(
         }
     }
     for (path, undo) in dropped {
-        if let Some(now) = on_disk(&path)? {
-            let edit = edit(&path, &undo, None, &content::into_bytes(now)?)?;
+        if let Some(now) = on_disk(path)? {
+            let (edit, _) = edit(path, undo, &[], &content::into_bytes(now)?, tool)?;
             plan.edit
                 .extend(Some(edit).filter(|edit| !edit.changes.is_empty()));
         }
@@ -118,54 +127,10 @@ pub fn make(
     Ok(plan)
 }
 
-/// Settings modset made that nothing asks for now.
-fn dropped<'a>(made: &'a [Setting], settings: &Fixed) -> BTreeMap<Dest, Vec<&'a Setting>> {
-    let mut all: BTreeMap<Dest, Vec<&Setting>> = BTreeMap::new();
-    for setting in made {
-        if !settings
-            .get(&setting.file)
-            .is_some_and(|file| file.values.contains_key(&setting.path))
-        {
-            all.entry(setting.file.clone()).or_default().push(setting);
-        }
+fn remember(plan: &mut Plan, path: &Dest, notes: Vec<Note>) {
+    if notes.iter().any(|note| !note.note.is_empty()) {
+        plan.notes.insert(path.clone(), notes);
     }
-    all
-}
-
-/// What to put back later in a file that's being edited, or is new (`edit` is `None`).
-fn remember(path: &Dest, settings: &Fixed, edit: Option<&Edit>, made: &[Setting]) -> Vec<Setting> {
-    let Some(Values { format, values }) = settings.get(path) else {
-        return Vec::new();
-    };
-    let one = |(name, value): (&Path, &String)| {
-        let value = value.clone();
-        // There can be two, if modset was interrupted between them.
-        let made_it = |value: &str| {
-            let mut made = made.iter();
-            made.find(|s| s.file == *path && s.path == *name && s.value == value)
-        };
-        let change = |edit: &Edit| {
-            let found = edit.changes.iter().find(|c| c.path == *name);
-            found.map(|change| change.from.clone())
-        };
-        let was = match edit.map(change) {
-            None => None,
-            // Modset's own older value: what was there before that still counts.
-            Some(Some(from)) => match from.as_deref().and_then(made_it) {
-                Some(before) => before.was.clone(),
-                None => from,
-            },
-            Some(None) => return made_it(&value).cloned(),
-        };
-        Some(Setting {
-            file: path.clone(),
-            format: *format,
-            path: name.clone(),
-            value,
-            was,
-        })
-    };
-    values.iter().filter_map(one).collect()
 }
 
 fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&Digest>) -> Verdict {
@@ -179,20 +144,36 @@ fn judge(file: &Wanted, owned: Option<&Owned>, on_disk: Option<&Digest>) -> Verd
     }
 }
 
-/// Puts back `undo`, then makes the settings there are now.
-fn edit(path: &Dest, undo: &[&Setting], file: Option<&Values>, now: &[u8]) -> Result<Edit> {
-    let context = || format!("settings for {path}");
-    let (mut bytes, mut changes) = settings::restore(undo, now).with_context(context)?;
-    if let Some(file) = file {
-        let (after, more) = settings::apply(file, &bytes).with_context(context)?;
-        bytes = after;
-        changes.extend(more);
-    }
-    Ok(Edit {
+/// Undoes what was made before, then does what's asked now. All of it, as what's left of the old could
+/// depend on what goes.
+fn edit(
+    path: &Dest,
+    made: &[Note],
+    steps: &[Step],
+    now: &[u8],
+    tool: &dyn Fn(&Digest) -> Result<Tool>,
+) -> Result<(Edit, Vec<Note>)> {
+    let before = Content::Here(now.to_vec());
+    let edit = || {
+        // Doing it over could move lines around, so not if it's all there.
+        if chain::is_of(made, steps)? && content::is_same(&chain::run(steps, &before)?.0, &before)?
+        {
+            return Ok((before.clone(), made.to_vec()));
+        }
+        chain::run(steps, &chain::undo(made, &before, tool)?)
+    };
+    let (after, notes) = edit().with_context(|| format!("settings for {path}"))?;
+    let changes = if content::is_same(&before, &after)? {
+        Vec::new()
+    } else {
+        difference::lines(&before, &after)?
+    };
+    let edit = Edit {
         path: path.clone(),
-        bytes,
+        bytes: content::into_bytes(after)?,
         changes,
-    })
+    };
+    Ok((edit, notes))
 }
 
 /// An untouched file stays untouched if only modset edits it, so it can still be removed.
@@ -211,22 +192,22 @@ fn ownership(file: &Wanted) -> Owned {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::manifest::{Origin, Package};
+    use crate::chain::tests::{lines, step};
     use crate::resolve::Packages;
+    use crate::settings;
     use crate::state;
 
-    /// The settings of one mod that has this settings file.
-    fn fixed(config: &str, settings: &str) -> Result<Fixed> {
-        let settings = settings.replace("[S]", "[values.self.f.S]");
-        let manifest = toml::from_str(&format!(
-            "description = ''\nplatform.any = {{}}\nsettings.f = {{ path = '{config}', format = 'ini' }}\n{settings}"
-        ))?;
-        let package = Package {
-            origin: Origin::Local("".into()),
-            manifest,
+    /// What one mod sets in this file.
+    fn settings(path: &Dest, asks: &str) -> Result<Settings> {
+        let steps = match asks {
+            "" => return Ok(Settings::new()),
+            _ => vec![step("github:t/mod", asks)?],
         };
-        let id = "github:t/mod".to_owned().try_into()?;
-        settings::merge(&Packages::from([(id, package)]), None)
+        Ok(Settings::from([(path.clone(), steps)]))
+    }
+
+    fn here(text: &str) -> Content {
+        Content::Here(text.as_bytes().to_vec())
     }
 
     fn path() -> Result<Dest> {
@@ -256,8 +237,8 @@ mod tests {
             files: had,
             ..State::default()
         };
-        make(wanted, &Fixed::new(), &state, |_| {
-            Ok(disk.map(|text| Content::Here(text.as_bytes().to_vec())))
+        make(wanted, &Settings::new(), &state, &|_| Ok(lines()), |_| {
+            Ok(disk.map(here))
         })
     }
 
@@ -351,36 +332,42 @@ mod tests {
 
     #[test]
     fn edits_settings_in_place() -> Result<()> {
-        let settings = fixed("a.cfg", "[S]\nk = 2")?;
         let path = Dest::try_from("a.cfg".to_owned())?;
+        let settings = settings(&path, "k=2")?;
         let run = |disk: Option<&str>, owned: Option<&str>| -> Result<Plan> {
             let mut wanted = WantedFiles::new();
-            settings::overlay(&settings, &mut wanted)?;
+            settings::overlay(&Packages::new(), &settings, &mut wanted)?;
             let had = owned.map(|text| (path.clone(), state::owned(digest::of(text.as_bytes()))));
             let state = State {
                 files: had.into_iter().collect(),
                 ..State::default()
             };
-            make(wanted, &settings, &state, |_| {
-                Ok(disk.map(|t| Content::Here(t.as_bytes().to_vec())))
+            make(wanted, &settings, &state, &|_| Ok(lines()), |_| {
+                Ok(disk.map(here))
             })
         };
         let created = run(None, None)?;
         assert_eq!((created.write.len(), created.owned.len()), (1, 1));
-        let theirs = run(Some("[S]\nk = 1\nmine = 1\n"), None)?;
-        let edited = theirs
-            .edit
-            .first()
-            .map(|e| String::from_utf8_lossy(&e.bytes).into_owned());
-        assert_eq!(edited.as_deref(), Some("[S]\nk = 2\nmine = 1\n"));
+        assert_eq!(created.notes.len(), 1, "for once the game has changed it");
+        let theirs = run(Some("k=1\nmine=1\n"), None)?;
+        let edited = theirs.edit.first().map(|e| {
+            (
+                String::from_utf8_lossy(&e.bytes).into_owned(),
+                e.changes.clone(),
+            )
+        });
+        let (text, changes) = edited.context("no edit")?;
+        assert_eq!(text, "k=2\nmine=1\n");
+        assert_eq!(changes, ["  - k=1", "  + k=2"]);
         assert!(theirs.owned.is_empty(), "never removed");
+        let same = run(Some("k=2\n"), None)?;
         assert!(
-            run(Some("[S]\nk = 2\n"), None)?.edit.is_empty(),
+            same.edit.is_empty() && same.notes.is_empty(),
             "nothing to do"
         );
-        let ours = run(Some("[S]\nk = 1\n"), Some("[S]\nk = 1\n"))?;
+        let ours = run(Some("k=1\n"), Some("k=1\n"))?;
         let entry = ours.owned.get(&path).map(|o| o.sha256.clone());
-        assert_eq!(entry, Some(digest::of(b"[S]\nk = 2\n")), "still removable");
+        assert_eq!(entry, Some(digest::of(b"k=2\n")), "still removable");
         Ok(())
     }
 
@@ -388,37 +375,37 @@ mod tests {
     fn puts_settings_back() -> Result<()> {
         let path = Dest::try_from("%LOCALAPPDATA%/a.ini".to_owned())?;
         // Runs once over `disk`, and gives the file and the state afterwards.
-        let run = |list: &str, disk: &str, state: &State| -> Result<(String, State)> {
-            let (settings, mut wanted) = (fixed("%LOCALAPPDATA%/a.ini", list)?, WantedFiles::new());
-            settings::overlay(&settings, &mut wanted)?;
-            let plan = make(wanted, &settings, state, |_| {
-                Ok(Some(Content::Here(disk.as_bytes().to_vec())))
-            })?;
+        let run = |asks: &str, disk: &str, state: &State| -> Result<(String, State)> {
+            let (settings, mut wanted) = (settings(&path, asks)?, WantedFiles::new());
+            settings::overlay(&Packages::new(), &settings, &mut wanted)?;
+            let on_disk = |_: &Dest| Ok(Some(here(disk)));
+            let plan = make(wanted, &settings, state, &|_| Ok(lines()), on_disk)?;
             let text = plan
                 .edit
                 .first()
                 .map(|e| String::from_utf8_lossy(&e.bytes).into_owned());
-            let files = plan.owned;
             let after = State {
-                files,
-                settings: plan.settings,
+                files: plan.owned,
+                notes: plan.notes,
                 ..State::default()
             };
             Ok((text.unwrap_or_else(|| disk.to_owned()), after))
         };
-        let original = "[S]\r\nk=1\r\nmine=1\r\n";
-        let two = "[S]\nk = 2\nnew = 5";
+        let original = "k=1\nmine=1\n";
+        let two = "k=2\nnew=5";
         let (text, state) = run(two, original, &State::default())?;
-        assert_eq!(text, "[S]\r\nk=2\r\nmine=1\r\nnew=5\r\n");
-        assert!(state.settings.iter().all(|s| s.file == path));
+        assert_eq!(text, "k=2\nmine=1\nnew=5\n");
         assert_eq!(
             run("", &text, &state)?,
             (original.to_owned(), State::default())
         );
         let (again, same) = run(two, &text, &state)?;
         assert_eq!((again, &same), (text.clone(), &state), "nothing to do");
-        let (text, state) = run("[S]\nk = 3", &text, &state)?;
-        assert_eq!(text, "[S]\r\nk=3\r\nmine=1\r\n", "one changed, one dropped");
+        let more = format!("{text}theirs=1\n");
+        let (again, same) = run(two, &more, &state)?;
+        assert_eq!((again, &same), (more, &state), "nor if there's more now");
+        let (text, state) = run("k=3", &text, &state)?;
+        assert_eq!(text, "k=3\nmine=1\n", "one changed, one dropped");
         assert_eq!(
             run("", &text, &state)?.0,
             original,
@@ -430,6 +417,29 @@ mod tests {
             theirs,
             "the player changed it since"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn puts_settings_back_after_an_interruption() -> Result<()> {
+        let path = Dest::try_from("%LOCALAPPDATA%/a.ini".to_owned())?;
+        let made = |asks: &str| -> Result<Vec<Note>> {
+            let notes = chain::run(&[step("github:t/mod", asks)?], &here("k=1\n"))?.1;
+            Ok(notes)
+        };
+        // What's written down before the file changes from k=2 to k=3.
+        let notes = [made("k=2")?, made("k=3")?].concat();
+        let state = State {
+            notes: Notes::from([(path, notes)]),
+            ..State::default()
+        };
+        for disk in ["k=2\n", "k=3\n"] {
+            let on_disk = |_: &Dest| Ok(Some(here(disk)));
+            let nothing = (WantedFiles::new(), Settings::new());
+            let plan = make(nothing.0, &nothing.1, &state, &|_| Ok(lines()), on_disk)?;
+            let text = plan.edit.first().map(|edit| edit.bytes.clone());
+            assert_eq!(text.as_deref(), Some(b"k=1\n".as_slice()), "{disk}");
+        }
         Ok(())
     }
 }

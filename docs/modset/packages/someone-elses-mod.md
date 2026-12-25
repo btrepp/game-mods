@@ -49,6 +49,9 @@ example is REFramework:
    ```toml
    description = "REFramework (nightly 01470), the script and plugin loader for RE Engine games."
 
+   [requires]
+   ini = "github:btrepp/game-mods#ini"
+
    [platform.windows-x64]
    source.url = "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01470-dc8a6f97ff939b69c6605fb3d76cbfeb9b72d0fd/REFramework.zip"
    source.sha256 = "cf93daa78a48a03f2a2e88d33be1b665104983e692559b90b28dee65b31953bc"
@@ -56,7 +59,7 @@ example is REFramework:
 
    [settings.config]
    path = "re2_fw_config.txt"
-   format = "ini"
+   tool = "ini"
    ```
 
    To install everything in a folder of the archive:

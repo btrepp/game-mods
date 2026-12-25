@@ -4,13 +4,14 @@ game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 bepinex = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
+ini = "github:btrepp/game-mods#ini"
 
 [platform.any]
 files."RandomSong.dll" = "BepInEx/plugins/stage-tour-random-song/RandomSong.dll"
 
 [settings.config]
 path = "BepInEx/config/stage-tour-random-song.cfg"
-format = "ini"
+tool = "ini"
 
 # Unity log forwarding crashes the game's Linux build (FINDINGS.md).
 [values.bepinex.config.Logging]

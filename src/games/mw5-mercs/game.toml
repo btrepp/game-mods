@@ -3,10 +3,14 @@ tags = ["unreal"]
 steam = 784080
 exe-dir = "MW5Mercs/Binaries/Win64"
 
+[requires]
+ini = "github:btrepp/game-mods#ini"
+json = "github:btrepp/game-mods#json"
+
 [settings.modlist]
 path = "MW5Mercs/Mods/modlist.json"
-format = "json"
+tool = "json"
 
 [settings.settings]
 path = "%LOCALAPPDATA%/MW5Mercs/Saved/Config/WindowsNoEditor/Game.ini"
-format = "ini"
+tool = "ini"

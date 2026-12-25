@@ -7,7 +7,7 @@ use crate::digest::{self, Digest};
 use crate::game::{self, Game};
 use crate::game_dir;
 use crate::plan::Edit;
-use crate::settings::Fixed;
+use crate::settings::Settings;
 use crate::state::{Owned, is_untouched, owned};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ pub type Copies = BTreeMap<Dest, Copied>;
 
 /// Those to make again or drop, as the real file is another one now, or nothing asks for a copy.
 /// Not the ones that the game has written to.
-pub fn stale(game: &Game, copies: &Copies, settings: &Fixed) -> Result<BTreeSet<Dest>> {
+pub fn stale(game: &Game, copies: &Copies, settings: &Settings) -> Result<BTreeSet<Dest>> {
     let mut stale = BTreeSet::new();
     for (path, copy) in copies {
         let tree = game::root(game, path.root)?;

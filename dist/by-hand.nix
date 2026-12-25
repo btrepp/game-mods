@@ -116,11 +116,13 @@ let
     lib.mapAttrsToList (file: all: ''
       In ${place game definitions.${name}.settings.${file}.path}, set:
 
-      ```${definitions.${name}.settings.${file}.format}
-      ${written.${definitions.${name}.settings.${file}.format} all}
+      ```${format name file}
+      ${(written.${format name file} or (throw "the steps by hand can't show ${format name file} yet")) all}
       ```
     '') (values names name);
   written = { inherit ini json; };
+  # Our tools for settings are named after the format.
+  format = name: file: nameOf definitions.${name}.requires.${definitions.${name}.settings.${file}.tool};
 
   # The DLLs that go next to the game's program, which Proton has to be told about. If a whole folder
   # goes there, there's no telling what's in it, so our packages have to name the files.

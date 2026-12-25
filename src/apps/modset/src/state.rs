@@ -1,14 +1,13 @@
 //! What modset did to a game, kept in the player's own folder for such things.
 
+use crate::chain::Note;
 use crate::copies::Copies;
 use crate::dest::Dest;
 use crate::digest::{self, Digest};
 use crate::dirs;
-use crate::format::Format;
 use crate::game::Game;
 use crate::hide::Hidden;
 use crate::set_name::SetName;
-use crate::settings::Path as Name;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -38,22 +37,14 @@ pub fn is_untouched(owned: &Owned, now: &Digest) -> bool {
 
 pub type OwnedFiles = BTreeMap<Dest, Owned>;
 
-/// A setting that modset changed, to put back once nothing asks for it.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-pub struct Setting {
-    pub file: Dest,
-    pub format: Format,
-    pub path: Name,
-    pub value: String,
-    /// Its value before: `None` if it wasn't there.
-    pub was: Option<String>,
-}
+/// What tools did to files that are the player's or the game's, in that order, to undo later.
+pub type Notes = BTreeMap<Dest, Vec<Note>>;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct State {
     pub files: OwnedFiles,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub settings: Vec<Setting>,
+    #[serde(default, skip_serializing_if = "Notes::is_empty")]
+    pub notes: Notes,
     /// The game's own files that are out of the way.
     #[serde(default, skip_serializing_if = "Hidden::is_empty")]
     pub hidden: Hidden,
@@ -78,7 +69,7 @@ pub struct State {
 /// Whether any of it is in the game.
 pub fn is_installed(state: &State) -> bool {
     !(state.files.is_empty()
-        && state.settings.is_empty()
+        && state.notes.is_empty()
         && state.hidden.is_empty()
         && state.copies.is_empty())
 }
@@ -87,10 +78,23 @@ pub fn load(game: &Game) -> Result<State> {
     let file = file(game)?;
     let shown = file.display();
     match std::fs::read(&file) {
-        Ok(bytes) => serde_json::from_slice(&bytes).with_context(|| format!("{shown} is damaged")),
+        Ok(bytes) => read(&bytes).with_context(|| format!("{shown} is damaged")),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(State::default()),
         Err(e) => Err(e).with_context(|| format!("reading {shown}")),
     }
+}
+
+fn read(bytes: &[u8]) -> Result<State> {
+    /// Settings, as modset kept track of them before it had tools for them.
+    #[derive(Deserialize)]
+    struct Old {
+        #[serde(default)]
+        settings: Vec<serde_json::Value>,
+    }
+    for old in serde_json::from_slice::<Old>(bytes)?.settings {
+        say!("  warning: an older modset made this setting, and this one won't put it back: {old}");
+    }
+    Ok(serde_json::from_slice(bytes)?)
 }
 
 pub fn save(game: &Game, state: &State) -> Result<()> {

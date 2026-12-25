@@ -30,9 +30,9 @@ input = "github:btrepp/game-mods#mw5-clans-steam-input"
 ```
 
 Your set wins over the mods in it, and a mod wins over what it requires. If two mods disagree, modset
-stops and names the setting. Pick a value in your set.
+stops and shows what it's about. Pick a value in your set.
 
-modset leaves the rest of the file alone. When nothing sets a value any more, the old one comes back,
+The rest of the file stays as it is. When nothing sets a value any more, the old one comes back,
 unless you changed it since.
 
 You can also edit a settings file that came with a mod. From then on it's yours: updates don't replace

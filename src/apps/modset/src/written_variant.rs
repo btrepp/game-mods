@@ -3,7 +3,8 @@
 use crate::manifest::{Edit, Launch, Source, Variant};
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
-use anyhow::{Context, Result};
+use crate::written_settings;
+use anyhow::Result;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -32,13 +33,8 @@ struct WrittenEdit {
 
 pub fn read(written: WrittenVariant, requires: &BTreeMap<String, PackageId>) -> Result<Variant> {
     let edit = |WrittenEdit { file, tool, with }| -> Result<Edit> {
-        let id = requires.get(&tool);
-        let tool = id.with_context(|| format!("the tool {tool:?} isn't in requires"))?;
-        Ok(Edit {
-            file,
-            tool: tool.clone(),
-            with,
-        })
+        let tool = written_settings::tool(&tool, requires)?;
+        Ok(Edit { file, tool, with })
     };
     Ok(Variant {
         source: written.source,

@@ -1,25 +1,60 @@
 # A tool
 
-A tool changes files for other mods, while modset installs them. [bps](https://github.com/btrepp/game-mods/tree/main/src/mods/bps)
-applies patches, for example. It's a package like any other: publish it the same way, and mods
-[require it to use it](building-on.md#compatibility-fixes). modset has none built in.
+A tool changes files for other mods, while modset installs them. These are ours:
+
+- [bps](https://github.com/btrepp/game-mods/tree/main/src/mods/bps) applies patches
+- [ini](https://github.com/btrepp/game-mods/tree/main/src/mods/ini) and
+  [json](https://github.com/btrepp/game-mods/tree/main/src/mods/json) set values in settings files
+
+A tool is a package like any other: publish it the same way, and mods require it to use it. modset has none built in,
+so yours can do whatever ours can.
 
 ```toml
-description = "Applies BPS patches."
+description = "Sets values in YAML files."
 tags = ["tool"]
-tool = "bps.wasm"
+tool = "yaml.wasm"
 ```
 
-`tool` is a WebAssembly program in the package. It exports its memory as `memory`, and a function `edit` without
-parameters, which modset runs for each edit. It has two inputs:
+`tool` is a WebAssembly program in the package. Mods use it for [edits](building-on.md#compatibility-fixes) of files that
+mods install, or for [settings files](../format/settings.md).
+
+## Requests
+
+modset runs the tool once for each thing that a mod wants done to a file. Each time, it gets the file as the one before
+it left it, so it never has to know about other mods.
+
+| Used for | The request is |
+|---|---|
+| edits | the file that the mod gives in `with` |
+| settings | the mod's values for that file, as JSON |
+
+What a mod wants goes over what the packages it requires want, so the set's own requests come last.
+
+**A request says what has to be true of the file, so doing it again has to change nothing.** "Set this to 3" and "add this
+if it isn't there" are fine. "Add one" isn't. That's how modset finds mods that disagree: if doing an earlier request
+again would change the file, a later one went against it. Unless something that requires both has settled it, modset
+stops and shows the lines.
+
+Patches can't be done twice, so only one mod can patch a file, or one that requires the other.
+
+## Functions
+
+The program exports its memory as `memory`, and these, which have no parameters:
+
+| Function | Does |
+|---|---|
+| `edit` | makes the new file |
+| `undo` | makes the file as it was before. Only needed for settings |
+
+Both have two inputs, and make a file from start to end:
 
 | Input | Is |
 |---|---|
-| `0` | the file to change |
-| `1` | the file that the mod gives in `with` |
+| `0` | the file |
+| `1` | the request. For `undo`, the note |
 | `0xffffffff` | what it's made so far |
 
-It makes the new file from start to end, by calling these. Import them from `modset`:
+They do it by calling these, imported from `modset`:
 
 | Function | Does |
 |---|---|
@@ -28,10 +63,19 @@ It makes the new file from start to end, by calling these. Import them from `mod
 | `copy(input: i32, at: i64, len: i64)` | adds a piece of an input to the new file |
 | `write(from: i32, len: i32)` | adds something from the tool's memory to the new file |
 | `crc32(input: i32, at: i64, len: i64) -> i32` | gives a checksum of a piece of an input |
+| `note(from: i32, len: i32)` | adds to the note, in UTF-8 |
 | `fail(why: i32, len: i32)` | stops, and tells the player why, in UTF-8 |
 
 Files stay on disk. Use `copy` for whatever stays the same, and a file of many gigabytes takes seconds. A `copy` of
 what it's made so far can go past the end of that, which repeats it.
+
+## Undoing
+
+Settings files are often the game's or the player's, so modset can't just remove them. In `edit`, write a note with
+whatever `undo` needs, like the old values. modset keeps the note and the tool, and runs `undo` with it when nothing
+wants that any more, the last request first.
+
+The file can have changed since. Leave alone what isn't as `edit` made it, as that's the player's choice now.
 
 ## What it can't do
 
@@ -41,6 +85,19 @@ or makes a file much bigger than its inputs.
 
 ## In Rust
 
-Build a `cdylib` for `wasm32-unknown-unknown`. The [source of bps](https://github.com/btrepp/game-mods/tree/main/src/mods/bps/src)
-is a small example: `modset.rs` has the functions above, to copy into yours. Any language that makes WebAssembly will do,
-if it doesn't need a system like WASI.
+Our tools use [modset-tool](https://github.com/btrepp/game-mods/tree/main/src/apps/modset-tool), and so can yours:
+
+```toml
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+modset-tool = { git = "https://github.com/btrepp/game-mods", features = ["values"] }
+```
+
+It has the functions above, and a stand-in for them in tests. With `values`, a tool for another format of settings only
+has to say how to write a value, set one and put one back.
+[format.rs](https://github.com/btrepp/game-mods/blob/main/src/mods/ini/src/format.rs) in ini is an example. Build it with
+`--target wasm32-unknown-unknown`.
+
+Any language that makes WebAssembly will do, if it doesn't need a system like WASI.
