@@ -1,0 +1,8 @@
+# Written by modset. Run `modset lock` on this folder to pick the newest releases.
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/mods/uevr"
+date = "2026-12-25T10:48:22Z"
+commit = "88403d44314da27c222c737cbfa40adddd888ca4"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "c028765d59b80d02288291d023b3fd141ddf2db290656d41b29cdc036138185c"

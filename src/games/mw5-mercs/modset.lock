@@ -1,0 +1,15 @@
+# Written by modset. Run `modset lock` on this folder to pick the newest releases.
+
+[[package]]
+name = "github:btrepp/game-mods#ini"
+release = "ini-3ef67598ce"
+date = "2026-12-25T11:05:17Z"
+url = "https://github.com/btrepp/game-mods/releases/download/ini-3ef67598ce/ini.zip"
+sha256 = "b2a00de55fb63b32ce2312adff0d4887a1a6dc87df326d323539cd33a13c1c5b"
+
+[[package]]
+name = "github:btrepp/game-mods#json"
+release = "json-6fd51baae5"
+date = "2026-12-25T11:05:20Z"
+url = "https://github.com/btrepp/game-mods/releases/download/json-6fd51baae5/json.zip"
+sha256 = "062222a5f84bfe6a5bd4d9f9adcb6529f7c3fe6d370f0f16367fcd84014c7afd"

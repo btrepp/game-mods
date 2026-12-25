@@ -1,0 +1,8 @@
+# Written by modset. Run `modset lock` on this folder to pick the newest releases.
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/games/pragmata"
+date = "2026-12-24T04:42:17Z"
+commit = "0bfa3a8119edd057490a563a5e2d59e394a0c7fd"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "f06b7e8750c0074776cb387f9f7604c4cfcd8e39889343b2fad792ad708805e4"
