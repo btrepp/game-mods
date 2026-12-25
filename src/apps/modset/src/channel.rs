@@ -1,6 +1,5 @@
 //! Where modset gets newer versions of itself. Anyone can have their own.
 
-use crate::download;
 use crate::github;
 use crate::link::Link;
 use crate::package_id::{PackageId, Repo};
@@ -66,15 +65,20 @@ fn place(channel: &Channel, name: &str, ending: &str) -> Result<Place> {
     }
 }
 
-/// The newest archive with modset for this computer, and the link to it.
-pub fn newest(channel: &Channel) -> Result<(Link, Vec<u8>)> {
+/// Where the newest modset for this computer is.
+pub enum Newest {
+    /// Each release has its own link, so one that's known has nothing new.
+    Release(Link),
+    /// Whatever is there now.
+    File(Link),
+}
+
+pub fn newest(channel: &Channel) -> Result<Newest> {
     let (name, ending) = FILE.context("there are no downloads for this kind of computer")?;
-    let url = match place(channel, name, ending)? {
-        Place::Release(repo) => github::newest(&repo)?.url,
-        Place::File(url) => url,
-    };
-    let archive = download::newest(&url)?;
-    Ok((url, archive))
+    Ok(match place(channel, name, ending)? {
+        Place::Release(repo) => Newest::Release(github::newest(&repo)?.url),
+        Place::File(url) => Newest::File(url),
+    })
 }
 
 #[cfg(test)]

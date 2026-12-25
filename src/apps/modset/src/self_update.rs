@@ -1,19 +1,33 @@
 //! Replacing modset with a newer one.
 
-use crate::channel::{self, Channel};
+use crate::channel::{self, Channel, Newest};
 use crate::content;
-use crate::game_dir::make_executable;
+use crate::digest::{self, Digest};
+use crate::dirs;
+use crate::download;
+use crate::game_dir::{self, make_executable};
+use crate::link::Link;
 use crate::unpack::{self, Archive};
 use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub fn run(channel: &Channel) -> Result<()> {
     let own = std::env::current_exe()?.canonicalize()?;
-    let (url, archive) = channel::newest(channel)?;
+    let same = || say!("modset is already the newest from {}", channel.as_str());
+    let url = match channel::newest(channel)? {
+        Newest::Release(url) if known()? == Some(from(&url, &std::fs::read(&own)?)) => {
+            same();
+            return Ok(());
+        }
+        Newest::Release(url) | Newest::File(url) => url,
+    };
+    let archive = download::newest(&url)?;
     let new = program(&Archive::new(archive)).with_context(|| url.to_string())?;
     if std::fs::read(&own)? == new {
-        say!("modset is already the newest from {}", channel.as_str());
+        remember(&from(&url, &new))?;
+        same();
         return Ok(());
     }
     replace(&own, &new).with_context(|| {
@@ -23,7 +37,40 @@ pub fn run(channel: &Channel) -> Result<()> {
         )
     })?;
     say!("modset is now the one from {url}");
-    Ok(())
+    remember(&from(&url, &new))
+}
+
+/// Which download a program came from, to not get that again only to see that it's the same.
+#[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
+struct From {
+    url: Link,
+    /// The program itself, as something else can put another in its place.
+    sha256: Digest,
+}
+
+fn from(url: &Link, program: &[u8]) -> From {
+    From {
+        url: url.clone(),
+        sha256: digest::of(program),
+    }
+}
+
+/// `None` if there's no telling, which only takes another download.
+fn known() -> Result<Option<From>> {
+    let text = std::fs::read(note()?).ok();
+    Ok(text.and_then(|text| serde_json::from_slice(&text).ok()))
+}
+
+fn remember(from: &From) -> Result<()> {
+    let note = note()?;
+    std::fs::create_dir_all(note.parent().context("no folder for it")?)?;
+    game_dir::replace(&note, serde_json::to_vec_pretty(from)?)
+}
+
+fn note() -> Result<PathBuf> {
+    let games = dirs::state()?;
+    let dir = games.parent().context("no folder for modset's records")?;
+    Ok(dir.join("self-update.json"))
 }
 
 /// Whether it's the player's own copy, and not in a place like nix's, which only nix changes.
