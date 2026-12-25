@@ -1,4 +1,4 @@
-description = "BepInEx 6 (build 793), the mod loader for Unity IL2CPP games."
+description = "BepInEx 6 (build 794), the mod loader for Unity IL2CPP games."
 tags = ["unity-il2cpp"]
 
 [in]
@@ -10,13 +10,13 @@ ini = "github:btrepp/game-mods#ini"
 
 [platform.linux-x64]
 launch.command = "./run_bepinex.sh %command%"
-source.url = "https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-linux-x64-6.0.0-be.793%2Bdbc82f0.zip"
-source.sha256 = "0fce7375836e5383b7927807679fdbefc7bf88ed2073ef83a0f8d086cadbafed"
+source.url = "https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-linux-x64-6.0.0-be.794%2B54792c7.zip"
+source.sha256 = "c6ad2a5e26135a683cb80d277ff0e0087784add040c86f27779031211dcb7f7a"
 files."." = "."
 
 [platform.windows-x64]
-source.url = "https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip"
-source.sha256 = "5b63d7d0e92a2448ccd13b738ff95ff1cc1026c6d718555d4df8e6c824953ac4"
+source.url = "https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip"
+source.sha256 = "0db23e255f957d8c8e1eb5fa4c3a02487b14b9440eb2864abf30e9ec76ca1f60"
 files.".doorstop_version" = ".doorstop_version"
 files."BepInEx" = "BepInEx"
 files."doorstop_config.ini" = "doorstop_config.ini"
