@@ -1,0 +1,5 @@
+description = "Starts a game without a network, to keep it out of multiplayer. Only on Linux."
+tags = ["safety"]
+
+[platform.any]
+launch.command = "bwrap --dev-bind / / --unshare-net %command%"

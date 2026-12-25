@@ -45,6 +45,7 @@ modset then warns players who bring mods. If you leave it out, it looks for Easy
 folder, but others, like VAC, leave nothing there to find.
 
 If there's a way to keep a modded game out of multiplayer, make that a mod, and put it in the game's `[requires]`.
+[offline](https://github.com/btrepp/game-mods/tree/main/src/mods/offline) is a simple one for any game, on Linux.
 Everyone who mods the game then has it, unless they [turn it off](../overrides/off.md).
 
 ## While you're trying things out
