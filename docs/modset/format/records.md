@@ -1,7 +1,7 @@
 # What it keeps track of
 
-For each game, modset records the files it wrote, how to put back settings it changed, the launch option
-and the applied set. The records are in:
+For each game, modset records the files it wrote, how to put back settings it changed, which of the game's own files
+are changed or out of the way, the launch option and the applied set. The records are in:
 
 - `~/.local/state/modset/games` on Linux and macOS
 - `%LOCALAPPDATA%\modset\games` on Windows

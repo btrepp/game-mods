@@ -26,9 +26,12 @@ modset apply pragmata
 | PRAGMATA | [pragmata-steam-input](src/mods/pragmata-steam-input/) | Native Steam Input, with gyro aim |
 | | [pragmata-suppress-mouse-switch](src/mods/pragmata-suppress-mouse-switch/) | Mouse input doesn't switch the game out of controller mode |
 | STAGE TOUR | [stage-tour-random-song](src/mods/stage-tour-random-song/) | One button jumps to a random song |
+| Any, on Linux | [offline](src/mods/offline/) | Starts the game with no network, so a modded game can't end up online |
 
 ## Tools for making mods
 
+- [ini](src/mods/ini/), [json](src/mods/json/), [bps](src/mods/bps/) and [pak-drop](src/mods/pak-drop/): change files
+  as modset installs a mod. [Anyone can write one](docs/modset/packages/tool.md)
 - [steam-input](src/apps/steam-input/): read, switch and apply Steam Input layouts without restarting Steam
 - [steam-input-bridge](src/apps/steam-input-bridge/): gives a game native Steam Input
 - [Steam Input layouts](docs/steam-input-layouts.md): a reference for writing them by hand or with an LLM
