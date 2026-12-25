@@ -20,7 +20,7 @@ path = "%LOCALAPPDATA%/MW5Clans/Saved/Config/Windows/Engine.ini"
 tool = "ini"
 ```
 
-- `tags` has its engine, with the same word as the [loaders](loader.md) for it.
+- `tags` has its engine, with the same word as the [mods](any-game.md) for that.
 - `steam` is the number in the address of its Steam store page.
 - `[settings.<file>]` names a settings file, so that mods can change it. Its [tool](tool.md) is in `[requires]`.
 

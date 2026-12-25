@@ -1,6 +1,7 @@
-# A mod loader
+# A mod for any game
 
-A loader for several games leaves out `game`. For example,
+Some mods aren't for one game, like loaders and mods for an engine. They leave out `game`, and say what folder they need.
+For example,
 [ue4ss](https://github.com/btrepp/game-mods/blob/main/src/mods/ue4ss/modset.toml):
 
 ```toml
@@ -27,11 +28,11 @@ path = "ue4ss/UE4SS-settings.ini"
 tool = "ini"
 ```
 
-- `[in]` says which folder it needs, for whoever requires it. That's what makes it a loader.
+- `[in]` says which folder it needs, for whoever requires it.
 - With `[settings.config]`, mods can change its settings file by name.
-- The `unreal` tag is the engine. The catalogue uses it to match loaders and games.
+- The `unreal` tag is the engine. The catalogue uses it to match mods and games.
 
-If a loader already has a package, use that. Two for the same loader have the same files, and modset stops.
+If there's a package for it already, use that. Two for the same mod have the same files, and modset stops.
 
 ## In a game
 

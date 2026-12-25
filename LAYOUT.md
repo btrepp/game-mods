@@ -2,7 +2,7 @@
 
 ```
 src/mods/<game>-<what>/  a mod, named for what it does
-src/mods/<loader>/       someone else's mod loader: only a modset.toml that points at its download
+src/mods/<mod>/          a mod for any game, often someone else's: only a modset.toml that points at its download
 src/mods/<tool>/         a tool that edits files for mods
 src/games/<game>/        what mods need to know about a game: only a game.toml
 src/apps/<app>/          modset, and what helps to make mods or tools

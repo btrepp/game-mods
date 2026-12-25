@@ -23,7 +23,7 @@ Then the sections:
 
 ## Putting a package in a folder
 
-A mod for any game, like a [loader](../packages/loader.md), doesn't know where it goes. Say so where you require it:
+A [mod for any game](../packages/any-game.md) doesn't know where it goes. Say so where you require it:
 
 ```toml
 [requires.ue4ss]

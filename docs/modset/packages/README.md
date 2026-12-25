@@ -16,7 +16,7 @@ its address, and there's nowhere to register it.
 - [Someone else's mod](someone-elses-mod.md)
 - [Building on someone else's mod](building-on.md)
 - [A mod with several builds](several-builds.md)
-- [A mod loader](loader.md)
+- [A mod for any game](any-game.md)
 - [A tool](tool.md)
 - [A game](game.md)
 - [A modpack](modpack.md)
