@@ -2,11 +2,17 @@
 
 use crate::app_id::AppId;
 use crate::auto_update;
+#[cfg(target_os = "linux")]
+use crate::config;
 use crate::dirs;
 use crate::game::{self, Game};
 use crate::layers;
 #[cfg(target_os = "linux")]
+use crate::lock;
+#[cfg(target_os = "linux")]
 use crate::popup;
+#[cfg(target_os = "linux")]
+use crate::set_name::SetName;
 use crate::state::{self, State};
 use crate::steam;
 #[cfg(target_os = "linux")]
@@ -76,13 +82,45 @@ fn picked(game: &Game) -> Result<Option<State>> {
             )?;
             Ok(Some(state::load(game)?))
         }
-        Choice::Same => Ok(Some(state)),
+        Choice::Same => in_step(game, state).map(Some),
         Choice::DontStart => Ok(None),
         Choice::Other(set, _popup) => {
             crate::switch(game, state.set.as_ref(), set.as_ref())?;
             Ok(Some(state::load(game)?))
         }
     }
+}
+
+/// With what a set that updates by itself has got since. If that can't go in, the game starts with what it had.
+#[cfg(target_os = "linux")]
+fn in_step(game: &Game, state: State) -> Result<State> {
+    let Some(set) = state.set.as_ref().filter(|_| state.overlay) else {
+        return Ok(state);
+    };
+    let went = has_newer(set, &state).and_then(|newer| match newer {
+        true => crate::switch(game, Some(set), Some(set)),
+        false => Ok(()),
+    });
+    let now = state::load(game)?;
+    match went {
+        // It's written down before anything changes.
+        Err(e) if now != state => Err(e.context(format!("updating {set}"))),
+        Err(e) => {
+            say!("couldn't update {set}: {e:#}");
+            Ok(state)
+        }
+        Ok(()) => Ok(now),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn has_newer(set: &SetName, state: &State) -> Result<bool> {
+    let config = dirs::config()?;
+    if !config::preferences(&config)?.auto_update_sets.contains(set) {
+        return Ok(false);
+    }
+    let lock = lock::load(&config::lock_file(&config, set))?;
+    Ok(state.lock != Some(state::lock_digest(&lock.packages)?))
 }
 
 #[cfg(not(target_os = "linux"))]

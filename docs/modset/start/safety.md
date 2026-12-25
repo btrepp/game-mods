@@ -15,6 +15,7 @@
   mod can get you banned, even one that doesn't cheat. modset is for playing your own game your way. It does nothing to
   hide mods from anti-cheat, and it isn't for cheating.
 - If another file is in the way, it stops and names it.
-- modset [updates itself](updating-modset.md) from its GitHub releases, unless you turn that off.
+- modset [updates itself](updating-modset.md) from its GitHub releases, unless you turn that off. Mods only do
+  if [you let a set do that](../sets/updating.md#by-itself).
 - Every mod you download is checked against its checksum.
 - It won't touch a game that's running. On Windows it can't tell, so quit the game yourself there.

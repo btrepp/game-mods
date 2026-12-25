@@ -11,9 +11,10 @@
 | `modset update SET` | picks the newest versions, for the next `apply` |
 | `modset undo SET` | goes back to [before the last `update`](../sets/updating.md#going-back), for the next `apply` |
 | `modset self-update` | gets the [newest modset](updating-modset.md) |
+| `modset auto-update` | updates modset, and the sets that [update by themselves](../sets/updating.md#by-itself). modset does this once a day |
 | `modset launch %command%` | starts a game with its mods. It goes in the game's [launch options](../sets/launch-options.md) |
 
-Only `apply` and `unapply` change a game. `MOD` is an [address](../format/addresses.md), like
+Only `apply` and `unapply` change a game, and `launch` if its set updates by itself or you pick another. `MOD` is an [address](../format/addresses.md), like
 `github:owner/repo`.
 
 With any command:

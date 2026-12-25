@@ -8,6 +8,7 @@ use crate::dirs;
 use crate::game::Game;
 use crate::game_files::Changed;
 use crate::hide::Hidden;
+use crate::lock::Locked;
 use crate::set_name::SetName;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -66,8 +67,15 @@ pub struct State {
     /// The set that was applied.
     #[serde(default)]
     pub set: Option<SetName>,
+    /// Of the lock that was applied, to see whether there's another now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lock: Option<Digest>,
     /// The game's Steam build when its mods were last applied.
     pub build: Option<u32>,
+}
+
+pub fn lock_digest(packages: &[Locked]) -> Result<Digest> {
+    Ok(digest::of(&serde_json::to_vec(packages)?))
 }
 
 /// Whether any of it is in the game.

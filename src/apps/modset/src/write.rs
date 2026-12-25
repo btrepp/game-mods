@@ -64,6 +64,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
         launch: before.launch.clone(),
         set,
         build: before.build,
+        lock: None, // later, like the rest
     };
     state::save(game, &after)?;
     Ok(after)

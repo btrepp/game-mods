@@ -2,6 +2,7 @@
 
 use crate::choice::GamePlace;
 use crate::digest::Digest;
+use crate::game_dir;
 use crate::git_object::ObjectId;
 use crate::link::Link;
 use crate::manifest::Origin;
@@ -45,7 +46,9 @@ pub fn load(path: &Path) -> Result<Lock> {
 
 pub fn save(path: &Path, lock: &Lock) -> Result<()> {
     let text = format!("{HEADER}{}", toml::to_string(lock)?);
-    std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
+    // A game may be starting, which reads it too.
+    game_dir::replace(path, text.into_bytes())
+        .with_context(|| format!("writing {}", path.display()))
 }
 
 /// Packages from folders aren't locked: they're whatever is in there.

@@ -2,12 +2,14 @@
 
 use crate::app_id::AppId;
 use crate::args::{Manage, Task};
+use crate::auto_update;
 use crate::choice::GamePlace;
 use crate::config;
 use crate::edit;
 use crate::edit_set;
 use crate::fetch;
 use crate::game::{self, Game};
+use crate::held;
 use crate::home;
 use crate::known_game;
 use crate::lock::{self, Locked};
@@ -30,6 +32,7 @@ pub fn run(asked: &Manage) -> Result<()> {
             let steam = steam::installed(asked.steam.as_deref()).unwrap_or_default();
             list(config, game.as_deref(), &steam)
         }
+        Task::AutoUpdate => auto_update::run(config, asked.steam.as_deref()),
         Task::SelfUpdate => self_update::run(&config::preferences(config)?.channel),
         Task::Add(set, package) => add(config, set, package),
         Task::Remove(set, package) => {
@@ -98,6 +101,14 @@ fn list(config: &Path, only: Option<&str>, steam: &BTreeMap<AppId, Game>) -> Res
             .or_default()
             .push((set, applied));
     }
+    let held = held::load();
+    let by_itself = config::preferences(config)?.auto_update_sets;
+    for gone in by_itself
+        .iter()
+        .filter(|set| !config::set_file(config, set).exists())
+    {
+        say!("careful: config.toml has {gone} in auto-update-sets, but you have no set {gone}");
+    }
     if games.is_empty() {
         say!("no sets of mods yet; `modset add SET MOD` starts one");
     }
@@ -108,7 +119,15 @@ fn list(config: &Path, only: Option<&str>, steam: &BTreeMap<AppId, Game>) -> Res
     {
         say!("{game}");
         for (set, applied) in sets {
-            say!("  {set}{}", if *applied { " (applied)" } else { "" });
+            let applied = if *applied { " (applied)" } else { "" };
+            let updates = by_itself.contains(set);
+            let updates = if updates { " (updates by itself)" } else { "" };
+            say!("  {set}{applied}{updates}");
+            if let Some(why) = held.get(&set.to_string()) {
+                say!(
+                    "    couldn't update by itself, so run `modset update {set}` and `modset apply {set}`: {why}"
+                );
+            }
             for id in config::set(config, set)?.manifest.requires.keys() {
                 say!("    {id}");
             }

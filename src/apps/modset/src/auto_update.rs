@@ -1,9 +1,10 @@
-//! `modset self-update` now and then, unless the player doesn't want that. In the background, so nothing waits for it, and
-//! on trouble there's another day.
+//! Newer versions once a day: of modset, unless the player doesn't want that, and of the sets that say so. In the
+//! background, so nothing waits for it, and on trouble there's another day.
 
 use crate::config;
 use crate::dirs;
 use crate::self_update;
+use crate::update_sets;
 use anyhow::{Context, Result};
 use std::fs::File;
 use std::path::Path;
@@ -20,9 +21,6 @@ pub fn start(config: &Path) {
 }
 
 fn if_due(config: &Path) -> Result<()> {
-    if !config::preferences(config)?.auto_update {
-        return Ok(());
-    }
     let state = dirs::state()?;
     let state = state.parent().context("no folder for the log")?;
     std::fs::create_dir_all(state)?;
@@ -34,12 +32,9 @@ fn if_due(config: &Path) -> Result<()> {
     }
     let log = File::create(log)?;
     let own = std::env::current_exe()?.canonicalize()?;
-    if !self_update::can_replace(&own) {
-        return Ok(()); // it's for nix, or whatever else installed it
-    }
     let mut command = in_background(&own);
     command
-        .args(["self-update", "--config"])
+        .args(["auto-update", "--config"])
         .arg(config)
         // It isn't the game, whose id says that it's running, and it has no use for what Steam adds.
         .env_remove("SteamAppId")
@@ -54,6 +49,18 @@ fn if_due(config: &Path) -> Result<()> {
         command.status()?; // of the shell, which doesn't wait
     }
     Ok(())
+}
+
+/// The sets come first, as after that this may not be the newest modset any more.
+pub fn run(config: &Path, steam: Option<&Path>) -> Result<()> {
+    let sets = update_sets::run(config, steam);
+    let preferences = config::preferences(config)?;
+    let own = std::env::current_exe()?.canonicalize()?;
+    // If it can't, it's for nix, or whatever else installed it.
+    if preferences.auto_update && self_update::can_replace(&own) {
+        self_update::run(&preferences.channel)?;
+    }
+    sets
 }
 
 /// A time in the future is from a clock that was wrong.

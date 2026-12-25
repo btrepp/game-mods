@@ -7,6 +7,7 @@ use crate::manifest::{Game, Manifest, Origin, Package};
 use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
+use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
@@ -32,6 +33,8 @@ pub struct Preferences {
     pub channel: Channel,
     /// Whether modset gets newer versions of itself without being asked.
     pub auto_update: bool,
+    /// The sets that get newer mods without being asked, while they're applied.
+    pub auto_update_sets: BTreeSet<SetName>,
 }
 
 impl Default for Preferences {
@@ -41,6 +44,7 @@ impl Default for Preferences {
             files: Files::default(),
             channel: Channel::default(),
             auto_update: true,
+            auto_update_sets: BTreeSet::new(),
         }
     }
 }

@@ -16,5 +16,8 @@ checksums are in their packages.
 `add` and `apply` only pick versions for packages that aren't in it yet. `update` picks them all again.
 `plan` never writes it.
 
+If a git repo has a new commit but the package's own folder is the same, `update` leaves that one as it is.
+
 When `update` changes the lock, the old one is kept in `old-locks/<set>/`, next to the
-`sets` folder. [`undo`](../sets/updating.md#going-back) puts it back.
+`sets` folder. [`undo`](../sets/updating.md#going-back) puts it back, and lists what you went back from in
+`undone.lock` there.

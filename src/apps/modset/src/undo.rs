@@ -6,6 +6,7 @@ use crate::old_locks::{self, Old};
 use crate::pick;
 use crate::report;
 use crate::set_name::SetName;
+use crate::undone;
 use anyhow::{Context, Result, bail};
 use std::path::Path;
 
@@ -24,6 +25,7 @@ pub fn run(config: &Path, set: &SetName, now: &Lock) -> Result<()> {
         for old in &passed {
             std::fs::remove_file(&old.file).with_context(|| old.file.display().to_string())?;
         }
+        undone::add(config, set, &now.packages, &picked.lock.packages)?;
         report::updated(set, &now.packages, &picked.lock.packages);
         return Ok(());
     }

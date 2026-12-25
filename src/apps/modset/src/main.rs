@@ -60,6 +60,7 @@ mod git_files;
 mod git_folder;
 mod git_object;
 mod github;
+mod held;
 mod hide;
 mod home;
 mod launch;
@@ -77,6 +78,7 @@ mod menu;
 #[cfg(target_os = "linux")]
 mod menu_look;
 mod moving;
+mod newer;
 mod nexus_file;
 mod old_locks;
 mod over;
@@ -109,7 +111,9 @@ mod takes;
 mod tools;
 mod tree;
 mod undo;
+mod undone;
 mod unpack;
+mod update_sets;
 mod vdf;
 #[cfg(target_os = "linux")]
 mod which_set;
@@ -139,6 +143,8 @@ use std::path::Path;
 enum How {
     /// Only say what would change.
     Plan,
+    /// Nobody's there to ask, so stop at whatever needs them. Otherwise like `Plan`.
+    Check,
     Apply,
     /// As Steam starts the game, so it isn't running yet and its launch option is right.
     AtStart,
@@ -171,13 +177,12 @@ fn run(args: Args) -> Result<()> {
 fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
     let lock_file = config::lock_file(&args.config, &args.set);
     let lock = lock::load(&lock_file)?;
-    let keep: &[lock::Locked] = match args.command {
+    let picked = match args.command {
         Command::Unapply => return unapply(args, lock.game, steam),
         Command::Undo => return undo::run(&args.config, &args.set, &lock),
-        Command::Update => &[],
-        Command::Plan | Command::Apply => &lock.packages,
+        Command::Update => newer::pick(&args.config, &args.set, &lock.packages, &[])?,
+        Command::Plan | Command::Apply => pick::set(&args.config, &args.set, &lock.packages)?,
     };
-    let picked = pick::set(&args.config, &args.set, keep)?;
     known_game(&args.set, &picked.packages)?;
     if args.command == Command::Update && picked.lock.packages != lock.packages {
         old_locks::keep(&args.config, &args.set, &lock)?;
@@ -186,6 +191,8 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
         lock::save(&lock_file, &picked.lock)?;
     }
     if args.command == Command::Update {
+        undone::forget(&args.config, &args.set)?;
+        held::forget(&args.set)?;
         report::updated(&args.set, &lock.packages, &picked.lock.packages);
         return Ok(());
     }
@@ -270,7 +277,10 @@ fn update(
     let settings = settings::collect(packages, &mut tools, homes)?;
     let preferences = config::preferences(config)?;
     let (state, any_mods) = (state::load(game)?, !resolve::no_mods(packages));
-    let apply = how != How::Plan;
+    let apply = match how {
+        How::Plan | How::Check => false,
+        How::Apply | How::AtStart => true,
+    };
     if let Some(other) = state.set.as_ref().filter(|other| *other != set) {
         say!("  instead of {other}");
     }
@@ -338,6 +348,10 @@ fn update(
         report::plan(leaving.from, &leaving.plan);
     }
     report::plan(game, &plan);
+    if how == How::Check {
+        write::check(&plan)?;
+        return agreed::check(&commands, false);
+    }
     let mut after = if apply {
         write::check(&plan)?;
         let leaves = leaving
@@ -367,6 +381,9 @@ fn update(
     if apply {
         after.command = command;
         after.overlay = overlay && any_mods;
+        after.lock = any_mods
+            .then(|| state::lock_digest(&lock::of(None, packages).packages))
+            .transpose()?;
         after.build = game::build(game).filter(|_| any_mods);
         state::save(game, &after)?;
         if overlay && !any_mods {
