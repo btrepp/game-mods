@@ -38,7 +38,6 @@ set. This one has what the mod needs, and MangoHud:
 
 ```toml
 description = "Random songs, with MangoHud."
-game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 random-song = "github:btrepp/game-mods#stage-tour-random-song"

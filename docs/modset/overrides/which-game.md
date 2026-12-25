@@ -1,27 +1,28 @@
 # Which game
 
-Every set says which game it's for. That's where its mods go: paths in a mod start at the game's folder, which modset
-gets from Steam, or from [you](outside-steam.md).
+Mods say which game they're for, so usually your set doesn't have to.
 
-```toml
-description = "Random songs."
-game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
+## Mods for several games
 
-[requires]
-random-song = "github:btrepp/game-mods#stage-tour-random-song"
-```
-
-`modset add` fills it in from the first mod. Some mods, like loaders, work with several games. If you start with one of
-those, add the game first:
+Loaders and some other mods work with several games. If your set only has those, add the game too, by its address:
 
 ```
 modset add tour git+https://github.com/btrepp/game-mods#src/games/stage-tour
 modset add tour git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp
 ```
 
-The [catalogue](https://btrepp.github.io/game-mods/catalogue/) has the addresses of games.
+That puts it in the set as `game`. The [catalogue](https://btrepp.github.io/game-mods/catalogue/) has the addresses.
 
-## If a mod names another one
+## Mods that name different games
 
-Your set goes over what its mods say. If a mod names another address as its game, `add`, `plan` and `apply` say so. It
-can be the same game, described by someone else. If it isn't, take the mod out.
+If two mods have different addresses for their game, modset stops. If it's the same game, pick one in your set:
+
+```toml
+description = "Two mods that name the game differently."
+game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
+
+[requires]
+random-song = "github:btrepp/game-mods#stage-tour-random-song"
+```
+
+Your set goes over what its mods say, and modset tells you which ones named another.

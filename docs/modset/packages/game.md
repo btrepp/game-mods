@@ -33,8 +33,7 @@ too. Mods then have its address:
 game = "git+https://github.com/someone/song-mods#their-game"
 ```
 
-What mods get from it is the game's folder: their paths start there, and `%EXE_DIR%` is the only other one in it.
-modset finds it through Steam, so nobody writes down where it is.
+What mods get from it is the game's folder: their paths start there. modset finds it through Steam, so nobody writes down where it is.
 
 ## Anti-cheat
 

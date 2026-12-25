@@ -174,7 +174,7 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
         Command::Plan | Command::Apply => &lock.packages,
     };
     let picked = pick::set(&args.config, &args.set, keep)?;
-    resolve::check_game(&args.set, &picked.packages)?;
+    known_game(&args.set, &picked.packages)?;
     if args.command == Command::Update && picked.lock.packages != lock.packages {
         old_locks::keep(&args.config, &args.set, &lock)?;
     }
@@ -197,6 +197,16 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
     update(config, set, how, &game, &picked.overrides, &picked.packages)
 }
 
+/// Stops if neither the set nor any of its mods says which game it's for.
+fn known_game(set: &SetName, packages: &Packages) -> Result<()> {
+    match resolve::game(packages) {
+        Some(_) => Ok(()),
+        None => bail!(
+            "its mods work with several games, so say which: `modset add {set} GAME`, with the game's address"
+        ),
+    }
+}
+
 /// Gives a game that's about to start another set, or none in place of `now`.
 #[cfg(target_os = "linux")]
 fn switch(game: &Game, now: Option<&SetName>, to: Option<&SetName>) -> Result<()> {
@@ -206,7 +216,6 @@ fn switch(game: &Game, now: Option<&SetName>, to: Option<&SetName>) -> Result<()
         (_, Some(set)) => {
             let lock = lock::load(&config::lock_file(config, set))?;
             let picked = pick::set(config, set, &lock.packages)?;
-            resolve::check_game(set, &picked.packages)?;
             lock::save(&config::lock_file(config, set), &picked.lock)?;
             update(
                 config,

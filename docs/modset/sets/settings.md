@@ -4,7 +4,6 @@ Your set can change the settings of anything in its `[requires]`:
 
 ```toml
 description = "Random songs, with a console window."
-game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 random-song = "github:btrepp/game-mods#stage-tour-random-song"
@@ -17,7 +16,7 @@ Enabled = true
 BepInEx is only listed to give it a name for `[values]`. `config` is what its package calls its settings
 file. The [catalogue](https://btrepp.github.io/game-mods/catalogue/) has each package's files.
 
-For the game's own settings, the name is `game`:
+For the game's own settings, set `game` and use that as the name:
 
 ```toml
 description = "Clans, without motion blur."

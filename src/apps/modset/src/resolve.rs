@@ -2,7 +2,6 @@
 
 use crate::manifest::{Fetched, Game, GameFacts, Package, Variant, game_facts};
 use crate::package_id::{self, PackageId};
-use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -98,23 +97,6 @@ fn one_game(packages: &Packages) -> Result<()> {
         );
     }
     Ok(())
-}
-
-/// A set has to say which game it's for, so that its file shows where the mods go.
-pub fn check_game(set: &SetName, packages: &Packages) -> Result<()> {
-    let own = packages.get(&PackageId::Set(set.clone()));
-    if own.is_some_and(|own| own.manifest.game.is_some()) {
-        return Ok(());
-    }
-    match game(packages) {
-        Some((id, _)) => bail!(
-            "it doesn't say which game it's for; put this at the top of {set}.toml: game = \"{}\"",
-            package_id::address(id)
-        ),
-        None => bail!(
-            "it doesn't say which game it's for; `modset add {set} GAME` with the game's address"
-        ),
-    }
 }
 
 /// Mods that name another package as their game than the one that's used. It can be the same game.

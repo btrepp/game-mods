@@ -8,17 +8,17 @@ use crate::edit;
 use crate::edit_set;
 use crate::fetch;
 use crate::game::{self, Game};
+use crate::known_game;
 use crate::lock::{self, Locked};
 use crate::manifest::{Manifest, Origin, game_facts};
-use crate::package_id::{self, PackageId};
+use crate::package_id::PackageId;
 use crate::pick::{self, Picked};
 use crate::report;
-use crate::resolve;
 use crate::self_update;
 use crate::set_name::SetName;
 use crate::state;
 use crate::steam;
-use anyhow::{Context, Result};
+use anyhow::Result;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -79,12 +79,7 @@ fn put(config: &Path, set: &SetName, package: &PackageId, mut keep: Vec<Locked>)
         }
     })?;
     let picked = pick::set(config, set, &keep)?;
-    let (game, _) = resolve::game(&picked.packages).with_context(|| {
-        format!("it works with several games, so say which first: `modset add {set} GAME`, with the game's address")
-    })?;
-    edit::file::<Manifest>(&file, |text| {
-        edit_set::set_game(text, package_id::address(game))
-    })?;
+    known_game(set, &picked.packages)?;
     Ok(picked)
 }
 

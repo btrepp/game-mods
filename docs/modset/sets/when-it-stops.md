@@ -10,7 +10,8 @@ If something's wrong, `apply` says why and changes no files.
 | `quit the game first` | Quit it, and apply again. |
 | `start the game once first` | The game hasn't made its settings folder yet. Start it, quit, and apply again. |
 | `… and … disagree on …` | Pick a value in [your set's settings](settings.md). |
-| `it doesn't say which game it's for` | Put the line it shows in your set, or [add the game](../overrides/which-game.md). |
+| `its mods work with several games` | [Add the game](../overrides/which-game.md) to your set. |
+| `these mods are for different games` | Take one out, or [say which game it is](../overrides/which-game.md). |
 | `… has nothing for this build of the game` | The mod isn't for your build. You can [use another one's files](../overrides/another-build.md), if you know they work. |
 | `… both install …` | Two mods have the same file. Take one out, or [pick whose to use](../overrides/same-files.md). |
 | `… has changed: its checksum should be …` | The file at that link is a different one now. Run `modset update`. If it still says so, the package needs fixing. |

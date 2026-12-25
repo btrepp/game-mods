@@ -19,7 +19,6 @@ Use `modset add` and `modset remove`, or edit the file:
 ```toml
 # ~/.config/modset/sets/mercs.toml
 description = "Mercs with gyro aim."
-game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs" # whose folder the mods go in
 
 [requires] # any short name = where the mod is
 input = "github:btrepp/game-mods#mw5-mercs-steam-input"
@@ -34,7 +33,7 @@ modset apply mercs
 
 Only list the mods you want. modset gets what they require, and removes it when nothing needs it.
 
-Every set needs a `description` and its [`game`](../overrides/which-game.md). `add` fills both in. The [format reference](../format/sets.md) has the
+Every set needs a `description`. Its mods say [which game](../overrides/which-game.md) it's for. The [format reference](../format/sets.md) has the
 rest.
 
 ## More
