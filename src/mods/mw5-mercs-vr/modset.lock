@@ -2,31 +2,52 @@
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
-date = "2026-12-25T14:19:02Z"
-commit = "6c75c8d933ddcb9994928b6b562764cab0360195"
+date = "2026-12-25T14:38:17Z"
+commit = "4ac164b9433139ad53b2c9bafcc22abeff5ec827"
 url = "https://github.com/btrepp/game-mods"
-sha256 = "a7d72de6bddb83a34ae5360dd371edfc71056618ab8566aca4801514931955c3"
+sha256 = "c5f3540ca7cf50af25084754eb86fc0a9feac91ca26e39adc533bca13ba3d4c7"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/mods/ini"
+date = "2026-12-25T14:38:15Z"
+commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "f40056999c80ef8bad3d5dacc761482231d0375321e91e1c735ba6c1d501c56b"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/mods/json"
+date = "2026-12-25T14:38:15Z"
+commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "6150c38f860bb43a1713fef2e9ec93bf7746ad858cb12e70fdbe6c825f9a76fe"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/mods/mechwarriorvr"
-date = "2026-12-25T14:19:02Z"
-commit = "e4dcb90d7ee4a6c19adfb16d111684fa7a44a143"
+date = "2026-12-25T14:38:17Z"
+commit = "20456bbe8d9d3bad0da086fb548b600a2826c934"
 url = "https://github.com/btrepp/game-mods"
-sha256 = "b50e20e13f55ecdecc4ea1ab94de1e7bc5343b734d664495bd759e3a3587dc45"
+sha256 = "53f9492151a75be2bb7c65b134a27d84b0a5f39ac7fd1fa8dd6c2ea084b59263"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-ue4ss"
-date = "2026-12-25T14:19:02Z"
-commit = "e4dcb90d7ee4a6c19adfb16d111684fa7a44a143"
+date = "2026-12-25T14:38:17Z"
+commit = "20456bbe8d9d3bad0da086fb548b600a2826c934"
 url = "https://github.com/btrepp/game-mods"
-sha256 = "1a90e7b178ac6f31ef4f2bbd2424fe9843b778490a986ff036d77ca0613c0397"
+sha256 = "811db84c68b9be5df204fb4492cc78eee31caac2f49ddc95ece3dd99c4bd3187"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#src/mods/pak-drop"
+date = "2026-12-25T14:38:15Z"
+commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "8cf75c0f3e59a0778d80101c8474093959d64b320bee289df655cc9d50a18376"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
-date = "2026-12-25T14:19:02Z"
-commit = "6c75c8d933ddcb9994928b6b562764cab0360195"
+date = "2026-12-25T14:38:17Z"
+commit = "4ac164b9433139ad53b2c9bafcc22abeff5ec827"
 url = "https://github.com/btrepp/game-mods"
-sha256 = "5eedffc48e233697c4b8f47c24a881358dada45ba197039511fcbd82ad1df598"
+sha256 = "cfb28ab84dbd23ee0b08450ed8a3c92311ca7dd701d4982deb89758a0c12d258"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/mods/uevr"
@@ -36,29 +57,8 @@ url = "https://github.com/btrepp/game-mods"
 sha256 = "c028765d59b80d02288291d023b3fd141ddf2db290656d41b29cdc036138185c"
 
 [[package]]
-name = "github:btrepp/game-mods#ini"
-release = "ini-3ef67598ce"
-date = "2026-12-25T11:05:17Z"
-url = "https://github.com/btrepp/game-mods/releases/download/ini-3ef67598ce/ini.zip"
-sha256 = "b2a00de55fb63b32ce2312adff0d4887a1a6dc87df326d323539cd33a13c1c5b"
-
-[[package]]
-name = "github:btrepp/game-mods#json"
-release = "json-6fd51baae5"
-date = "2026-12-25T11:05:20Z"
-url = "https://github.com/btrepp/game-mods/releases/download/json-6fd51baae5/json.zip"
-sha256 = "062222a5f84bfe6a5bd4d9f9adcb6529f7c3fe6d370f0f16367fcd84014c7afd"
-
-[[package]]
-name = "github:btrepp/game-mods#pak-drop"
-release = "pak-drop-66c12cdb7a"
-date = "2026-12-25T11:05:34Z"
-url = "https://github.com/btrepp/game-mods/releases/download/pak-drop-66c12cdb7a/pak-drop.zip"
-sha256 = "da529d078c05129db7f85584e71904c3aad44dd664d926fa56b1fe1feb774d04"
-
-[[package]]
-name = "github:btrepp/game-mods#uevr-loader"
-release = "uevr-loader-0057377e18"
-date = "2026-12-25T11:05:43Z"
-url = "https://github.com/btrepp/game-mods/releases/download/uevr-loader-0057377e18/uevr-loader.zip"
-sha256 = "447aba56208c643e2f4840097fff0e3f07cb9784d47d6e536612c00679d6d9a0"
+name = "git+https://github.com/btrepp/game-mods#src/mods/uevr-loader"
+date = "2026-12-25T14:38:15Z"
+commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
+url = "https://github.com/btrepp/game-mods"
+sha256 = "ed277a9337aa7f936013ac4e6e505b33189f633ae18a6ba7bc6333f34ebf2470"
