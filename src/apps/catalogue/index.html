@@ -64,17 +64,19 @@ const spaced = nodes => nodes.flatMap((node, i) => i ? [", ", node] : [node]);
 const chips = p => p.tags.map(tag => el("a", { class: "tag", href: "#tag=" + tag }, tag));
 
 function matches(p) {
-  const text = [p.name, p.description, gameName(p), ...p.tags, ...(byName.get(p.game)?.tags ?? [])].join(" ").toLowerCase();
+  const text = [p.name, p.description, gameName(p), ...p.tags, p.isTool ? "tool" : "", ...(byName.get(p.game)?.tags ?? [])].join(" ").toLowerCase();
   return view.text.toLowerCase().split(/\s+/).every(word => text.includes(word));
 }
 
 function groups(found) {
   const keys = { game: p => [gameName(p)], tag: p => p.tags.length ? p.tags : ["no tag"], none: () => [""] }[view.group];
   const grouped = new Map();
-  for (const p of found) for (const key of keys(p)) grouped.set(key, [...(grouped.get(key) ?? []), p]);
+  const mods = found.filter(p => !p.isTool), tools = found.filter(p => p.isTool);
+  for (const p of mods) for (const key of keys(p)) grouped.set(key, [...(grouped.get(key) ?? []), p]);
   // Loaders and such go after the games.
   const last = key => key === "Any game" || key === "no tag";
-  return [...grouped].sort(([a], [b]) => last(a) - last(b) || a.localeCompare(b));
+  const sorted = [...grouped].sort(([a], [b]) => last(a) - last(b) || a.localeCompare(b));
+  return tools.length ? [...sorted, ["Tools for making mods", tools]] : sorted;
 }
 
 function table(items, withGame) {
@@ -91,7 +93,7 @@ function list() {
     results.replaceChildren(...groups(found).flatMap(([title, items]) => {
       const game = view.group === "game" && games.find(g => g.description === title);
       const heading = title ? [el("h2", {}, game ? el("a", { href: "#" + game.name }, title) : title)] : [];
-      return [...heading, table(items, view.group !== "game")];
+      return [...heading, table(items, view.group !== "game" && !items[0].isTool)];
     }));
     if (!found.length) results.replaceChildren(el("p", { class: "dim" }, "Nothing matches."));
   };

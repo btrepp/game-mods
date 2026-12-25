@@ -13,7 +13,7 @@ Then the sections:
 
 | Section | Is |
 |---|---|
-| `[args.<name>]`, `[with.<name>]` | for a tool: [what it takes](../packages/tool.md#saying-what-it-takes) |
+| `[args.<name>]`, `[with.<name>]` | for a tool, which needs at least one: [what it takes](../packages/tool.md#saying-what-it-takes) |
 | `[requires]` | what it needs, as `name = "address"`. The names are only for this file, and can't be `self` or `game` |
 | `[platform.<build>]` | [what to install](platform-sections.md), for one build of the game |
 | `[settings.<file>]` | [a settings file](settings.md) of its own. Other packages use the name too |

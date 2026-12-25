@@ -59,8 +59,10 @@ pub fn check<'a>(
     args: impl IntoIterator<Item = &'a String>,
     with: impl IntoIterator<Item = &'a String>,
 ) -> Result<()> {
-    match packages.get(id) {
-        Some(package) => takes::check(&id.to_string(), &package.manifest.takes, args, with),
+    let tool = packages.get(id).and_then(|p| p.manifest.tool.as_ref());
+    match tool {
+        Some(tool) => takes::check(&id.to_string(), &tool.takes, args, with),
+        // `find` says so.
         None => Ok(()),
     }
 }
@@ -68,7 +70,7 @@ pub fn check<'a>(
 fn program(package: &Package) -> Result<Vec<u8>> {
     let program = package.manifest.tool.as_ref();
     let program = program.context("it isn't a tool: its modset.toml has no tool = \"…\"")?;
-    content::into_bytes(own_files::one(package, program)?)
+    content::into_bytes(own_files::one(package, &program.path)?)
 }
 
 fn load(name: String, program: Vec<u8>) -> Result<Tool> {

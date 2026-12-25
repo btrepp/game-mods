@@ -1,5 +1,4 @@
 description = "Sets values in JSON files, and leaves the rest as it is."
-tags = ["tool"]
 tool = "json.wasm"
 
 [args."*"]

@@ -33,9 +33,7 @@ pub struct Manifest {
     /// Each with the values to set in its files.
     pub requires: BTreeMap<PackageId, Asked>,
     /// The program in it that edits files for other packages, if it's a tool.
-    pub tool: Option<RelPath>,
-    /// What other packages can give that.
-    pub takes: Takes,
+    pub tool: Option<Program>,
     /// What it has for which builds of the game. Only empty for a game.
     pub platforms: BTreeMap<Platform, Variant>,
     /// Changes to the packages it brings in. Only for a set, and only the one that's applied has
@@ -47,6 +45,13 @@ pub struct Manifest {
     pub values: Asked,
     /// Values for the game's files.
     pub game_values: Asked,
+}
+
+#[derive(Clone, Debug)]
+pub struct Program {
+    /// Its WebAssembly.
+    pub path: RelPath,
+    pub takes: Takes,
 }
 
 /// What it says about a game, if it's a game's own package.

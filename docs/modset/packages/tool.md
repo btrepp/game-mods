@@ -12,7 +12,6 @@ so yours can do whatever ours can.
 
 ```toml
 description = "Sets values in YAML files."
-tags = ["tool"]
 tool = "yaml.wasm"
 
 [args."*"]
@@ -25,7 +24,7 @@ mods install or of the game itself, or for [settings files](../format/settings.m
 
 ## Saying what it takes
 
-Say what mods can give it, so that people can see how to use it. The
+A tool has to say what mods can give it, so that people can see how to use it. The
 [catalogue](https://btrepp.github.io/game-mods/catalogue/#pak-drop) shows that for ours, with an example made from it.
 
 ```toml
@@ -40,7 +39,8 @@ example = "their-file.bps"
 
 - `args` are values and `with` are files, by the names that mods use. `"*"` is for any name, like in a settings file.
 - Each needs a `description`, and an `example` of what a mod would write.
-- modset stops if a mod gives anything else, and shows this list. If you say nothing, it leaves that to the tool.
+- modset stops if a mod gives anything else, and shows this list.
+- If it takes nothing, say `args = {}`.
 
 ## Requests
 
@@ -80,8 +80,8 @@ Both make a file from start to end, out of inputs that have names:
 | `note` | for `undo`, instead of the two above: the note |
 | `made` | what it's made so far |
 
-If a mod gives `args` or a file that `edit` never asks for, modset stops, as the name is likely misspelled. For names
-in `args`, the tool has to check that itself, unless it [says what it takes](#saying-what-it-takes).
+If a mod gives `args` or a file that `edit` never asks for, modset stops. So what the tool
+[says it takes](#saying-what-it-takes) has to be true.
 
 The program does all of it by calling these, imported from `modset`:
 

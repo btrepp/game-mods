@@ -5,7 +5,6 @@ use crate::manifest::{Game, GameFacts, Manifest};
 use crate::package_id::PackageId;
 use crate::rel_path::RelPath;
 use crate::tag::Tag;
-use crate::takes::Takes;
 use crate::written;
 use crate::written_settings::{self, WrittenSettingsFile};
 use anyhow::Result;
@@ -53,7 +52,6 @@ impl TryFrom<WrittenGame> for Manifest {
             settings: written_settings::read(settings, &requires)?,
             requires: written::by_package(requires, BTreeMap::new())?,
             tool: None,
-            takes: Takes::default(),
             platforms: BTreeMap::new(),
             overrides: BTreeMap::new(),
             values: BTreeMap::new(),

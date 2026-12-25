@@ -1,5 +1,4 @@
 description = "Sets values in ini files: key = value lines, and [section] headings."
-tags = ["tool"]
 tool = "ini.wasm"
 
 [args."*"]

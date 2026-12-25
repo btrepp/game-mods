@@ -1,7 +1,7 @@
 //! `modset.toml` as it's written, where requirements have short names.
 
 use crate::choice::Choices;
-use crate::manifest::{Game, Manifest};
+use crate::manifest::{Game, Manifest, Program};
 use crate::package_id::PackageId;
 use crate::platform::Platform;
 use crate::rel_path::RelPath;
@@ -30,10 +30,8 @@ pub struct Written {
     requires: BTreeMap<String, PackageId>,
     tool: Option<RelPath>,
     /// What the tool takes, by the names that mods give it with.
-    #[serde(default)]
-    args: BTreeMap<String, Input>,
-    #[serde(default)]
-    with: BTreeMap<String, Input>,
+    args: Option<BTreeMap<String, Input>>,
+    with: Option<BTreeMap<String, Input>>,
     /// By build of the game.
     #[serde(default)]
     platform: BTreeMap<Platform, WrittenVariant>,
@@ -61,13 +59,7 @@ impl TryFrom<Written> for Manifest {
         if written.game.is_none() && !game_values.is_empty() {
             bail!("values.{GAME} needs game =");
         }
-        let takes = Takes {
-            args: written.args,
-            with: written.with,
-        };
-        if written.tool.is_none() && !(takes.args.is_empty() && takes.with.is_empty()) {
-            bail!("args and with say what a tool takes, so they need tool =");
-        }
+        let tool = tool(written.tool, written.args, written.with)?;
         let mut platforms = BTreeMap::new();
         for (build, variant) in written.platform {
             platforms.insert(build, written_variant::read(variant, &written.requires)?);
@@ -78,14 +70,36 @@ impl TryFrom<Written> for Manifest {
             tags: written.tags,
             game: written.game,
             requires: by_package(written.requires, written.values)?,
-            tool: written.tool,
-            takes,
+            tool,
             platforms,
             overrides: written.overrides,
             settings,
             values,
             game_values,
         })
+    }
+}
+
+/// A tool has to say what it takes, even if that's nothing, so that people can see how to use it.
+fn tool(
+    path: Option<RelPath>,
+    args: Option<BTreeMap<String, Input>>,
+    with: Option<BTreeMap<String, Input>>,
+) -> Result<Option<Program>> {
+    match (path, args, with) {
+        (None, None, None) => Ok(None),
+        (None, _, _) => bail!("args and with say what a tool takes, so they need tool ="),
+        (Some(_), None, None) => bail!(
+            "a tool has to say what it takes, in args or with; if it's an old version of one, \
+             update your set"
+        ),
+        (Some(path), args, with) => {
+            let takes = Takes {
+                args: args.unwrap_or_default(),
+                with: with.unwrap_or_default(),
+            };
+            Ok(Some(Program { path, takes }))
+        }
     }
 }
 
@@ -163,6 +177,7 @@ mod tests {
             "tags = ['Big Mods']",
             "args.a = { description = '', example = 1 }",
             "tool = 'a.wasm'\nargs.a = 1",
+            "tool = 'a.wasm'",
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }
@@ -170,6 +185,7 @@ mod tests {
             "[requires]",
             "tags = ['loader', 'steam-input']",
             "tool = 'a.wasm'\nargs.'*' = { description = '', example.a.b = 1 }",
+            "tool = 'a.wasm'\nargs = {}",
             "[requires]\n[override]\n'github:t/a'.external = true",
             "game = './game.toml'\nvalues.game.config.k = 1",
             "game = 'github:t/g'\nrequires.x = 'github:t/a'\nvalues.x.config.k = 1",

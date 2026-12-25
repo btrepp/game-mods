@@ -113,10 +113,11 @@ mod tests {
         std::fs::write(dir.join("a.txt"), "a".repeat(2000))?;
         std::fs::write(dir.join("b"), "b")?;
         std::fs::write(dir.join("c"), "c")?;
-        let tool = "tool = 'join.wasm'";
+        let any = "{ '*' = { description = '', example = 1 } }";
+        let tool = &format!("tool = 'join.wasm'\nargs = {any}\nwith = {any}");
         let base = "platform.any.files.'a.txt' = 'x/a.txt'";
         let mut packages = Packages::new();
-        for (i, text) in [tool, base].iter().chain(mods).enumerate() {
+        for (i, text) in [tool.as_str(), base].iter().chain(mods).enumerate() {
             let text = format!(
                 "description = ''\nrequires.join = 'github:t/p0'\nrequires.base = 'github:t/p1'\n{text}"
             );

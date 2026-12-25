@@ -1,5 +1,5 @@
 description = "Drops files from an Unreal pak, which another pak cannot do."
-tags = ["tool", "unreal"]
+tags = ["unreal"]
 tool = "pak-drop.wasm"
 
 [args.drop]

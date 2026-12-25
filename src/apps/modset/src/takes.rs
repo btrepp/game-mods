@@ -23,16 +23,13 @@ pub struct Input {
     example: serde_json::Value,
 }
 
-/// Stops at a name that the tool doesn't have. One that says nothing about itself has to check that on its own.
+/// Stops at a name that the tool doesn't have.
 pub fn check<'a>(
     tool: &str,
     takes: &Takes,
     args: impl IntoIterator<Item = &'a String>,
     with: impl IntoIterator<Item = &'a String>,
 ) -> Result<()> {
-    if takes.args.is_empty() && takes.with.is_empty() {
-        return Ok(());
-    }
     let has = |known: &BTreeMap<String, Input>, name: &str| {
         known.contains_key(name) || known.contains_key(ANY)
     };
@@ -43,7 +40,10 @@ pub fn check<'a>(
         (None, Some(name)) => format!("with.{name}"),
         (None, None) => return Ok(()),
     };
-    bail!("{tool} has no {unknown}. It takes:{}", list(takes))
+    match list(takes).as_str() {
+        "" => bail!("{tool} has no {unknown}. It takes nothing"),
+        list => bail!("{tool} has no {unknown}. It takes:{list}"),
+    }
 }
 
 fn list(takes: &Takes) -> String {
@@ -96,13 +96,15 @@ mod tests {
     }
 
     #[test]
-    fn any_name_or_nothing_said() {
+    fn any_name_or_nothing() {
         let takes = Takes {
             args: inputs(&[ANY]),
             with: BTreeMap::new(),
         };
         assert_eq!(error(&takes, &["whatever"], &[]), None);
         assert!(error(&takes, &[], &["patch"]).is_some());
-        assert_eq!(error(&Takes::default(), &["a"], &["b"]), None);
+        assert_eq!(error(&Takes::default(), &[], &[]), None);
+        let is = "t has no args.a. It takes nothing";
+        assert_eq!(error(&Takes::default(), &["a"], &[]).as_deref(), Some(is));
     }
 }
