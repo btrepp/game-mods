@@ -1,22 +1,16 @@
-# Written by modset. Run `modset lock` on this folder to pick the newest releases.
+# Written by modset. Run `modset lock` on this folder to pick the newest versions.
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
+date = "2026-12-26T03:59:03Z"
+commit = "3b9209c0265710cd1f75f1e0b62d965b37ebadbb"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#dist/mods/ue4ss"
+date = "2026-12-26T03:59:06Z"
+commit = "3155e2847530f357d47d3113380cc35483132d02"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
-date = "2026-12-25T14:38:17Z"
-commit = "4ac164b9433139ad53b2c9bafcc22abeff5ec827"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "8ae1dc3f4d6f03e513bb59c5636bb37643a2cf96d7998f960795bd7ba8321948"
-
-[[package]]
-name = "git+https://github.com/btrepp/game-mods#src/mods/ini"
-date = "2026-12-25T14:38:15Z"
-commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "f40056999c80ef8bad3d5dacc761482231d0375321e91e1c735ba6c1d501c56b"
-
-[[package]]
-name = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
-date = "2026-12-25T14:38:17Z"
-commit = "4ac164b9433139ad53b2c9bafcc22abeff5ec827"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "cfb28ab84dbd23ee0b08450ed8a3c92311ca7dd701d4982deb89758a0c12d258"
+date = "2026-12-26T03:59:06Z"
+commit = "3155e2847530f357d47d3113380cc35483132d02"

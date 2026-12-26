@@ -1,22 +1,16 @@
-# Written by modset. Run `modset lock` on this folder to pick the newest releases.
+# Written by modset. Run `modset lock` on this folder to pick the newest versions.
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#dist/mods/bepinex-il2cpp"
+date = "2026-12-26T03:59:06Z"
+commit = "3155e2847530f357d47d3113380cc35483132d02"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
+date = "2026-12-26T03:59:03Z"
+commit = "3b9209c0265710cd1f75f1e0b62d965b37ebadbb"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 date = "2026-12-24T04:42:17Z"
 commit = "0bfa3a8119edd057490a563a5e2d59e394a0c7fd"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "351a904c68de797bcc76b5337fe767731e9359428b1c9443a5cccc6e4eb6e73c"
-
-[[package]]
-name = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
-date = "2026-12-25T14:38:17Z"
-commit = "4ac164b9433139ad53b2c9bafcc22abeff5ec827"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "36250b1c959faf23f3dd3dff582d0f12b2e9d6cb59389402cda3f30d5889dca6"
-
-[[package]]
-name = "git+https://github.com/btrepp/game-mods#src/mods/ini"
-date = "2026-12-25T14:38:15Z"
-commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "f40056999c80ef8bad3d5dacc761482231d0375321e91e1c735ba6c1d501c56b"
