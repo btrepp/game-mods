@@ -117,6 +117,7 @@ mod tag;
 mod takes;
 mod tools;
 mod tree;
+mod tweaks;
 mod undo;
 mod undone;
 mod unpack;
@@ -358,6 +359,7 @@ fn update(
         replaced,
     } = collect::files(&chosen, packages, homes, overrides)?;
     report::replaced(&replaced);
+    let shipped = tweaks::shipped(&wanted);
     edits::make(
         &mut wanted,
         &chosen,
@@ -369,6 +371,7 @@ fn update(
     )?;
     settings::overlay(packages, &settings, &mut wanted)?;
     settings::mark(packages, homes, &mut wanted)?;
+    let shipped = tweaks::still_shipped(shipped, &wanted);
     let hidden = hide::wanted(&chosen, homes, overrides)?;
     hide::check(&hidden, &wanted)?;
     game::check_roots(game, wanted.keys())?;
@@ -403,6 +406,12 @@ fn update(
     if how == How::Check {
         write::check(&plan)?;
         return agreed::check(&commands, false);
+    }
+    let can_keep = how == How::Apply && any_mods && leaving.is_none();
+    if can_keep && tweaks::offer(config, set, game, &plan, &shipped, &state.files)? {
+        let lock = lock::load(&config::lock_file(config, set))?;
+        let picked = pick::set(config, set, &lock.packages)?;
+        return update(config, set, how, game, &picked.overrides, &picked.packages);
     }
     let mut after = if apply {
         write::check(&plan)?;

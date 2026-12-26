@@ -108,9 +108,16 @@ pub fn replaced(replaced: &Replaced) {
 pub fn plan(game: &Game, plan: &Plan) {
     for path in &plan.blocked {
         let place = game::place(game, path);
-        say!("  in the way (not modset's, or changed since): {place}");
+        if plan.touched.contains(path) {
+            say!("  in the way (changed since modset wrote it): {place}");
+        } else {
+            say!("  in the way (not modset's): {place}");
+        }
     }
-    if !plan.blocked.is_empty() {
+    if !plan.touched.is_empty() {
+        say!("  to go back to what modset wrote, delete the changed one");
+    }
+    if plan.blocked.len() > plan.touched.len() {
         say!(
             "  if you installed that mod yourself, give it external = true in your set's [override]"
         );

@@ -73,7 +73,7 @@ pub fn apply(game: &Game, plan: &Plan, before: &State, set: Option<SetName>) -> 
 /// Stops if any of the plan can't go ahead.
 pub fn check(plan: &Plan) -> Result<()> {
     if !plan.blocked.is_empty() {
-        bail!("nothing changed: move the files marked \"in the way\" first");
+        bail!("nothing changed: the files marked \"in the way\" have to go first");
     }
     Ok(())
 }

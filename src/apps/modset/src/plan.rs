@@ -24,6 +24,8 @@ pub struct Plan {
     pub left_behind: Vec<Dest>,
     /// In the way: not modset's, or changed since.
     pub blocked: Vec<Dest>,
+    /// Those of `blocked` that modset wrote, and somebody changed since.
+    pub touched: BTreeSet<Dest>,
     /// The game's own files to move. `make` leaves this empty.
     pub hiding: Hiding,
     /// Copies to take away first, as the game's own file is what counts now.
@@ -127,6 +129,9 @@ pub fn make(
             }
             Verdict::Blocked => {
                 plan.blocked.push(path.clone());
+                if was.is_some() {
+                    plan.touched.insert(path.clone());
+                }
                 None
             }
         };

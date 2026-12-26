@@ -1,9 +1,11 @@
 //! Changes to one of the player's sets.
 
+use crate::dest::Dest;
 use crate::package_id::{self, PackageId};
+use crate::rel_path::RelPath;
 use crate::set_name::SetName;
 use anyhow::{Context, Result, bail};
-use toml_edit::{DocumentMut, Item, Table, TableLike};
+use toml_edit::{DocumentMut, InlineTable, Item, Table, TableLike};
 
 /// Gives a new one what every set has.
 pub fn start(set: &mut DocumentMut, name: &SetName) {
@@ -40,6 +42,29 @@ pub fn set_game(set: &mut DocumentMut, game: &PackageId) -> Result<()> {
         Some(now) if now == *game => Ok(()),
         Some(now) => bail!("it's for {now} already; for another game, start another set"),
     }
+}
+
+/// Has it install a file of its own, for any build of the game.
+pub fn add_file(set: &mut DocumentMut, from: &RelPath, to: &Dest) -> Result<()> {
+    let mut table: &mut dyn TableLike = set.as_table_mut();
+    let mut is_inline = false;
+    for name in ["platform", "any", "files"] {
+        // One with a heading would be lost in one without.
+        let new = if is_inline {
+            Item::Value(InlineTable::new().into())
+        } else {
+            let mut new = Table::new();
+            new.set_implicit(true); // so only the last has a heading
+            Item::Table(new)
+        };
+        let item = table.entry(name).or_insert(new);
+        is_inline = item.is_inline_table();
+        table = item
+            .as_table_like_mut()
+            .with_context(|| format!("{name} isn't a table"))?;
+    }
+    table.insert(from.as_str(), Item::Value(to.to_string().into()));
+    Ok(())
 }
 
 /// Takes its settings out too, as they'd be for nothing.
@@ -84,6 +109,36 @@ mod tests {
     use super::*;
     use crate::edit::text_of;
     use crate::manifest::Manifest;
+
+    #[test]
+    fn puts_files_in() -> Result<()> {
+        let add = |text: &str| {
+            let (from, to) = ("x-files/a.b".to_owned(), "%APPDATA%/a.b".to_owned());
+            let (from, to) = (from.try_into()?, to.try_into()?);
+            text_of::<Manifest>(text, |set| add_file(set, &from, &to))
+        };
+        let line = "\"x-files/a.b\" = \"%APPDATA%/a.b\"\n";
+        assert_eq!(
+            add("description = ''\n")?,
+            format!("description = ''\n\n[platform.any.files]\n{line}")
+        );
+        for before in [
+            "platform.any.files.'c' = 'd'",
+            "[platform.any]\nfiles.'c' = 'd'",
+            "[platform.any]\nlaunch.command = 'x %command%'",
+            "platform.any = { files = { 'c' = 'd' } }",
+            "platform.any = {}",
+        ] {
+            let text = add(&format!("description = '' # mine\n{before}\n"))?;
+            let made: Manifest = toml::from_str(&text)?;
+            let files = made.platforms.values().flat_map(|variant| &variant.files);
+            let has = |name: &str| files.clone().any(|(from, _)| from.as_str() == name);
+            assert!(has("x-files/a.b"), "{text}");
+            assert_eq!(has("c"), before.contains("'c'"), "{text}");
+            assert!(text.contains("# mine"));
+        }
+        Ok(())
+    }
 
     #[test]
     fn puts_mods_in_and_out() -> Result<()> {

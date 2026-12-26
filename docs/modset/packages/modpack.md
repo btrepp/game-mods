@@ -25,6 +25,7 @@ modset apply clans
 ```
 
 They get the newest version of each mod. To give them the same versions as yours, send the `.lock` too.
+If it has [files you changed](../sets/your-changes.md), send its `-files` folder as well.
 
 ## Share it with everyone
 

@@ -4,7 +4,8 @@ If something's wrong, `apply` says why and changes no files.
 
 | It says | Do |
 |---|---|
-| `in the way (not modset's, or changed since)` | If you installed that mod yourself, uninstall it, or make it [external](../overrides/installed-yourself.md). Otherwise move the file it names. |
+| `in the way (changed since modset wrote it)` | You, or the game, changed a mod's file. [Keep that in your set](your-changes.md), or delete the file to have the mod's again. |
+| `in the way (not modset's)` | If you installed that mod yourself, uninstall it, or make it [external](../overrides/installed-yourself.md). Otherwise move the file it names. |
 | `download these yourself` | Put the files it lists in [the folder it names](manual-downloads.md). |
 | `you haven't agreed to the launch command` | Apply in a terminal, and say yes if you [trust it](launch-options.md#commands-from-mods). |
 | `quit the game first` | Quit it, and apply again. |

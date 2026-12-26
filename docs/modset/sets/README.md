@@ -41,6 +41,7 @@ rest.
 - [Several sets for a game](several.md)
 - [Modpacks and sets in sets](in-sets.md)
 - [Settings](settings.md)
+- [Changing a mod's files](your-changes.md)
 - [Where the files go](where-files-go.md)
 - [Launch options](launch-options.md)
 - [Mods you download yourself](manual-downloads.md)

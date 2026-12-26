@@ -13,6 +13,7 @@
   - [Several sets for a game](sets/several.md)
   - [Modpacks and sets in sets](sets/in-sets.md)
   - [Settings](sets/settings.md)
+  - [Changing a mod's files](sets/your-changes.md)
   - [Where the files go](sets/where-files-go.md)
   - [Launch options](sets/launch-options.md)
   - [Mods you download yourself](sets/manual-downloads.md)

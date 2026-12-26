@@ -11,8 +11,13 @@ use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+/// Where the sets are, with any files of their own.
+pub fn sets_dir(dir: &Path) -> PathBuf {
+    dir.join("sets")
+}
+
 pub fn lock_file(dir: &Path, set: &SetName) -> PathBuf {
-    dir.join("sets").join(format!("{set}.lock"))
+    sets_dir(dir).join(format!("{set}.lock"))
 }
 
 /// Its locks from before each update.
@@ -21,7 +26,7 @@ pub fn old_locks(dir: &Path, set: &SetName) -> PathBuf {
 }
 
 pub fn set_file(dir: &Path, set: &SetName) -> PathBuf {
-    dir.join("sets").join(format!("{set}.toml"))
+    sets_dir(dir).join(format!("{set}.toml"))
 }
 
 /// The player's `config.toml`, which is about modset itself.
@@ -60,7 +65,7 @@ pub fn preferences(dir: &Path) -> Result<Preferences> {
 
 /// Every set the player has.
 pub fn sets(dir: &Path) -> Result<Vec<SetName>> {
-    let dir = dir.join("sets");
+    let dir = sets_dir(dir);
     let entries = match dir.read_dir() {
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
         read => read.with_context(|| format!("reading {}", dir.display()))?,
