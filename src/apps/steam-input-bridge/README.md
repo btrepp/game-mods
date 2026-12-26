@@ -10,7 +10,7 @@ Steam Controller → Steam (action manifest: named actions, action sets, our lay
 
 Works for games that load XInput by name (MW5: Clans loads `XINPUT1_4.dll` at runtime). Under
 Proton it needs `"xinput1_4"="native,builtin"` in the prefix `user.reg`. Per game, in
-`<install>/controller_config/`:
+`%LOCALAPPDATA%/steam-input-bridge/<appid>/`, or else in `controller_config/` in the game's folder:
 
 - `game_actions_<appid>.vdf`: the action manifest. It must be complete: revisions,
   `configurations` with a default layout per controller type, and `legacy_set "0"`. See
@@ -22,6 +22,9 @@ Proton it needs `"xinput1_4"="native,builtin"` in the prefix `user.reg`. Per gam
   `vr-layer <ActionSetLayer>` line: while UEVR (a VR mod for Unreal games) is loaded in the
   game, the bridge activates that layer on every pad (for controls that must work without
   seeing Steam's overlay, which isn't drawn in the headset). [unverified: on a real headset]
+
+Steam opens the manifest and layouts itself, from the path that the bridge gives it. It doesn't see what modset layers
+over a game's folder, so our mods use the first place.
 
 **Game targets (Unreal):** a Steam action can skip the Xbox pad and call the game's own
 input handler for one of its named input actions, so controls the pad never had

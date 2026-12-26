@@ -4,7 +4,8 @@
 //   Steam Controller -> Steam (action manifest: named actions, action sets)
 //                    -> this DLL reads the actions -> XInput state for pad 0
 //
-// Per game, next to the executable's install root in controller_config/:
+// Per game, in %LOCALAPPDATA%/steam-input-bridge/<appid>/, or else in controller_config/ in the
+// game's folder (Steam reads some of these itself, and it doesn't see what's layered over that):
 //   game_actions_<appid>.vdf   the action manifest (+ its default layouts)
 //   xinput_bridge.txt          "set <ActionSet>" (the first is the default),
 //                              "state <game state> <ActionSet>",
@@ -96,7 +97,7 @@ static char state_path[MAX_PATH], bind_path[MAX_PATH];
 static FILE* logf;
 static int state;          // 0 = not tried, 1 = active, -1 = gave up
 static DWORD attempts, packet;
-static char root[MAX_PATH]; // install root (where controller_config/ lives)
+static char config[MAX_PATH]; // the folder with the manifest, layouts and mapping
 
 void say(const char* fmt, ...) {
     if (!logf) return;
@@ -138,9 +139,37 @@ static void add_rule(const char* line) {
     rules[rule_count++].set = i;
 }
 
+static unsigned long app_id(void) {
+    const char* id = getenv("SteamAppId");
+    return id ? strtoul(id, NULL, 10) : 0;
+}
+
+static bool is_there(const char* path) { return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES; }
+
+static void up(char* path) {
+    char* s = strrchr(path, '\\');
+    if (s) *s = 0;
+}
+
+static void find_config(const char* exe) {
+    const char* local = getenv("LOCALAPPDATA");
+    snprintf(config, sizeof(config), "%s\\steam-input-bridge\\%lu", local ? local : "", app_id());
+    if (local && is_there(config)) return;
+    // Three levels above <game>\<Project>\Binaries\Win64\game.exe for Unreal games, or else
+    // the exe's own folder.
+    char game[MAX_PATH];
+    snprintf(game, sizeof(game), "%s", exe);
+    for (int i = 0; i < 4; i++) up(game);
+    snprintf(config, sizeof(config), "%s\\controller_config", game);
+    if (is_there(config)) return;
+    snprintf(game, sizeof(game), "%s", exe);
+    up(game);
+    snprintf(config, sizeof(config), "%s\\controller_config", game);
+}
+
 static void load_mapping(void) {
     char path[MAX_PATH];
-    snprintf(path, sizeof(path), "%s\\controller_config\\xinput_bridge.txt", root);
+    snprintf(path, sizeof(path), "%s\\xinput_bridge.txt", config);
     FILE* f = fopen(path, "r");
     if (!f) { say("no mapping file %s", path); return; }
     char line[256], a[64], t[64];
@@ -258,8 +287,7 @@ static void start_now(void) {
     if (state != 0 || InterlockedExchange(&busy, 1)) return;
     if (!load_steam()) { busy = 0; return; }
     char path[MAX_PATH];
-    DWORD appid = (DWORD)atoi(getenv("SteamAppId") ? getenv("SteamAppId") : "0");
-    snprintf(path, sizeof(path), "%s\\controller_config\\game_actions_%lu.vdf", root, (unsigned long)appid);
+    snprintf(path, sizeof(path), "%s\\game_actions_%lu.vdf", config, app_id());
     bool ok_init = api.init(api.si, false);
     bool ok = api.set_manifest(api.si, path);
     say("Steam Input Init=%d manifest(%s)=%d", ok_init, path, ok);
@@ -638,17 +666,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID unused) {
     char* slash = strrchr(logpath, '\\');
     if (slash) strcpy(slash + 1, "steam_input_bridge.log");
     logf = fopen(logpath, "w");
-    // Install root: three levels above <root>\<Project>\Binaries\Win64\game.exe for
-    // Unreal games, or the exe's folder otherwise (controller_config/ is looked up there).
-    snprintf(root, sizeof(root), "%s", exe);
-    for (int up = 0; up < 4; up++) { char* s = strrchr(root, '\\'); if (s) *s = 0; }
-    char probe[MAX_PATH];
-    snprintf(probe, sizeof(probe), "%s\\controller_config", root);
-    if (GetFileAttributesA(probe) == INVALID_FILE_ATTRIBUTES) {
-        snprintf(root, sizeof(root), "%s", exe);
-        char* s = strrchr(root, '\\');
-        if (s) *s = 0;
-    }
+    find_config(exe);
 #ifdef BRIDGE_DEV
     snprintf(call_path, sizeof(call_path), "%s", exe);
     { char* c = strrchr(call_path, '\\'); if (c) strcpy(c + 1, "steam_input_call.txt"); }
@@ -659,7 +677,7 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID unused) {
     snprintf(bind_path, sizeof(bind_path), "%s", state_path);
     sl = strrchr(bind_path, '\\');
     if (sl) strcpy(sl + 1, "steam_input_bind.txt");
-    say("steam-input-bridge loaded into %s (root %s)", exe, root);
+    say("steam-input-bridge loaded into %s (files in %s)", exe, config);
     load_real();
     load_mapping();
     CloseHandle(CreateThread(NULL, 0, starter, NULL, 0, NULL));
