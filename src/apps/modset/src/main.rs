@@ -320,7 +320,7 @@ fn update(
     packages: &Packages,
 ) -> Result<()> {
     report::game(game, packages, overrides);
-    report::clashes(&versions::settle(packages, overrides).1);
+    report::clashes(&versions::settle(packages, overrides, newer::has).1);
     anti_cheat::warn(game, packages);
     let homes = &home::find(packages)?;
     let platform = detect::platform(&game.dir);

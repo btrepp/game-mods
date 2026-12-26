@@ -6,6 +6,7 @@ use crate::fetch;
 use crate::game;
 use crate::lock::{self, Lock, Locked};
 use crate::manifest::Origin;
+use crate::newer;
 use crate::package_id::PackageId;
 use crate::resolve::Packages;
 use crate::set_name::SetName;
@@ -35,7 +36,12 @@ pub fn set(config: &Path, name: &SetName, keep: &[Locked]) -> Result<Picked> {
         }
         Ok(fetched)
     };
-    let packages = versions::resolve(&PackageId::Set(name.clone()), &overrides, package)?;
+    let packages = versions::resolve(
+        &PackageId::Set(name.clone()),
+        &overrides,
+        package,
+        newer::has,
+    )?;
     let place = game::which(&overrides, &packages);
     let lock = lock::of(place, &packages);
     Ok(Picked {

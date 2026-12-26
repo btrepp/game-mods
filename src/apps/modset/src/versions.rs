@@ -30,6 +30,7 @@ pub fn resolve(
     set: &PackageId,
     choices: &Choices,
     package: impl Fn(&PackageId, &Want) -> Result<Fetched>,
+    has: impl Fn(&Locked, &Locked) -> bool,
 ) -> Result<Packages> {
     let off = |id: &PackageId| choices.get(id).is_some_and(|choice| choice.off);
     let mut settled = Wants::new();
@@ -54,7 +55,7 @@ pub fn resolve(
             used.borrow_mut().insert((id.clone(), format!("{want:?}")));
             Ok(fetched)
         })?;
-        let wants = settle(&packages, choices).0;
+        let wants = settle(&packages, choices, &has).0;
         let used = used.into_inner();
         let is_right = |(id, used): &(PackageId, String)| {
             wants
@@ -74,7 +75,12 @@ fn at(choices: &Choices, id: &PackageId) -> Option<Want> {
     choice.at.as_ref().map(version::want)
 }
 
-pub fn settle<'a>(packages: &'a Packages, choices: &Choices) -> (Wants, Vec<Clash<'a>>) {
+/// `has` says whether the first version was made from the second.
+pub fn settle<'a>(
+    packages: &'a Packages,
+    choices: &Choices,
+    has: impl Fn(&Locked, &Locked) -> bool,
+) -> (Wants, Vec<Clash<'a>>) {
     let (mut wants, mut clashes) = (Wants::new(), Vec::new());
     let ids: BTreeSet<&PackageId> = packages.keys().map(package_id::address).collect();
     for id in ids.into_iter().filter(|id| !is_set(id)) {
@@ -90,20 +96,29 @@ pub fn settle<'a>(packages: &'a Packages, choices: &Choices) -> (Wants, Vec<Clas
             continue;
         }
         let said = outermost(packages, id);
-        let Some((_, used)) = said
-            .iter()
-            .max_by_key(|(_, its)| (its.date.clone(), its.commit.to_string()))
-        else {
+        let Some(used) = newest(said.iter().map(|(_, its)| *its), &has) else {
             wants.insert(id.clone(), Want::Unsaid);
             continue;
         };
-        wants.insert(id.clone(), Want::Locked(Box::new((*used).clone())));
-        if said.iter().any(|(_, its)| its != used) {
-            let used = *used;
+        wants.insert(id.clone(), Want::Locked(Box::new(used.clone())));
+        if said.iter().any(|(_, its)| *its != used) {
             clashes.push(Clash { id, said, used });
         }
     }
     (wants, clashes)
+}
+
+/// The one made from all the others. Where neither of two is made from the other, it's the later one.
+fn newest<'a>(
+    all: impl Iterator<Item = &'a Locked>,
+    has: impl Fn(&Locked, &Locked) -> bool,
+) -> Option<&'a Locked> {
+    let date = |its: &Locked| (its.date.clone(), its.commit.to_string());
+    let mut all: Vec<_> = all.collect();
+    all.sort_by_key(|its| date(its)); // so that it doesn't matter who said it
+    all.dedup();
+    all.into_iter()
+        .reduce(|old, new| if has(old, new) { old } else { new })
 }
 
 /// Those with it in their lock that aren't themselves brought in by another such.
@@ -214,14 +229,14 @@ mod tests {
             Ok(fetched(definition::read(&files)?, Origin::Local("".into())))
         };
         let choices = toml::from_str(choices)?;
-        let packages = resolve(&id("set")?, &choices, package)?;
+        let packages = resolve(&id("set")?, &choices, package, |_, _| false)?;
         let used = used.into_inner();
         let mut all = Vec::new();
         for its in packages.keys().filter(|its| !is_set(its)) {
             let version = used.get(its).context("not used")?;
             all.push(format!("{its}@{version}").replace("git+https://t/r#", ""));
         }
-        let clashes = settle(&packages, &choices).1;
+        let clashes = settle(&packages, &choices, |_, _| false).1;
         all.extend(clashes.iter().map(|clash| format!("!{}", clash.id)));
         Ok(all.join(" ").replace("git+https://t/r#", ""))
     }
@@ -273,6 +288,21 @@ mod tests {
         let pack = ("p", "9", "a b|a@9 b@9 l@1 old@3");
         let world = [("set", "9", "p"), pack, a, b];
         assert_eq!(with(&world, "")?, "a@9 b@9 l@1 old@3 p@9");
+        Ok(())
+    }
+
+    #[test]
+    fn git_goes_over_dates() -> Result<()> {
+        let locked = |version: &str| -> Result<Locked> {
+            let lock: lock::Lock = toml::from_str(&entry(&format!("l@{version}"))?)?;
+            lock.packages.into_iter().next().context("nothing")
+        };
+        let (a, b, c) = (locked("1")?, locked("2")?, locked("3")?);
+        let all = || [&c, &a, &b].into_iter();
+        assert_eq!(newest(all(), |_, _| false), Some(&c));
+        // 2 was made from 3, on a computer with the wrong time.
+        let has = |new: &Locked, old: &Locked| (new, old) == (&b, &c);
+        assert_eq!(newest(all(), has), Some(&b));
         Ok(())
     }
 

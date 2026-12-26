@@ -89,7 +89,8 @@ It's `"newest"`, as of your last `update`, or a commit with all 40 digits. A com
 
 `update` leaves an exact version there, and updates the rest. Take it out once you don't need it.
 
-If two mods were made with different versions of another, you get the newer one, and `plan` says so. If that doesn't work,
+If two mods were made with different versions of another, you get the newer one, and `plan` says so. That's the one made
+from the other, going by git, or the later one if neither is. If that doesn't work,
 pick one here.
 
 ## What isn't locked

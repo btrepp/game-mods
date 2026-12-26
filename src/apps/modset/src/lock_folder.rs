@@ -36,7 +36,7 @@ pub fn run(config: &Path, dir: &Path, only: Option<&PackageId>) -> Result<()> {
             fetch::package(id, want, None, &keep, config)
         }
     };
-    let packages = versions::resolve(&root, &Choices::new(), package)?;
+    let packages = versions::resolve(&root, &Choices::new(), package, newer::has)?;
     home::find(&packages)?;
     if let Some(only) = only
         && !packages.contains_key(only)

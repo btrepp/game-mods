@@ -37,4 +37,5 @@ Which version you get of a mod:
 2. The newest, if your set or another set in it lists the mod.
 3. The one in the lock of whatever needs it. If two do, and one of them needs the other, the outer one's counts. That's
    how a modpack decides for all that's in it.
-4. If that still leaves two versions, the newer one. `plan` and `apply` say so, and you can pick another with `at`.
+4. If that still leaves two versions, the newer one: the one whose commit comes after the other's in git, or if neither
+   does, the one with the later date. `plan` and `apply` say so, and you can pick another with `at`.

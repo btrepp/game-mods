@@ -2,6 +2,7 @@
 
 use crate::git::{self, Repo};
 use crate::git_folder::GitFolder;
+use crate::git_history;
 use crate::git_object::ObjectId;
 use crate::lock::{self, Locked};
 use crate::package_id::PackageId;
@@ -56,6 +57,17 @@ pub fn is_same(a: &Locked, b: &Locked) -> bool {
         _ if a.commit == b.commit => true,
         PackageId::Git(folder) => has_same_files(folder, &a.commit, &b.commit),
         PackageId::Set(_) | PackageId::GameIn(_) => false,
+    }
+}
+
+/// Whether `new` was made from `old`. No, if there's no telling.
+pub fn has(new: &Locked, old: &Locked) -> bool {
+    let place = |its: &Locked| its.from.clone().unwrap_or_else(|| its.name.clone());
+    match (place(new), place(old)) {
+        (PackageId::Git(new_in), PackageId::Git(old_in)) if new_in.repo() == old_in.repo() => {
+            git_history::has(new_in.repo(), &new.commit, &old.commit).unwrap_or(false)
+        }
+        _ => false,
     }
 }
 

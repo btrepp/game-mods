@@ -1,11 +1,27 @@
 //! Which commits came before which, going by git itself rather than by their dates.
 
+use crate::dirs;
 use crate::git::{self, Repo};
 use crate::git_object::{self, ObjectId};
 use crate::git_pack;
 use crate::link::Link;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::collections::BTreeMap;
+
+/// Whether `new` was made from `old`, maybe with others in between.
+pub fn has(repo: &Link, new: &ObjectId, old: &ObjectId) -> Result<bool> {
+    // It never changes, and the game may be starting without a connection next time.
+    let known = dirs::cache()?.join(format!("{old}-in-{new}"));
+    if let Ok(known) = std::fs::read(&known) {
+        return Ok(known == b"yes");
+    }
+    // Asked for the old one by somebody with the new one, a server has nothing to send.
+    let has = git_pack::count(&missing(repo, old, new)?)? == 0;
+    std::fs::create_dir_all(dirs::cache()?)?;
+    let answer = if has { "yes" } else { "no" };
+    std::fs::write(&known, answer).with_context(|| known.display().to_string())?;
+    Ok(has)
+}
 
 /// Those after `old`, up to `new`. The oldest first, and a merge counts as one.
 pub fn since(repo: &Link, old: &ObjectId, new: &ObjectId) -> Result<Vec<ObjectId>> {
