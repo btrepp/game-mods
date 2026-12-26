@@ -5,7 +5,7 @@ use crate::config;
 use crate::dirs;
 use crate::self_update;
 use crate::update_sets;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use std::fs::File;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -51,16 +51,43 @@ fn if_due(config: &Path) -> Result<()> {
     Ok(())
 }
 
-/// The sets come first, as after that this may not be the newest modset any more.
+/// modset comes first, and then the new one does the sets, as they can need it.
 pub fn run(config: &Path, steam: Option<&Path>) -> Result<()> {
-    let sets = update_sets::run(config, steam);
-    let preferences = config::preferences(config)?;
+    // Once it's replaced, there's no telling where it was.
     let own = std::env::current_exe()?.canonicalize()?;
+    let modset = newer_modset(config, &own);
+    let sets = match modset {
+        Ok(true) => with_new(&own, config, steam),
+        Ok(false) | Err(_) => update_sets::run(config, steam),
+    };
+    modset.and(sets)
+}
+
+/// Whether there was one.
+fn newer_modset(config: &Path, own: &Path) -> Result<bool> {
+    let preferences = config::preferences(config)?;
     // If it can't, it's for nix, or whatever else installed it.
-    if preferences.auto_update && self_update::can_replace(&own) {
-        self_update::run(&preferences.channel)?;
+    if !preferences.auto_update || !self_update::can_replace(own) {
+        return Ok(false);
     }
-    sets
+    self_update::run(&preferences.channel)
+}
+
+fn with_new(own: &Path, config: &Path, steam: Option<&Path>) -> Result<()> {
+    let mut command = Command::new(own);
+    command.args(["auto-update", "--config"]).arg(config);
+    if let Some(steam) = steam {
+        command.arg("--steam").arg(steam);
+    }
+    if command
+        .status()
+        .context("starting the new modset")?
+        .success()
+    {
+        Ok(())
+    } else {
+        bail!("the new modset couldn't update the sets")
+    }
 }
 
 /// A time in the future is from a clock that was wrong.

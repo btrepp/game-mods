@@ -13,13 +13,14 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-pub fn run(channel: &Channel) -> Result<()> {
+/// Whether it's another one now.
+pub fn run(channel: &Channel) -> Result<bool> {
     let own = std::env::current_exe()?.canonicalize()?;
     let same = || say!("modset is already the newest from {}", channel.as_str());
     let url = match channel::newest(channel)? {
         Newest::Release(url) if known()? == Some(from(&url, &std::fs::read(&own)?)) => {
             same();
-            return Ok(());
+            return Ok(false);
         }
         Newest::Release(url) | Newest::File(url) => url,
     };
@@ -28,7 +29,7 @@ pub fn run(channel: &Channel) -> Result<()> {
     if std::fs::read(&own)? == new {
         remember(&from(&url, &new))?;
         same();
-        return Ok(());
+        return Ok(false);
     }
     replace(&own, &new).with_context(|| {
         format!(
@@ -37,7 +38,8 @@ pub fn run(channel: &Channel) -> Result<()> {
         )
     })?;
     say!("modset is now the one from {url}");
-    remember(&from(&url, &new))
+    remember(&from(&url, &new))?;
+    Ok(true)
 }
 
 /// Which download a program came from, to not get that again only to see that it's the same.

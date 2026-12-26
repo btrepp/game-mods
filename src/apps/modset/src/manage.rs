@@ -36,7 +36,7 @@ pub fn run(asked: &Manage) -> Result<()> {
         }
         Task::AutoUpdate => auto_update::run(config, asked.steam.as_deref()),
         Task::Lock(folder, only) => lock_folder::run(config, folder, only.as_ref()),
-        Task::SelfUpdate => self_update::run(&config::preferences(config)?.channel),
+        Task::SelfUpdate => self_update::run(&config::preferences(config)?.channel).map(|_| ()),
         Task::Add(set, package) => add(config, set, package),
         Task::Remove(set, package) => {
             config::set(config, set)?; // before making one
