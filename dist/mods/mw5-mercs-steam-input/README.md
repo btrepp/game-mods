@@ -1,72 +1,50 @@
 # mw5-mercs-steam-input
 
-Native Steam Input for **MechWarrior 5: Mercenaries** (Steam, Linux / SteamOS via Proton).
-The game itself only reads an Xbox pad (XInput). This mod gives it a Steam Input action
-set of its own, like a game with built-in support:
-
-- every game control is a named Steam action, including the keyboard-only ones (fire
-  groups 5-6, heat override, MASC, night vision, ECM, power, free look, arm lock,
-  throttle steps, ...): bind them to grips, trackpads or anything else in Steam's editor;
-- gyro aim feeds the game's own mouse-look, so the game stays in controller mode (Xbox
-  prompts, pad HUD) while you aim with gyro;
-- two action sets, switched with the game: **Piloting** (in the cockpit) and **Menu**
-  (front end, hangar, pause).
-
-Works with any controller Steam supports. The default layout is made for the Steam
-Controller; on other pads, place the extra actions yourself.
+Native Steam Input for MechWarrior 5: Mercenaries: Steam's controller settings show the game's own actions, even ones that
+only had a key. The default layout has gyro aim, and the game stays in controller mode while you use it.
 
 ## Install
 
-With [modset](../../../src/apps/modset/README.md), run:
+Start the game once first, so that it has its settings. Then, with [modset](https://btrepp.github.io/game-mods/):
 
 ```
 modset add mw5-mercs git+https://github.com/btrepp/game-mods#dist/mods/mw5-mercs-steam-input
 modset apply mw5-mercs
 ```
 
-If you installed an older version with its `install.sh`, run that with `--uninstall` first.
+- Works with any controller that Steam Input is on for. For Xbox and generic pads, turn that on in the game's Properties >
+  Controller.
+- If you already had a layout of your own for the game, pick the mod's in Steam's controller settings. The old one's buttons don't
+  work any more. The mod's is "MechWarrior 5: Mercenaries (game-mods)".
 
-In Steam, pick the layout "MechWarrior 5: Mercenaries (game-mods)" if it isn't already.
+## Controls
 
-## Default layout (Steam Controller)
+The layout is made for the Steam Controller. On other pads, place the extra actions yourself. Menus use the plain pad.
 
-| Input | Piloting |
+| Piloting | Pad |
 |---|---|
-| Left stick | Throttle / turn |
-| Right stick | Torso / aim |
-| Gyro (thumb on right stick or pad, or on A/B/X/Y) | Aim |
-| LT / RT / LB / RB | Fire groups 1 / 2 / 3 / 4 |
-| A / B / X / Y | Full stop, interact / close command panel / cycle zoom / center legs |
-| L3 / R3 | Jump jets / target nearest at crosshair |
-| D-pad | Command panel |
-| Upper grips | Previous / next hostile target |
-| Lower grips | Toggle view (left) / night vision (right) |
-| Right pad (4-way click) | Free look (hold) / arm lock (hold) / center torso / clear target |
-| Left pad (touch menu, 3x3) | Night vision, toggle view, objectives / override, MASC, ECM / power, arm lock, throttle decay |
-
-The pad buttons match the game's own gamepad defaults.
+| Throttle and turn / Torso | left / right stick |
+| Gyro aim | touch the right stick or pad, or hold A/B/X/Y |
+| Fire group 1 / 2 / 3 / 4 | LT / RT / LB / RB |
+| Full stop / Interact, close command panel / Cycle zoom / Center legs | A / B / X / Y |
+| Jump jets / Target nearest | L3 / R3 |
+| Command panel | D-pad |
+| Previous / Next hostile target | upper grips |
+| Toggle view / Night vision | left / right lower grip |
+| Free look (hold) / Arm lock (hold) / Center torso / Clear target | click the right pad ↑ → ↓ ← |
+| Night vision, toggle view, objectives / override, MASC, ECM / power, arm lock, throttle decay | left pad: a 3×3 menu |
 
 ### In VR
 
-Steam's touch menu labels aren't drawn in a headset, so while UEVR runs in the game the
-bridge switches on a VR layer (`PilotingVR`) that only changes what needs the screen.
-A hold is half a second (power: 0.8 s) and replaces the tap:
+Steam's menus don't show in a headset, so these change while UEVR runs. Hold for half a second, or 0.8 for power.
 
-| Input | Tap / hold |
-|---|---|
-| Left pad (4-way click) | Objectives / MASC / ECM / arm lock (up / right / down / left) |
-| View | Battle grid / recenter VR (F9, UEVR) |
-| Lower left grip | Toggle view / power up or shut down |
-| Lower right grip | Night vision / Ares menu (F8, MechWarriorVR) |
-| D-pad up / down | Command panel / throttle decay, heat override |
-| D-pad right / left | Command panel / next, previous lancemate (`.` `,`, MechWarriorVR) |
+| Pad | Tap | Hold |
+|---|---|---|
+| Left pad ↑ → ↓ ← | Objectives / MASC / ECM / arm lock | |
+| View | Battle grid | Recenter VR |
+| Left lower grip | Toggle view | Power |
+| Right lower grip | Night vision | MechWarriorVR's menu |
+| D-pad ↑ / ↓ | Command panel | Throttle decay / heat override |
+| D-pad → / ← | Command panel | Next / previous lancemate |
 
-Everything else is the default layout. Layouts saved before this layer existed don't have
-it: pick the layout "MechWarrior 5: Mercenaries (game-mods)" again.
-
-## How it works
-
-The same steam-input-bridge as the MW5 Clans mod, installed as `xinput1_3.dll` (the name
-this game imports) with a Proton DLL override. A UE4SS script tells it the game mode
-and where the game's input bindings live; the bridge calls the game's own handlers
-for keyboard-only actions. Details: [FINDINGS.md](../../../src/mods/mw5-mercs-steam-input/FINDINGS.md).
+[How it works](../../../src/mods/mw5-mercs-steam-input/FINDINGS.md)

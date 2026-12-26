@@ -1,34 +1,20 @@
 # stage-tour-random-song
 
-Press **Select** in STAGE TOUR's song list to jump to a random song. It only moves the
-highlight: you still pick the song yourself. On a PlayStation guitar Select is the **Share**
-button.
+Press **Select** in STAGE TOUR's song list to jump to a random song. On a PlayStation guitar that's **Share**. You still
+start the song yourself.
 
-- Picks from the songs listed now, so search and filters count.
-- It's a shuffle: no song repeats until every listed song has come up. It starts over each
-  time the song list opens, and when the number of listed songs, the search text or the sort
-  order changes.
-- Never starts a song; doesn't touch scores, saves or the network.
-
-Made for the **native Linux build**, so don't switch the game to Proton for this. The mod is plain
-.NET, so it should also work on Windows, but nobody has tried.
+- It picks from the songs that are listed, so search and filters count.
+- No song comes up twice until all of them have.
 
 ## Install
 
-With [modset](../../../src/apps/modset/README.md), run:
+With [modset](https://btrepp.github.io/game-mods/):
 
 ```
 modset add stage-tour git+https://github.com/btrepp/game-mods#dist/mods/stage-tour-random-song
 modset apply stage-tour
 ```
 
-If you installed an older version with its `install.sh`, run that with `--uninstall --all` first.
+On Linux, use the game's own Linux version and not Proton. The first start takes longer.
 
-The first start takes longer: BepInEx downloads Unity's base libraries and generates its
-interop files.
-
-Change the button in `BepInEx/config/stage-tour-random-song.cfg`.
-
-## Uninstall
-
-`modset unapply stage-tour`. No original game files are changed.
+To change the button, edit `BepInEx/config/stage-tour-random-song.cfg`.

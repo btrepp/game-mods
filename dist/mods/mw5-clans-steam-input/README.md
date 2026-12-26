@@ -1,114 +1,60 @@
-# MechWarrior 5: Clans: native Steam Input
+# mw5-clans-steam-input
 
-Makes MechWarrior 5: Clans a **native Steam Input game**: Steam's controller settings show the game's own
-actions (Jump, Fire, ...) in an action set, and a default layout is ready out of the box,
-with gyro aiming.
+Native Steam Input for MechWarrior 5: Clans: Steam's controller settings show the game's own actions, even ones that only
+had a key, and the default layout has gyro aim.
 
-How: a small replacement `xinput1_4.dll` ([steam-input-bridge](../../../src/apps/steam-input-bridge/))
-reads Steam's actions. The pad's controls reach the game as Xbox buttons and sticks; the
-rest (gyro aim, fire groups 3/4/6, center torso, throttle presets, ...) call the game's own
-input handlers directly, so they need no keyboard or mouse and the prompts stay on gamepad.
+## Install
 
-## Install (Linux / SteamOS)
-
-With [modset](../../../src/apps/modset/README.md), run:
+Start the game once first, so that it has its settings. Then, with [modset](https://btrepp.github.io/game-mods/):
 
 ```
 modset add mw5-clans git+https://github.com/btrepp/game-mods#dist/mods/mw5-clans-steam-input
+modset add mw5-clans git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-console-mode
 modset apply mw5-clans
 ```
 
-If you installed an older version with its `install.sh`, run that with `--uninstall` first.
+The [second one](../../../src/mods/mw5-clans-console-mode/) keeps the prompts on controller while you aim with gyro.
 
-Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled for (for Xbox
-or generic pads, turn Steam Input on in the game's Properties → Controller).
+- Works with any controller that Steam Input is on for. For Xbox and generic pads, turn that on in the game's Properties >
+  Controller.
+- If you already had a layout of your own for the game, pick the mod's in Steam's controller settings. The old one's buttons don't
+  work any more.
 
-**Gyro aim:** in the cockpit (Piloting set), gyro aims as mouse while your thumb rests on the
-right stick or right pad (Steam's default). Install [mw5-clans-console-mode](../../../src/mods/mw5-clans-console-mode/)
-too: without it, every gyro movement flips the game's prompts to keyboard and back.
-[verified with a virtual Steam Controller: torso follows gyro; prompts stay gamepad with
-console mode, flip without it]
+## Controls
 
-**If you had your own layout for this game** (made before the mod), Steam keeps using it, and
-it sends Xbox buttons the game no longer listens to. In the game's controller settings, pick the
-mod's layout (it shows as the official/developer layout) instead.
+The layout is made for the Steam Controller. On other pads, place the extra actions yourself. Steam switches between these
+sets as you play, and menus use the plain pad.
 
-## Action sets follow the game
-
-Steam switches the action set with what the game is doing, so each mode can have its own
-bindings (and gyro, labels, ...) in Steam's controller settings:
-
-| game mode | action set |
-|---|---|
-| cockpit | Piloting |
-| command wheel open | Radial |
-| battle grid | Battlegrid |
-| menus, pause, cinematics | Menu |
-
-The mode comes from the game's own state (a small [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS)
-script, `SteamInputState`), not from tracking buttons, so it can't
-drift out of sync. The UE4SS hooks that crash this game are turned off (see FINDINGS.md).
-
-## Default controls
-
-The defaults match the game's own gamepad controls in every set.
-
-| Piloting | pad |
+| Piloting | Pad |
 |---|---|
 | Throttle / Torso | left / right stick |
-| Fire group 1 / 2 | RT / LT |
-| Jump jets / Back-cancel / Full stop / Center legs | A / B / X / Y |
-| Fire group 5 / Weapon swap | LB / RB |
+| Gyro aim | touch the right stick or pad, or hold A/B/X/Y |
+| Fire group 1 / 2 / 5 | RT / LT / LB |
+| Fire group 3 / 4 / 6 | the same, while you hold RB or a lower grip |
+| Jump jets / Back / Full stop / Center legs | A / B / X / Y |
 | Target nearest / Cycle zoom | L3 / R3 |
+| Previous / Next hostile target | upper grips |
 | Command wheel / Toggle view / Scan / Edit weapon groups | D-pad ↑ → ↓ ← |
-| Pause menu / Battle grid | Start / Back |
-| Gyro aim (torso) | gyro, while the right thumb touches the stick or pad, or holds A/B/X/Y |
-| Fire groups 3 / 4 / 6 | hold a lower back grip (or RB): RT / LT / LB fire 3 / 4 / 6 |
-| Previous / Next hostile target | back grips, upper left / right |
-| Free look (hold) / Center torso / Arm lock (hold) / Clear target | right trackpad click ↑ → ↓ ← (4-way) |
-| Heat override, MASC, Night vision / ECM, Power, Objectives / Throttle full, 50%, Arm lock | left trackpad: 3×3 touch menu (rest a thumb to see it, click) |
-| Fire groups 3 / 4 / 6 directly, MASC (hold), friendly target, zoom in/out, HUD, throttle decay, formation speed, throttle 10–90% | unbound: place in Steam |
+| Free look (hold) / Center torso / Arm lock (hold) / Clear target | click the right pad ↑ → ↓ ← |
+| Heat override, MASC, night vision / ECM, power, objectives / full throttle, 50%, arm lock | left pad: a 3×3 menu |
+| Pause / Battle grid | Menu / View |
 
-| Radial | pad |
+| Command wheel | Pad |
 |---|---|
 | Select / Throttle | right / left stick |
 | Confirm / Back / Close | RT / B / D-pad ↑ |
 
-| Battlegrid | pad |
+| Battle grid | Pad |
 |---|---|
 | Camera / Cursor | left / right stick |
 | Zoom out / in | LT / RT |
-| Select-attack-move / Close / Legend | A / B / Y |
+| Select, attack or move / Close / Legend | A / B / Y |
 | Air strike / Pause | LB / RB |
 | Hold fire / Form on me | L3 / R3 |
 | Lance slots 1-4 | D-pad ↑ → ↓ ← |
-| Back to cockpit | Back |
+| Back to the cockpit | View |
 
-Menu is the plain pad (Navigate, Confirm A, Back B, tabs LB/RB, ...).
+Change any of them in Steam's controller settings. More actions are there to place, like throttle steps, zoom and the HUD.
+Direct lance orders (F1-F5) aren't: use the command wheel or the battle grid.
 
-Why it's laid out this way (Steam Controller): the triggers, bumpers and face buttons keep
-the game's own pad layout. The back grips get only controls that are harmless if squeezed
-by accident in a tense moment (the weapon group switch and target cycling), never
-anything that fires, costs heat or moves the aim. The right trackpad is under the aiming
-thumb, so its clicks keep gyro aim on; the left one lifts the driving thumb (throttle
-stays set), so it holds the occasional controls.
-
-Every game control the bridge can call is a Steam action. The Xbox buttons do what they do
-in the game's own pad mode; the keyboard-only controls go on the back grips and trackpads by
-usefulness (targeting, fire groups, heat, MASC first; throttle presets and HUD last). Lance
-orders (F1–F5), switch mech, air strike and cancel orders can't be called yet: use the
-command wheel / battle grid.
-
-Pause (Start), Back (B), Battle grid (Back) and Command wheel (D-pad ↑) are one Steam action
-each, shared by the sets they appear in: rebinding one moves it everywhere.
-
-Change anything in Steam's controller settings for the game; it edits the game's actions,
-not keys. The sets and the default layout come from [`steam-input.toml`](../../../src/mods/mw5-clans-steam-input/steam-input.toml).
-
-**Tested:** with a virtual Steam Controller, gyro turns the torso through the game's
-mouse-look handler at about 1:1 (10° of controller turn → 11° of torso), pitch the right
-way up, and the upper-left grip centers the torso. With a virtual pad, the sets switch with the game (menus → cinematic →
-cockpit → wheel → battle grid → pause and back), and each set's buttons work in its mode.
-Night vision (bound only on release in the game) and Throttle 50% work through the bridge,
-and the shared actions fire in every set. The trackpad defaults (touch menu included) show in Steam's layout
-view but are untested (the virtual controller's trackpad doesn't reach Steam yet). Not yet playtested by hand.
+[How it works](../../../src/mods/mw5-clans-steam-input/FINDINGS.md)

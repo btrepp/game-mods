@@ -43,13 +43,7 @@ silently ignored, so you write the game's autosave file and reload it. Back up t
 Layout URLs are `template://…` (Valve templates), `workshop://…` (community/personal) and
 `autosave:///path/file.vdf` (a game's own edited layout).
 
-**Status:** verified against a live Dec 2026 Steam client (SteamOS, 2026 Steam Controller):
-`targets`, `api`, `eval`, `current`, `select`, `path`, and `reload`. Pragmata was switched to
-a Valve template and back, and a rewritten autosave file was reloaded, all with no Steam
-restart. Steam fired its "active config loaded" event each time, and the file was
-byte-identical afterwards.
-
-Notes from testing:
+Good to know:
 - **Controller index:** it's per connection, not per type. On a Steam Machine with one
   Steam Controller it was `1`, and `current` on other indexes reports
   `bConfigurationEnabled: false`. Try `--controller 0..3`.

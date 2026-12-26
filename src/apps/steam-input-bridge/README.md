@@ -1,4 +1,4 @@
-# steam-input-bridge (prototype)
+# steam-input-bridge
 
 A replacement `xinput1_4.dll` that makes a game a **native Steam Input** game while the game
 keeps reading an ordinary Xbox pad:
@@ -21,7 +21,7 @@ Proton it needs `"xinput1_4"="native,builtin"` in the prefix `user.reg`. Per gam
   target, below), optional `state <word> <ActionSet>` lines, and an optional
   `vr-layer <ActionSetLayer>` line: while UEVR (a VR mod for Unreal games) is loaded in the
   game, the bridge activates that layer on every pad (for controls that must work without
-  seeing Steam's overlay, which isn't drawn in the headset). [unverified: on a real headset]
+  seeing Steam's overlay, which isn't drawn in the headset).
 
 Steam opens the manifest and layouts itself, from the path that the bridge gives it. It doesn't see what modset layers
 over a game's folder, so our mods use the first place.
@@ -52,19 +52,10 @@ active, so an inactive set never zeroes a stick. MW5 uses a UE4SS script for thi
 Other pads, and pad 0 when Steam Input isn't active, pass through to the real XInput.
 Logs to `steam_input_bridge.log` next to the executable.
 
-**Status:** works end to end (MW5, Dec 2026, Proton, desktop Steam). The DLL loads,
-`SteamInput()->Init` succeeds, Steam accepts the manifest and resolves the action set and all 18
-actions. A virtual Xbox pad ([`../virtual-xpad/`](../virtual-xpad/)) pressing A/B/X/Y came out
-as XInput A/B/X/Y in the game's own `XInputGetState` calls, and MW5 showed its gamepad "(A) Skip"
-prompt in response. **PRAGMATA** (RE Engine, SteamOS) works the same way: a virtual A press
-took it from "Press any button" to the main menu. No REFramework plugin is needed for input.
-Played through PRAGMATA on a real Steam Controller: buttons, sticks, triggers, gyro
-(mouse, outside the bridge) and rumble. [verified]
-
 - Rumble: `XInputSetState` on pad 0 is kept and sent with `TriggerVibration` from the
-  polling thread (Steam's API isn't thread-safe). [verified, PRAGMATA]
+  polling thread (Steam's API isn't thread-safe).
 - Every connected controller drives pad 0: Steam can keep listing a stale controller first
-  after a reconnect. [verified, MW5 with the fake controller]
+  after a reconnect.
 
 Testing notes:
 - Games may ask `XInputGetCapabilities` before ever reading state (PRAGMATA does), so Steam

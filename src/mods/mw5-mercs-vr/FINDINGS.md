@@ -114,3 +114,12 @@ once or indirectly, [unverified] believed.
   MechBay_DeploymentScreen's override has no MapBuildData (baked lighting). [seen]
 - The InstantActionSceneManager override, the one that broke Instant Action, is dropped by
   the patch (see above). [verified]
+
+## What the mod is made of
+
+- The UEVR profile is MechWarriorVR's settings with motion controllers off (`profile/`), plus their plugins built from
+  source ([sicsix/MW5-UEVR-Plugins](https://github.com/sicsix/MW5-UEVR-Plugins), MIT, pinned). `plugins/clang.patch` makes
+  them build with clang.
+- `HudContrast` draws the HUD with the base game's cockpit material instead of MechWarriorVR's glow.
+- The engine's own VR (`Oculus` and `OpenVR` in `Engine/Binaries/ThirdParty`) is hidden. If mods are copied in, apply again
+  after Steam verifies the game's files.

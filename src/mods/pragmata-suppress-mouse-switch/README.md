@@ -1,30 +1,20 @@
 # pragmata-suppress-mouse-switch
 
-Stops mouse input from switching PRAGMATA out of controller mode. You keep controller buttons,
-prompts, and movement, and the camera still takes mouse movement, including while aiming down
-sights. The main use is Steam Input **gyro → mouse**. Without this mod, the game flips between
-controller and keyboard/mouse modes: prompts flicker, movement breaks with mixed input, and ADS
-ignores the mouse.
+Keeps PRAGMATA in controller mode when the mouse moves, so you can aim with gyro as a mouse. Without it, prompts flicker,
+movement breaks, and aiming down sights ignores the mouse.
 
-**Game builds:** tested on Steam build 24543093. The script hooks specific game
-functions, so a game update can break it.
+## Install
 
-## Install (Linux / SteamOS)
-
-With [modset](../../apps/modset/README.md), run:
+With [modset](https://btrepp.github.io/game-mods/):
 
 ```
 modset add pragmata git+https://github.com/btrepp/game-mods#src/mods/pragmata-suppress-mouse-switch
 modset apply pragmata
 ```
 
-If you installed an older version with its `install.sh`, run that with `--uninstall` first.
+Use it with [pragmata-steam-input](../../../dist/mods/pragmata-steam-input/), or with Steam's Gamepad with Gyro to Mouse template.
 
-In Steam Input use the **Gamepad** template with **Gyro → Mouse**.
+- Gyro stops while REFramework's menu is open. Insert closes it.
+- A game update can break it.
 
-**Note:** if REFramework's menu is open, it captures the mouse, and the gyro stops working
-in game. Toggle the menu with Insert.
-
-## How it works
-
-See [FINDINGS.md](FINDINGS.md).
+[How it works](FINDINGS.md)

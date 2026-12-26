@@ -167,3 +167,10 @@ table silently dropping the rest: fixed.)
   input component in the cockpit (the controller's, the pawn's and `KelScanInputComponent`,
   the only three): the game reads them some other way. [seen] Not reachable by the bridge
   yet; the command wheel gives the same orders.
+
+## Why the default layout is this way
+
+- Triggers, bumpers and face buttons keep the game's own pad layout.
+- The right pad is under the aiming thumb, so its clicks keep gyro on. The left pad takes the thumb off the throttle, so it
+  has what's needed less often.
+- 10° of controller turn is about 11° of torso, through the game's mouse look. [verified, fake controller]

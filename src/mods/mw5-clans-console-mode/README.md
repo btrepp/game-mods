@@ -1,35 +1,17 @@
 # mw5-clans-console-mode
 
-Gyro-to-mouse aiming with a Steam Controller (or any Steam Input gyro), without the prompt
-flickering and dropped inputs.
-
-**Why it flickers:** the game tracks one input type (keyboard+mouse or gamepad). Gyro-to-mouse
-sends mouse movement while you use the sticks and buttons, so the type flips back and forth,
-swapping glyphs and dropping input.
-
-**The fix:** the game ships a developer setting, `MW.ShowAsConsole`, that forces the input type
-to gamepad (see [FINDINGS.md](FINDINGS.md)). With it set to 1, you keep controller glyphs,
-gyro-to-mouse still aims, and you get the console (throttle) control scheme.
-
-**Game builds:** tested on Steam build 21801410. It's a config setting, so
-it isn't likely to break.
+Keeps MechWarrior 5: Clans in controller mode when the mouse moves, so you can aim with gyro as a mouse. Without it, prompts
+flicker and inputs drop. It turns on a setting of the game's own, which also gives you the console throttle controls.
 
 ## Install
 
-Launch the game once.
-
-With [modset](../../apps/modset/README.md), run:
+Start the game once first, so that it has its settings. Then, with [modset](https://btrepp.github.io/game-mods/):
 
 ```
 modset add mw5-clans git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-console-mode
 modset apply mw5-clans
 ```
 
-If you installed an older version with its `install.sh`, run that with `0` first.
+Use it with [mw5-clans-steam-input](../../../dist/mods/mw5-clans-steam-input/), or with Steam's Gamepad with Gyro to Mouse template.
 
-Controller: the default Steam Input layout plus **Gyro → Mouse**. Nothing else needs remapping.
-
-## Ideas
-
-- A Steam Workshop mod (official Clans mod editor): a Blueprint that runs
-  `MW.ShowAsConsole 1` at startup, so it's one click for anyone.
+[How it works](FINDINGS.md)
