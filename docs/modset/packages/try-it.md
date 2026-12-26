@@ -1,6 +1,12 @@
 # Try it before you publish
 
-Make a set that uses your folder instead of the package's address. Save this as `song-timer-test.toml`
+If your mod requires others, or names a game, [lock their versions](publish.md#lock-its-versions) first:
+
+```
+modset lock /home/me/song-timer
+```
+
+Then make a set that uses your folder instead of the package's address. Save this as `song-timer-test.toml`
 [with your sets](../sets/README.md#where-sets-are):
 
 ```toml
