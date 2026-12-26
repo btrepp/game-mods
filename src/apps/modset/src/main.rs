@@ -310,7 +310,7 @@ fn update(
     let collect::Collected {
         mut wanted,
         replaced,
-    } = collect::files(&chosen, homes, overrides)?;
+    } = collect::files(&chosen, packages, homes, overrides)?;
     report::replaced(&replaced);
     edits::make(
         &mut wanted,

@@ -22,6 +22,37 @@ Size = 3
 
 Your values win over theirs, and a player's set wins over yours.
 
+## Changing a file of theirs
+
+There are three ways. Use the first that can do it:
+
+1. **Set its values**, as above, if their package has it in its `[settings]`.
+2. **Edit it with a [tool](tool.md)**, so that the rest of the file stays theirs. ini and JSON files don't have to be in
+   their `[settings]` for that:
+
+   ```toml
+   [requires]
+   big-notes = "git+https://github.com/someone/song-mods#big-notes"
+   ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
+
+   [[platform.any.edits]]
+   file = "BepInEx/plugins/big-notes/layout.ini"
+   tool = "ini"
+   args.Display = { Size = 3 }
+   ```
+
+3. **Replace it.** Have a file of your own go to the same place:
+
+   ```toml
+   [platform.any]
+   files."layout.txt" = "BepInEx/plugins/big-notes/layout.txt"
+   ```
+
+   Yours is used, as your mod requires theirs, and `plan` says so. You won't get their later changes to that file, so
+   look at it again when you [move to a newer version](#when-theirs-changes).
+
+All of these work in a [set](../sets/README.md) too, so you can try it there first.
+
 ## Compatibility fixes
 
 Say a game update broke the mod, and its author is away. If you can fix the file, share the fix as a patch,

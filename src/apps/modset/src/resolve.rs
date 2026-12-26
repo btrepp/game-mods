@@ -25,7 +25,7 @@ struct Wanted {
 }
 
 /// The applied set, and everything it brings in. If it names a game, that goes over what its mods
-/// say. `package` also gets the version that whatever led to it wants, and others may want another. What's `off` stays out, with what only that requires. Loops are fine: order doesn't matter, because packages never overwrite each other's files.
+/// say. `package` also gets the version that whatever led to it wants, and others may want another. What's `off` stays out, with what only that requires. Loops are fine: order doesn't matter, because who requires whom settles whose file is used.
 pub fn packages(
     set: &PackageId,
     off: impl Fn(&PackageId) -> bool,

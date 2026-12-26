@@ -13,6 +13,7 @@ use crate::over::{self, Claim, Replaced};
 use crate::own_files;
 use crate::package_id::PackageId;
 use crate::platform::{AllChosen, Chosen};
+use crate::resolve::Packages;
 use crate::unpack::Archive;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
@@ -42,13 +43,18 @@ pub type WantedFiles = BTreeMap<Dest, Wanted>;
 
 pub struct Collected {
     pub wanted: WantedFiles,
-    /// Files that aren't used, as the set has another mod's go over them.
+    /// Files that aren't used, as another mod's go over them.
     pub replaced: Replaced,
 }
 
-pub fn files(packages: &AllChosen, homes: &Homes, choices: &Choices) -> Result<Collected> {
+pub fn files(
+    chosen: &AllChosen,
+    packages: &Packages,
+    homes: &Homes,
+    choices: &Choices,
+) -> Result<Collected> {
     let mut claims: BTreeMap<Dest, Vec<Claim>> = BTreeMap::new();
-    for (id, chosen) in packages {
+    for (id, chosen) in chosen {
         let choice = choices.get(id);
         if choice.is_some_and(|choice| choice.external) {
             continue;
@@ -65,7 +71,7 @@ pub fn files(packages: &AllChosen, homes: &Homes, choices: &Choices) -> Result<C
             claims.entry(path).or_default().push(claim);
         }
     }
-    over::settle(claims, choices)
+    over::settle(claims, packages, choices)
 }
 
 /// Files that the packages the player installed themselves should have, as far as they name them.

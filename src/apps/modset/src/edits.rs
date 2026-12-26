@@ -130,7 +130,8 @@ mod tests {
         }
         let choices = Choices::new();
         let chosen = platform::choose(&packages, &choices, None)?;
-        let Collected { mut wanted, .. } = collect::files(&chosen, &Homes::default(), &choices)?;
+        let Collected { mut wanted, .. } =
+            collect::files(&chosen, &packages, &Homes::default(), &choices)?;
         make(
             &mut wanted,
             &chosen,
@@ -165,6 +166,11 @@ mod tests {
         assert!(ends(&[&b, &c]).is_err(), "no order between packages");
         let after = format!("requires.p2 = 'git+https://t/r#p2'\n{c}");
         assert_eq!(ends(&[&b, &after])?, "bc", "one on top of the other");
+        let own = "platform.any.files.'c' = 'x/a.txt'";
+        let theirs = |mods: &[&str]| edited(dir.path(), mods);
+        assert_eq!(theirs(&[own])?, b"c", "its own file, not base's");
+        let on_own = format!("requires.p2 = 'git+https://t/r#p2'\n{b}");
+        assert_eq!(theirs(&[own, &on_own])?, b"cb", "an edit on top of that");
         let values = edit("x/a.txt", "join", "b").replace("with.a = 'b'", "args.k = [1, true]");
         assert_eq!(ends(&[&values])?, r#"{"k":[1,true]}"#);
         let error = ends(&[&b.replace("with.a", "with.b")]).err();

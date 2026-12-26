@@ -1,9 +1,11 @@
-//! Which package's file is used if several install the same one: the set has to say.
+//! Which package's file is used if several install the same one: what the set says, or else the one that
+//! requires the others. If neither settles it, the set has to say.
 
 use crate::choice::Choices;
 use crate::collect::{Collected, Wanted, WantedFiles};
 use crate::dest::Dest;
 use crate::package_id::PackageId;
+use crate::resolve::{self, Packages};
 use anyhow::{Result, bail};
 use std::collections::BTreeMap;
 
@@ -17,11 +19,15 @@ pub struct Claim<'a> {
     pub file: Wanted,
 }
 
-pub fn settle(claims: BTreeMap<Dest, Vec<Claim>>, choices: &Choices) -> Result<Collected> {
+pub fn settle(
+    claims: BTreeMap<Dest, Vec<Claim>>,
+    packages: &Packages,
+    choices: &Choices,
+) -> Result<Collected> {
     let (mut wanted, mut replaced) = (WantedFiles::new(), Replaced::new());
     for (path, claims) in claims {
         let ids: Vec<&PackageId> = claims.iter().map(|claim| claim.by).collect();
-        let winner = winner(&path, &ids, choices)?;
+        let winner = winner(&path, &ids, packages, choices)?;
         for claim in claims {
             if claim.by == winner {
                 wanted.insert(claim.path, claim.file);
@@ -35,11 +41,19 @@ pub fn settle(claims: BTreeMap<Dest, Vec<Claim>>, choices: &Choices) -> Result<C
 }
 
 /// The only one that no other here goes over.
-fn winner<'a>(path: &Dest, ids: &[&'a PackageId], choices: &Choices) -> Result<&'a PackageId> {
-    let is_over = |by: &PackageId, id: &PackageId| {
+fn winner<'a>(
+    path: &Dest,
+    ids: &[&'a PackageId],
+    packages: &Packages,
+    choices: &Choices,
+) -> Result<&'a PackageId> {
+    let says = |by: &PackageId, id: &PackageId| {
         choices
             .get(by)
             .is_some_and(|choice| choice.over.contains(id))
+    };
+    let is_over = |by: &PackageId, id: &PackageId| {
+        says(by, id) || (!says(id, by) && resolve::outranks(packages, by, id))
     };
     let on_top: Vec<&PackageId> = ids
         .iter()
@@ -69,9 +83,36 @@ mod tests {
     use crate::collect::Kind;
     use crate::content::{self, Content};
     use crate::digest;
+    use crate::manifest::{Origin, Package};
+
+    /// Each of these, with what it requires.
+    fn packages(requires: &[(&str, &str)]) -> Result<Packages> {
+        let package = |(name, needs): &(&str, &str)| {
+            let needs = needs.split_whitespace();
+            let needs = needs.map(|id| format!("requires.{id} = 'git+https://t/r#{id}'\n"));
+            let package = Package {
+                origin: Origin::Local(".".into()),
+                lock: Vec::new(),
+                manifest: toml::from_str(&format!(
+                    "description = ''\n{}",
+                    needs.collect::<String>()
+                ))?,
+            };
+            Ok((format!("git+https://t/r#{name}").try_into()?, package))
+        };
+        requires.iter().map(package).collect()
+    }
 
     /// Whose file is used, if all of these have it.
     fn used(names: &[&str], choices: &str) -> Result<(String, usize)> {
+        used_of(names, &[], choices)
+    }
+
+    fn used_of(
+        names: &[&str],
+        requires: &[(&str, &str)],
+        choices: &str,
+    ) -> Result<(String, usize)> {
         let ids = names
             .iter()
             .map(|name| format!("git+https://t/r#{name}").try_into())
@@ -89,7 +130,8 @@ mod tests {
             },
         };
         let claims = BTreeMap::from([(path.clone(), ids.iter().map(claim).collect())]);
-        let Collected { wanted, replaced } = settle(claims, &toml::from_str(choices)?)?;
+        let Collected { wanted, replaced } =
+            settle(claims, &packages(requires)?, &toml::from_str(choices)?)?;
         let file = wanted.get(&path).map(|file| file.content.clone());
         let file = file.map(content::into_bytes).transpose()?;
         Ok((String::from_utf8(file.unwrap_or_default())?, replaced.len()))
@@ -110,6 +152,37 @@ mod tests {
         assert!(used(&["a", "b"], "").is_err(), "it doesn't say");
         assert!(used(&["a", "b", "c"], a_b).is_err(), "not about c");
         assert!(used(&["a", "b"], &[a_b, b_a].concat()).is_err(), "a loop");
+        Ok(())
+    }
+
+    #[test]
+    fn a_mod_goes_over_what_it_requires() -> Result<()> {
+        let is = |name: &str, others| (format!("git+https://t/r#{name}"), others);
+        let chain = [("a", "b"), ("b", "c"), ("c", "")];
+        assert_eq!(used_of(&["a", "b"], &chain, "")?, is("a", 1));
+        assert_eq!(used_of(&["a", "c"], &chain, "")?, is("a", 1), "through b");
+        assert_eq!(used_of(&["a", "b", "c"], &chain, "")?, is("a", 2));
+        let b_a = "'git+https://t/r#b'.over = ['git+https://t/r#a']\n";
+        assert_eq!(
+            used_of(&["a", "b"], &chain, b_a)?,
+            is("b", 1),
+            "the set's say"
+        );
+        let both = [("a", "b c"), ("b", ""), ("c", "")];
+        assert!(
+            used_of(&["b", "c"], &both, "").is_err(),
+            "neither needs the other"
+        );
+        assert_eq!(
+            used_of(&["a", "b", "c"], &both, "")?,
+            is("a", 2),
+            "it settles it"
+        );
+        let ring = [("a", "b"), ("b", "a")];
+        assert!(
+            used_of(&["a", "b"], &ring, "").is_err(),
+            "each needs the other"
+        );
         Ok(())
     }
 }
