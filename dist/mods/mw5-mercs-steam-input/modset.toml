@@ -6,8 +6,8 @@ game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-ue4ss"
 
 [platform.windows-x64]
-source.url = "https://github.com/btrepp/game-mods/releases/download/mw5-mercs-steam-input-bf80a4c50f/mw5-mercs-steam-input.zip"
-source.sha256 = "1da1113cca05063868447b5ca9005bda080cd69c7f61801eaaf0b7d02866dc0e"
+source.url = "https://github.com/btrepp/game-mods/releases/download/mw5-mercs-steam-input-f9965e4cd9/mw5-mercs-steam-input.zip"
+source.sha256 = "d714edf6df8aca6a5e2527a2a049624862b8125eade3d79d9cd1a1b62ddeaf43"
 files."xinput1_3.dll" = "MW5Mercs/Binaries/Win64/xinput1_3.dll"
 files."controller_config" = "controller_config"
 files."ue4ss/Mods/SteamInputState" = "MW5Mercs/Binaries/Win64/ue4ss/Mods/SteamInputState"
