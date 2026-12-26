@@ -4,10 +4,11 @@
     python3 dist/lock-mods.py MOD...     # only these
 
 Like `modset lock`, but with what's committed here instead of what's on GitHub. One mod's lock has the commit of
-another, so this way a change that goes through several is a single push. Don't rebase or squash these commits, as the locks have their hashes.
+another, so this way a change that goes through several is a single push.
+
+Don't rebase or squash these commits, as the locks have their hashes.
 """
 
-import hashlib
 import subprocess
 import sys
 import tomllib
@@ -17,9 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "btrepp/game-mods"
 GIT = f"git+https://github.com/{REPO}#"
-HEADER = "# Written by modset. Run `modset lock` on this folder to pick the newest releases.\n\n"
-# In git's order, which is what the checksum goes by.
-FILES = ("game.toml", "modset.lock", "modset.toml")
+HEADER = "# Written by modset. Run `modset lock` on this folder to pick the newest versions.\n\n"
 
 
 def git(*args):
@@ -58,9 +57,7 @@ def committed(address):
         sys.exit(f"commit {path} first")
     commit, seconds = git("log", "-1", "--format=%H %ct", "--", path).split()
     date = datetime.fromtimestamp(int(seconds), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    entry = {"name": address, "date": date, "commit": commit, "url": f"https://github.com/{REPO}"}
-    files = [folder / name for name in FILES if (folder / name).exists()]
-    entry["sha256"] = hashlib.sha256(b"".join(file.read_bytes() for file in files)).hexdigest()
+    entry = {"name": address, "date": date, "commit": commit}
     return entry, lock_in(folder)
 
 
@@ -77,15 +74,13 @@ def lock(folder):
     for address, (_, its) in direct.items():
         for entry in its if address not in inner else []:
             other = found.get(entry["name"], entry)
-            found[entry["name"]] = max(entry, other, key=lambda e: (e.get("date", ""), e["sha256"]))
+            found[entry["name"]] = max(entry, other, key=lambda e: (e.get("date", ""), e["commit"]))
     found |= {address: entry for address, (entry, _) in direct.items()}
     return [found[name] for name in sorted(found)]
 
 
 def is_same(old, new):
     """Another commit alone isn't another version."""
-    if (old["name"], old["sha256"]) != (new["name"], new["sha256"]):
-        return False
     path = old["name"].removeprefix(GIT)
     return git("rev-parse", f"{old['commit']}:{path}") == git("rev-parse", f"{new['commit']}:{path}")
 
@@ -96,7 +91,7 @@ def write(folder):
     after = [before[e["name"]] if e["name"] in before and is_same(before[e["name"]], e) else e for e in lock(folder)]
     if after == list(before.values()):
         return False
-    keys = ("name", "date", "commit", "url", "sha256")
+    keys = ("name", "date", "commit")
     entries = ["".join(f'{key} = "{e[key]}"\n' for key in keys if key in e) for e in after]
     (folder / "modset.lock").write_text(HEADER + "\n".join(f"[[package]]\n{entry}" for entry in entries))
     return True

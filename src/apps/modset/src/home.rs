@@ -103,15 +103,15 @@ mod tests {
                 lock: Vec::new(),
                 manifest: toml::from_str(&format!("description = ''\n{text}"))?,
             };
-            packages.insert(format!("github:t/p{i}").try_into()?, package);
+            packages.insert(format!("git+https://t/r#p{i}").try_into()?, package);
         }
-        let id = "github:t/p0".to_owned().try_into()?;
+        let id = "git+https://t/r#p0".to_owned().try_into()?;
         let path = "a.dll".to_owned().try_into()?;
         Ok(resolve(&find(&packages)?, &id, &path)?.to_string())
     }
 
     fn requires(i: usize, place: &str) -> String {
-        format!("requires.p{i} = {{ mod = 'github:t/p{i}', in = '{place}' }}\n")
+        format!("requires.p{i} = {{ mod = 'git+https://t/r#p{i}', in = '{place}' }}\n")
     }
 
     const IN: &str = "in = { description = 'by the program', example = 'A/B' }\n";
@@ -125,7 +125,7 @@ mod tests {
         let nested = format!("{IN}{x}");
         assert_eq!(place(&[IN, &nested, &requires(1, "Z")])?, "Z/X/a.dll");
         assert!(place(&[IN, &x, &y]).is_err(), "they disagree");
-        let over = format!("{y}requires.p1 = 'github:t/p1'");
+        let over = format!("{y}requires.p1 = 'git+https://t/r#p1'");
         assert_eq!(place(&[IN, &x, &over])?, "Y/a.dll", "the outermost");
         let around = format!("{IN}{}", requires(1, "X"));
         assert!(place(&[&around, &nested]).is_err(), "a loop");
@@ -134,9 +134,9 @@ mod tests {
 
     #[test]
     fn says_in_if_and_only_if_it_takes_that() -> Result<()> {
-        let (x, plain) = (requires(0, "X"), "requires.p0 = 'github:t/p0'");
+        let (x, plain) = (requires(0, "X"), "requires.p0 = 'git+https://t/r#p0'");
         let files = "platform.any.files.a = 'a'";
-        let game = format!("game = 'github:t/g'\n{files}");
+        let game = format!("game = 'git+https://t/r#g'\n{files}");
         assert!(place(&[IN, plain]).is_err());
         assert!(place(&[IN, &x, plain]).is_err(), "each of them");
         assert!(place(&[files, plain]).is_err(), "it needs one");

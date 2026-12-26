@@ -75,7 +75,7 @@ fn add(config: &Path, set: &SetName, package: &PackageId) -> Result<()> {
 fn put(config: &Path, set: &SetName, package: &PackageId, mut keep: Vec<Locked>) -> Result<Picked> {
     let file = config::set_file(config, set);
     let found = fetch::package(package, &Want::Newest, None, &keep, config)?.package;
-    if let Origin::Download { locked, .. } = &found.origin {
+    if let Origin::Git { locked, .. } = &found.origin {
         keep.push((**locked).clone()); // so that it isn't looked up again
     }
     edit::file::<Manifest>(&file, |text| {

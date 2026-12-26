@@ -219,37 +219,47 @@ mod tests {
 
     fn fake(id: &PackageId, _: &Want) -> Result<Fetched> {
         let requires = match id.to_string().as_str() {
-            "github:t/song" => "menu loader",
-            "github:t/menu" => "loader",
-            "github:t/mixed" => "menu",
-            "github:t/unsettled" => "mixed menu",
-            "github:t/ping" => "pong",
-            "github:t/pong" => "ping",
-            "github:t/uses" => "both",
-            "github:t/loader" | "github:t/both" | "github:t/beside" | "github:t/wrong"
-            | "github:t/one" | "github:t/two" => "",
+            "git+https://t/r#song" => "menu loader",
+            "git+https://t/r#menu" => "loader",
+            "git+https://t/r#mixed" => "menu",
+            "git+https://t/r#unsettled" => "mixed menu",
+            "git+https://t/r#ping" => "pong",
+            "git+https://t/r#pong" => "ping",
+            "git+https://t/r#uses" => "both",
+            "git+https://t/r#loader"
+            | "git+https://t/r#both"
+            | "git+https://t/r#beside"
+            | "git+https://t/r#wrong"
+            | "git+https://t/r#one"
+            | "git+https://t/r#two" => "",
             other => bail!("no {other}"),
         };
         let mut text = match id.to_string().as_str() {
-            "github:t/one" => "description = ''\nsteam = 1\n",
-            "github:t/two" => "description = ''\nsteam = 2\n",
-            "github:t/song" | "github:t/menu" => {
-                "description = ''\ngame = 'github:t/one'\nplatform.any = {}\n"
+            "git+https://t/r#one" => "description = ''\nsteam = 1\n",
+            "git+https://t/r#two" => "description = ''\nsteam = 2\n",
+            "git+https://t/r#song" | "git+https://t/r#menu" => {
+                "description = ''\ngame = 'git+https://t/r#one'\nplatform.any = {}\n"
             }
-            "github:t/mixed" => "description = ''\ngame = 'github:t/two'\nplatform.any = {}\n",
-            "github:t/beside" => "description = ''\ngame = 'github:t/both'\n",
-            "github:t/both" => "description = ''\ngame = './game.toml'\n",
-            "github:t/wrong" => "description = ''\ngame = 'github:t/menu'\nplatform.any = {}\n",
+            "git+https://t/r#mixed" => {
+                "description = ''\ngame = 'git+https://t/r#two'\nplatform.any = {}\n"
+            }
+            "git+https://t/r#beside" => "description = ''\ngame = 'git+https://t/r#both'\n",
+            "git+https://t/r#both" => "description = ''\ngame = './game.toml'\n",
+            "git+https://t/r#wrong" => {
+                "description = ''\ngame = 'git+https://t/r#menu'\nplatform.any = {}\n"
+            }
             _ => "description = ''\nplatform.any = {}\n",
         }
         .to_owned();
         for name in requires.split_whitespace() {
-            text.push_str(&format!("requires.{name} = 'github:t/{name}'\n"));
+            text.push_str(&format!("requires.{name} = 'git+https://t/r#{name}'\n"));
         }
         let game = |text: &str| (File::Game, text.as_bytes().to_vec());
         let files = match id.to_string().as_str() {
-            "github:t/one" | "github:t/two" => vec![game(&text)],
-            "github:t/both" => vec![(File::Mod, text.into_bytes()), game("description = 'g'")],
+            "git+https://t/r#one" | "git+https://t/r#two" => vec![game(&text)],
+            "git+https://t/r#both" => {
+                vec![(File::Mod, text.into_bytes()), game("description = 'g'")]
+            }
             _ => vec![(File::Mod, text.into_bytes())],
         };
         Ok(fetched(definition::read(&files)?, Origin::Local("".into())))
@@ -263,39 +273,51 @@ mod tests {
     fn follows_mods_that_need_mods_once() -> Result<()> {
         let names = |p: &Packages| p.keys().map(ToString::to_string).collect::<Vec<_>>();
         assert_eq!(
-            names(&resolve("github:t/song")?),
+            names(&resolve("git+https://t/r#song")?),
             [
-                "github:t/loader",
-                "github:t/menu",
-                "github:t/one",
-                "github:t/song"
+                "git+https://t/r#loader",
+                "git+https://t/r#menu",
+                "git+https://t/r#one",
+                "git+https://t/r#song"
             ]
         );
         assert_eq!(
-            names(&resolve("github:t/ping")?),
-            ["github:t/ping", "github:t/pong"]
+            names(&resolve("git+https://t/r#ping")?),
+            ["git+https://t/r#ping", "git+https://t/r#pong"]
         );
-        assert!(resolve("github:t/missing").is_err());
+        assert!(resolve("git+https://t/r#missing").is_err());
         Ok(())
     }
 
     #[test]
     fn leaves_out_whats_off() -> Result<()> {
         let without = |off: &str| -> Result<Vec<String>> {
-            let song = "github:t/song".to_owned().try_into()?;
+            let song = "git+https://t/r#song".to_owned().try_into()?;
             let found = packages(&song, |id| id.to_string() == off, fake)?;
             Ok(found.keys().map(ToString::to_string).collect())
         };
         assert_eq!(
-            without("github:t/menu")?,
-            ["github:t/loader", "github:t/one", "github:t/song"]
+            without("git+https://t/r#menu")?,
+            [
+                "git+https://t/r#loader",
+                "git+https://t/r#one",
+                "git+https://t/r#song"
+            ]
         );
         assert_eq!(
-            without("github:t/loader")?,
-            ["github:t/menu", "github:t/one", "github:t/song"]
+            without("git+https://t/r#loader")?,
+            [
+                "git+https://t/r#menu",
+                "git+https://t/r#one",
+                "git+https://t/r#song"
+            ]
         );
-        assert_eq!(without("github:t/song")?.len(), 4, "it's what's applied");
-        assert!(without("github:t/one").is_err(), "the game");
+        assert_eq!(
+            without("git+https://t/r#song")?.len(),
+            4,
+            "it's what's applied"
+        );
+        assert!(without("git+https://t/r#one").is_err(), "the game");
         Ok(())
     }
 
@@ -305,25 +327,32 @@ mod tests {
             let packages = resolve(name)?;
             anyhow::Ok(game(&packages).and_then(|(_, facts)| facts.steam.map(|app| app.0)))
         };
-        assert_eq!(steam("github:t/song")?, Some(1));
-        assert_eq!(steam("github:t/loader")?, None);
-        assert_eq!(steam("github:t/mixed")?, Some(2), "the set's own word");
+        assert_eq!(steam("git+https://t/r#song")?, Some(1));
+        assert_eq!(steam("git+https://t/r#loader")?, None);
+        assert_eq!(
+            steam("git+https://t/r#mixed")?,
+            Some(2),
+            "the set's own word"
+        );
         let others = |name: &str| -> Result<Vec<(String, String)>> {
             let packages = resolve(name)?;
             let others = for_others(&packages);
             let text = |(id, named): (&PackageId, &PackageId)| (id.to_string(), named.to_string());
             Ok(others.into_iter().map(text).collect())
         };
-        assert!(others("github:t/song")?.is_empty());
-        let menu = ("github:t/menu".to_owned(), "github:t/one".to_owned());
+        assert!(others("git+https://t/r#song")?.is_empty());
+        let menu = (
+            "git+https://t/r#menu".to_owned(),
+            "git+https://t/r#one".to_owned(),
+        );
         assert_eq!(
-            others("github:t/mixed")?,
+            others("git+https://t/r#mixed")?,
             [menu],
             "said, as it may be a mistake"
         );
-        assert!(steam("github:t/unsettled").is_err());
-        assert!(steam("github:t/wrong").is_err(), "a mod as its game");
-        assert!(steam("github:t/one").is_err(), "a game as a mod");
+        assert!(steam("git+https://t/r#unsettled").is_err());
+        assert!(steam("git+https://t/r#wrong").is_err(), "a mod as its game");
+        assert!(steam("git+https://t/r#one").is_err(), "a game as a mod");
         Ok(())
     }
 
@@ -332,11 +361,17 @@ mod tests {
         let ids = |name| -> Result<Vec<String>> {
             Ok(resolve(name)?.keys().map(ToString::to_string).collect())
         };
-        let (both, game) = ("github:t/both", "github:t/both (its game)");
+        let (both, game) = ("git+https://t/r#both", "git+https://t/r#both (its game)");
         assert_eq!(ids(both)?, [both, game]);
-        assert_eq!(ids("github:t/uses")?, [both, "github:t/uses", game]);
+        assert_eq!(
+            ids("git+https://t/r#uses")?,
+            [both, "git+https://t/r#uses", game]
+        );
         // Another mod for that game doesn't bring in the mod.
-        assert_eq!(ids("github:t/beside")?, ["github:t/beside", game]);
+        assert_eq!(
+            ids("git+https://t/r#beside")?,
+            ["git+https://t/r#beside", game]
+        );
         Ok(())
     }
 }

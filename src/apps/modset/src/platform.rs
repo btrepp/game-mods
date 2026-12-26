@@ -119,14 +119,14 @@ mod tests {
     use crate::manifest::Origin;
 
     fn chosen(platforms: &str, choice: &str, game: Option<Platform>) -> Result<Option<String>> {
-        let id: PackageId = "github:t/a".to_owned().try_into()?;
+        let id: PackageId = "git+https://t/r#a".to_owned().try_into()?;
         let package = Package {
             origin: Origin::Local("".into()),
             lock: Vec::new(),
             manifest: toml::from_str(&format!("description = ''\n{platforms}"))?,
         };
         let packages = Packages::from([(id, package)]);
-        let choices = toml::from_str(&format!("'github:t/a' = {choice}"))?;
+        let choices = toml::from_str(&format!("'git+https://t/r#a' = {choice}"))?;
         let all = choose(&packages, &choices, game)?;
         let first = all.into_values().next();
         Ok(first.and_then(|chosen| command(&chosen).cloned()))

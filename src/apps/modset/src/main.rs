@@ -3,7 +3,7 @@
 //!     modset add    SET MOD   # put a mod in a set
 //!     modset plan   SET       # show what would change
 //!     modset apply  SET       # change it
-//!     modset update SET       # pick the newest releases
+//!     modset update SET       # pick the newest versions
 //!     modset launch COMMAND   # what Steam starts instead of the game
 //!
 //! A set is `~/.config/modset/sets/<name>.toml`, with a `.lock` beside it with exactly what was

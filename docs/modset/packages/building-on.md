@@ -14,7 +14,7 @@ description = "big-notes, set up for a TV."
 game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
-big-notes = "github:someone/song-mods#big-notes"
+big-notes = "git+https://github.com/someone/song-mods#big-notes"
 
 [values.big-notes.config.Display]
 Size = 3
@@ -32,7 +32,7 @@ description = "big-notes, fixed for the December update."
 game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
-big-notes = "github:someone/song-mods#big-notes"
+big-notes = "git+https://github.com/someone/song-mods#big-notes"
 bps = "git+https://github.com/btrepp/game-mods#src/mods/bps"
 
 [[platform.any.edits]]

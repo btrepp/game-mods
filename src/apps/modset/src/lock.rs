@@ -1,10 +1,8 @@
 //! `<name>.lock`, next to the set: exactly what was last picked.
 
 use crate::choice::GamePlace;
-use crate::digest::Digest;
 use crate::game_dir;
 use crate::git_object::ObjectId;
-use crate::link::Link;
 use crate::manifest::Origin;
 use crate::moment::Moment;
 use crate::package_id::PackageId;
@@ -15,7 +13,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 /// Of a set's.
-const HEADER: &str = "# Written by modset. Run `modset update` to pick the newest releases.\n\n";
+const HEADER: &str = "# Written by modset. Run `modset update` to pick the newest versions.\n\n";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Lock {
@@ -30,23 +28,27 @@ pub struct Locked {
     pub name: PackageId,
     /// Where the set says to get it instead.
     pub from: Option<PackageId>,
-    /// Its GitHub release, for people to read.
-    pub release: Option<String>,
     /// When that version came out, if there's telling.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub date: Option<Moment>,
-    /// If it's in a git repo, which is then the `url`.
-    pub commit: Option<ObjectId>,
-    pub url: Link,
-    pub sha256: Digest,
+    pub commit: ObjectId,
 }
 
 pub fn load(path: &Path) -> Result<Lock> {
     match std::fs::read_to_string(path) {
-        Ok(text) => toml::from_str(&text).with_context(|| format!("in {}", path.display())),
+        Ok(text) => read(&text).with_context(|| format!("in {}", path.display())),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(Lock::default()),
         Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
     }
+}
+
+/// Packages could be releases and links until 2026-12-26. Those had no commit, and are gone.
+fn read(text: &str) -> Result<Lock> {
+    let mut lock: toml::Table = toml::from_str(text)?;
+    if let Some(toml::Value::Array(packages)) = lock.get_mut("package") {
+        packages.retain(|package| package.get("commit").is_some());
+    }
+    Ok(lock.try_into()?)
 }
 
 pub fn save(path: &Path, lock: &Lock) -> Result<()> {
@@ -65,7 +67,7 @@ pub fn of(game: Option<GamePlace>, packages: &Packages) -> Lock {
     let mut locked: Vec<Locked> = packages
         .values()
         .filter_map(|package| match &package.origin {
-            Origin::Download { locked, .. } => Some((**locked).clone()),
+            Origin::Git { locked, .. } => Some((**locked).clone()),
             Origin::Local(_) => None,
         })
         .collect();
@@ -79,4 +81,20 @@ pub fn of(game: Option<GamePlace>, packages: &Packages) -> Lock {
 
 pub fn get<'a>(picks: &'a [Locked], name: &PackageId) -> Option<&'a Locked> {
     picks.iter().find(|p| p.name == *name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leaves_out_what_is_not_in_git() -> Result<()> {
+        let of = |name: &str, more: &str| {
+            format!("[[package]]\nname = '{name}'\n{more}\nurl = 'x'\nsha256 = 'x'\n")
+        };
+        let commit = format!("commit = '{}'", "a".repeat(40));
+        let old = of("github:a/b", "release = 'v1'") + &of("git+https://a/b", &commit);
+        assert_eq!(read(&old)?.packages.len(), 1);
+        Ok(())
+    }
 }

@@ -31,7 +31,7 @@ pub fn game(game: &Game, packages: &Packages, overrides: &Choices) {
     {
         let from = match origin {
             Origin::Local(folder) => format!(" (from {})", folder.display()),
-            Origin::Download { locked, .. } => locked
+            Origin::Git { locked, .. } => locked
                 .from
                 .as_ref()
                 .map(|from| format!(" (from {from})"))
@@ -72,29 +72,27 @@ pub fn clashes(clashes: &[Clash]) {
     for Clash { id, said, used } in clashes {
         let others = said.iter().filter(|(_, its)| !newer::is_same(its, used));
         let others: Vec<String> = others
-            .map(|(by, its)| format!("{by} was made with {}", dated(its)))
+            .map(|(by, its)| format!("{by} was made with {}", version(its)))
             .collect();
         if !others.is_empty() {
             say!(
                 "  careful: {}, but this uses {id} {}, the newer one. To choose, give it an at in your set's [override]",
                 others.join(", "),
-                dated(used)
+                version(used)
             );
         }
     }
 }
 
-/// Like `v1.2`, or `891caeb of 2026-12-25`.
-fn dated(locked: &Locked) -> String {
-    let commit = locked.commit.as_ref().map(ToString::to_string);
-    let commit = commit.map(|commit| commit.chars().take(7).collect());
-    let name: String = commit.unwrap_or_else(|| version(locked));
+/// Like `891caeb of 2026-12-25`.
+fn version(locked: &Locked) -> String {
+    let commit: String = locked.commit.to_string().chars().take(7).collect();
     match &locked.date {
         Some(date) => {
             let day: String = date.to_string().chars().take(10).collect();
-            format!("{name} of {day}")
+            format!("{commit} of {day}")
         }
-        None => name,
+        None => commit,
     }
 }
 
@@ -201,12 +199,4 @@ pub fn versions(old: &[Locked], new: &[Locked]) {
             None => say!("  {}: {}", p.name, version(p)),
         }
     }
-}
-
-/// What to call it: its release, or its checksum if it was only a link.
-fn version(locked: &Locked) -> String {
-    locked
-        .release
-        .clone()
-        .unwrap_or_else(|| locked.sha256.to_string())
 }

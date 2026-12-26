@@ -87,7 +87,7 @@ fn program(package: &Package) -> Result<Vec<u8>> {
 fn from(source: &Source, path: &RelPath) -> Result<Content> {
     let archive = Archive::new(collect::archive(source, None)?);
     let same = BTreeMap::from([(path.clone(), path.clone())]);
-    let picked = archive::pick(&archive, &RelPath::folder(), &same)?;
+    let picked = archive::pick(&archive, &same)?;
     let file = picked.into_iter().find(|file| file.path == *path);
     Ok(file.with_context(|| format!("{path} is a folder"))?.content)
 }

@@ -5,7 +5,6 @@ use crate::choice::Choices;
 use crate::definition::Definition;
 use crate::digest::Digest;
 use crate::git_folder::GitFolder;
-use crate::git_object::ObjectId;
 use crate::link::Link;
 use crate::lock::Locked;
 use crate::nexus_file::{self, NexusFile};
@@ -15,7 +14,6 @@ use crate::rel_path::RelPath;
 use crate::settings::{Asked, SettingsFile};
 use crate::tag::Tag;
 use crate::takes::{Input, Takes};
-use crate::unpack::Archive;
 use crate::written::Written;
 use anyhow::{Result, bail};
 use serde::Deserialize;
@@ -183,30 +181,13 @@ impl TryFrom<WrittenSource> for Source {
 
 #[derive(Clone, Debug)]
 pub enum Origin {
-    Download {
+    /// A folder in a git repo, at that commit. It's another folder than the name says if the player's set says so.
+    Git {
+        folder: GitFolder,
         locked: Box<Locked>,
-        files: OwnFiles,
     },
-    /// A folder.
+    /// A folder on this computer.
     Local(PathBuf),
-}
-
-/// Where a downloaded package's own files are.
-#[derive(Clone, Debug)]
-pub enum OwnFiles {
-    /// It's only a `modset.toml` or `game.toml`.
-    Nowhere,
-    Archive(OwnArchive),
-    /// Next to its `modset.toml`, in that commit.
-    Git(GitFolder, ObjectId),
-}
-
-/// The archive that a package came in.
-#[derive(Clone, Debug)]
-pub struct OwnArchive {
-    /// The folder in it that has the manifest.
-    pub root: RelPath,
-    pub bytes: Archive,
 }
 
 #[derive(Clone, Debug)]

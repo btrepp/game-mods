@@ -4,7 +4,7 @@
 
 ```toml
 [override]
-"github:someone/their-mod" = { from = "https://my.host/their-mod.zip" }
+"git+https://github.com/someone/their-mod" = { from = "git+https://github.com/me/their-mod" }
 ```
 
 If a package points at someone else's download, `source` replaces only that. The checksum still has to

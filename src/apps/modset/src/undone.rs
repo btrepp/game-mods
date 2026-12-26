@@ -59,7 +59,7 @@ mod tests {
         let set: SetName = "x".to_owned().try_into()?;
         let locked = |name: &str, version: u8| -> Result<Locked> {
             Ok(toml::from_str(&format!(
-                "name = 'github:a/{name}'\nurl = 'https://a.b/c'\nsha256 = '{version:064}'"
+                "name = 'git+https://a/r#{name}'\ncommit = '{version:040}'"
             ))?)
         };
         let before = [locked("bad", 2)?, locked("same", 1)?];

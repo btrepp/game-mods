@@ -5,7 +5,7 @@ goes by [address](../format/addresses.md), not short name:
 
 ```toml
 [override]
-"github:someone/their-mod" = { from = "https://my.host/their-mod.zip" }
+"git+https://github.com/someone/their-mod" = { from = "git+https://github.com/me/their-mod" }
 ```
 
 Only the set you apply can override. modset ignores an `[override]` in a modpack or a set inside yours.

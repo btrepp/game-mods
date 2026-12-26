@@ -90,7 +90,10 @@ pub fn settle<'a>(packages: &'a Packages, choices: &Choices) -> (Wants, Vec<Clas
             continue;
         }
         let said = outermost(packages, id);
-        let Some((_, used)) = said.iter().max_by_key(|(_, its)| (&its.date, &its.sha256)) else {
+        let Some((_, used)) = said
+            .iter()
+            .max_by_key(|(_, its)| (its.date.clone(), its.commit.to_string()))
+        else {
             wants.insert(id.clone(), Want::Unsaid);
             continue;
         };
@@ -158,6 +161,7 @@ fn is_set(id: &PackageId) -> bool {
 mod tests {
     use super::*;
     use crate::definition::{self, File};
+    use crate::git_object::ObjectId;
     use crate::manifest::{Origin, fetched};
     use anyhow::Context;
 
@@ -167,15 +171,15 @@ mod tests {
     fn id(name: &str) -> Result<PackageId> {
         match name {
             "set" => "set:set".to_owned().try_into(),
-            name => format!("github:t/{name}").try_into(),
+            name => format!("git+https://t/r#{name}").try_into(),
         }
     }
 
     fn entry(word: &str) -> Result<String> {
         let (name, version) = word.split_once('@').context("no version")?;
         Ok(format!(
-            "[[package]]\nname = 'github:t/{name}'\nrelease = '{version}'\ndate = '200{version}-01-01T00:00:00Z'\n\
-             url = 'https://github.com/t/{name}/releases/download/{version}/x.zip'\nsha256 = '{version:0>64}'\n"
+            "[[package]]\nname = 'git+https://t/r#{name}'\ndate = '200{version}-01-01T00:00:00Z'\n\
+             commit = '{version:0>40}'\n"
         ))
     }
 
@@ -183,23 +187,24 @@ mod tests {
     fn picked(world: World, choices: &str) -> Result<String> {
         let used = RefCell::new(BTreeMap::new());
         let package = |its: &PackageId, want: &Want| {
+            let of = |commit: &ObjectId| commit.to_string().trim_start_matches('0').to_owned();
             let version = match want {
                 Want::Newest => "9".to_owned(),
-                Want::At(version) => format!("{version:?}")
-                    .chars()
-                    .filter(char::is_ascii_digit)
-                    .collect(),
-                Want::Locked(locked) => locked.release.clone().context("no release")?,
+                Want::At(commit) => of(commit),
+                Want::Locked(locked) => of(&locked.commit),
                 Want::Unsaid => bail!("unsaid"),
             };
-            let name = its.to_string().replace("github:t/", "").replace("set:", "");
+            let name = its
+                .to_string()
+                .replace("git+https://t/r#", "")
+                .replace("set:", "");
             let found = world.iter().find(|(n, v, _)| *n == name && *v == version);
             let (.., has) = found.with_context(|| format!("no {name} {version}"))?;
             used.borrow_mut().insert(its.clone(), version);
             let (requires, locks) = has.split_once('|').unwrap_or((has, ""));
             let mut text = "description = ''\n".to_owned();
             for name in requires.split_whitespace() {
-                text.push_str(&format!("requires.{name} = 'github:t/{name}'\n"));
+                text.push_str(&format!("requires.{name} = 'git+https://t/r#{name}'\n"));
             }
             let lock: Result<String> = locks.split_whitespace().map(entry).collect();
             let files = [
@@ -214,11 +219,11 @@ mod tests {
         let mut all = Vec::new();
         for its in packages.keys().filter(|its| !is_set(its)) {
             let version = used.get(its).context("not used")?;
-            all.push(format!("{its}@{version}").replace("github:t/", ""));
+            all.push(format!("{its}@{version}").replace("git+https://t/r#", ""));
         }
         let clashes = settle(&packages, &choices).1;
         all.extend(clashes.iter().map(|clash| format!("!{}", clash.id)));
-        Ok(all.join(" ").replace("github:t/", ""))
+        Ok(all.join(" ").replace("git+https://t/r#", ""))
     }
 
     const LOADER: World = &[
@@ -250,8 +255,12 @@ mod tests {
     #[test]
     fn the_player_has_the_last_word() -> Result<()> {
         let world = [("set", "9", "a"), ("a", "9", "l|l@1 old@3")];
-        assert_eq!(with(&world, "'github:t/l'.at = 'newest'")?, "a@9 l@9");
-        assert_eq!(with(&world, "'github:t/l'.at = '2'")?, "a@9 l@2");
+        assert_eq!(
+            with(&world, "'git+https://t/r#l'.at = 'newest'")?,
+            "a@9 l@9"
+        );
+        let two = format!("'git+https://t/r#l'.at = '{:0>40}'", 2);
+        assert_eq!(with(&world, &two)?, "a@9 l@2");
         Ok(())
     }
 

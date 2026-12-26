@@ -2,13 +2,12 @@
 
 | Address | Is |
 |---|---|
-| `github:owner/repo` | the newest release with `<repo>.zip`, `.7z` or `.tar.gz` |
-| `github:owner/repo#package` | the newest release with `<package>.zip` and so on, for repos with several |
-| `git+https://…/repo#folder` | the package in that folder of a git repo's default branch, or at the top without `#folder` |
-| `https://…` | that archive, `modset.toml` or `game.toml`, wherever it's hosted |
-| `file:///…` | the same, on this computer, like `file:///home/me/mod.zip` or `file:///C:/mods/mod.zip` |
+| `git+https://…/repo#folder` | the package in that folder of a git repo, or at the top without `#folder` |
 | `set:name` | your own set, in `sets/name.toml` |
 
-- The newest release is by date. Drafts and pre-releases don't count.
-- Capitals only matter outside `github:` addresses.
-- Plain `http://` isn't allowed, nor is a `#` in a link.
+- The newest version is what's in the repo's default branch.
+- Capitals matter, even on hosts where they don't in a browser.
+- Plain `http://` and `ssh://` aren't allowed.
+
+Archives and other downloads don't have an address here. A package in git
+[points at them](platform-sections.md), with their checksum.

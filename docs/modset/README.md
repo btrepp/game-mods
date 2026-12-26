@@ -23,8 +23,8 @@ With modset you write it down once:
 
 - **You can override anything.** Settings, downloads and whole packages, in your own set, without
   forking the mod. To share your changes, [wrap the mod in one of your own](packages/building-on.md).
-- **No account or central list.** A package's name is where it is: a git repo, a release or a link.
-- **Same files every time.** Downloads are locked by checksum.
+- **No account or central list.** A package's name is where it is: a folder in a git repo.
+- **Same files every time.** Mods are locked by commit, and downloads by checksum.
 - **No install scripts.** A package only says what goes where.
 - **It uninstalls cleanly.** It removes its files and puts the old settings back.
 

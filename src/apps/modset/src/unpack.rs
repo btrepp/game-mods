@@ -10,8 +10,6 @@ use std::rc::Rc;
 
 /// For messages.
 pub const KINDS: &str = "zip, 7z or tar.gz";
-/// What their names end in.
-pub const ENDINGS: [&str; 3] = ["zip", "7z", "tar.gz"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {

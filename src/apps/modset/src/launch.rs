@@ -325,7 +325,7 @@ mod tests {
                 let manifest = toml::from_str(&format!("description = ''\nplatform.any.{text}"))?;
                 let origin = Origin::Local("".into());
                 packages.insert(
-                    format!("github:t/p{i}").try_into()?,
+                    format!("git+https://t/r#p{i}").try_into()?,
                     Package {
                         origin,
                         manifest,
@@ -335,7 +335,7 @@ mod tests {
             }
             let chosen = platform::choose(&packages, &Choices::new(), None)?;
             Ok(super::wanted(
-                &"github:t/p9".to_owned().try_into()?,
+                &"git+https://t/r#p9".to_owned().try_into()?,
                 &chosen,
                 &packages,
                 env.map(str::to_owned),
@@ -353,7 +353,7 @@ mod tests {
             wanted(&["launch.command = 'x'", "launch.command = 'y'"], None)?,
             Wanted::Several(vec!["x".into(), "y".into()])
         );
-        let pack = "launch.command = 'z'\nrequires = { a = 'github:t/p0', b = 'github:t/p1' }";
+        let pack = "launch.command = 'z'\nrequires = { a = 'git+https://t/r#p0', b = 'git+https://t/r#p1' }";
         assert_eq!(
             wanted(
                 &["launch.command = 'x'", "launch.command = 'y'", pack],

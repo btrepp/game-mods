@@ -56,14 +56,10 @@ To have another version of any of them, say so in your set:
 ```toml
 [override]
 "git+https://github.com/btrepp/game-mods#src/mods/ue4ss".at = "newest"
-"github:someone/big-notes".at = "v1.2"
+"git+https://github.com/someone/big-notes".at = "891caeb0c1d2e3f405162738495a6b7c8d9e0f12"
 ```
 
-| For | `at` is |
-|---|---|
-| any | `"newest"`, as of your last `update` |
-| `git+https://…` | a commit, with all 40 digits |
-| `github:…` | the release's tag, like `v1.2` |
+It's `"newest"`, as of your last `update`, or a commit with all 40 digits. A commit's page on GitHub has those.
 
 `update` leaves an exact version there, and updates the rest. Take it out once you don't need it.
 

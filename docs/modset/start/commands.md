@@ -16,7 +16,7 @@
 | `modset launch %command%` | starts a game with its mods. It goes in the game's [launch options](../sets/launch-options.md) |
 
 Only `apply` and `unapply` change a game, and `launch` if its set updates by itself or you pick another. `MOD` is an [address](../format/addresses.md), like
-`github:owner/repo`.
+`git+https://github.com/owner/repo#folder`.
 
 With any command:
 

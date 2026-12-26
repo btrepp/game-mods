@@ -239,14 +239,14 @@ pub mod tests {
         for (name, requires) in all {
             let requires = requires.split_whitespace();
             let requires: String = requires
-                .map(|dep| format!("requires.{dep} = 'github:t/{dep}'\n"))
+                .map(|dep| format!("requires.{dep} = 'git+https://t/r#{dep}'\n"))
                 .collect();
             let package = Package {
                 origin: Origin::Local("".into()),
                 lock: Vec::new(),
                 manifest: toml::from_str(&format!("description = ''\n{requires}"))?,
             };
-            packages.insert(format!("github:t/{name}").try_into()?, package);
+            packages.insert(format!("git+https://t/r#{name}").try_into()?, package);
         }
         Ok(packages)
     }
@@ -256,7 +256,7 @@ pub mod tests {
         let packages = packages(requires)?;
         let steps = asks
             .iter()
-            .map(|(by, request)| step(&format!("github:t/{by}"), request));
+            .map(|(by, request)| step(&format!("git+https://t/r#{by}"), request));
         let steps = order(&packages, steps.collect::<Result<_>>()?);
         let made = run(&steps, &here("x=0\n"))?.0;
         check(&packages, &steps, &made)?;
@@ -291,7 +291,11 @@ pub mod tests {
             error.map(|e| format!("{e:#}")).unwrap_or_default()
         };
         let two = error(&[("a", "x=1"), ("b", "x=2")]);
-        for part in ["github:t/a and github:t/b disagree", "- x=2", "+ x=1"] {
+        for part in [
+            "git+https://t/r#a and git+https://t/r#b disagree",
+            "- x=2",
+            "+ x=1",
+        ] {
             assert!(two.contains(part), "{part}: {two}");
         }
         assert!(error(&[("a", "x=1"), ("c", "x=2")]).contains("disagree"));
@@ -302,7 +306,10 @@ pub mod tests {
 
     #[test]
     fn takes_all_of_it_back() -> Result<()> {
-        let steps = [step("github:t/a", "x=1\ny=1")?, step("github:t/b", "x=2")?];
+        let steps = [
+            step("git+https://t/r#a", "x=1\ny=1")?,
+            step("git+https://t/r#b", "x=2")?,
+        ];
         let (made, notes) = run(&steps, &here("x=0\n"))?;
         assert_eq!(text(&made)?, "x=2\ny=1\n");
         assert!(is_of(&notes, &steps)?);

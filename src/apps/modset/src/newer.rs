@@ -49,13 +49,13 @@ fn settle(
 
 /// A repo has a new commit for anything in it, so that alone doesn't make a package another one.
 pub fn is_same(a: &Locked, b: &Locked) -> bool {
-    if a.name != b.name || a.from != b.from || a.sha256 != b.sha256 {
+    if a.name != b.name || a.from != b.from {
         return false;
     }
-    match (a.from.as_ref().unwrap_or(&a.name), &a.commit, &b.commit) {
-        (_, None, None) => true,
-        (PackageId::Git(folder), Some(a), Some(b)) => a == b || has_same_files(folder, a, b),
-        _ => false,
+    match a.from.as_ref().unwrap_or(&a.name) {
+        _ if a.commit == b.commit => true,
+        PackageId::Git(folder) => has_same_files(folder, &a.commit, &b.commit),
+        PackageId::Set(_) | PackageId::GameIn(_) => false,
     }
 }
 
@@ -72,7 +72,8 @@ mod tests {
 
     fn locked(name: &str, version: u8) -> Result<Locked> {
         Ok(toml::from_str(&format!(
-            "name = 'github:a/{name}'\nurl = 'https://a.b/c'\nsha256 = '{version:064}'"
+            "name = 'git+https://a/r#{name}'
+commit = '{version:040}'"
         ))?)
     }
 
@@ -81,26 +82,21 @@ mod tests {
         let now = [locked("bad", 1)?, locked("good", 1)?, locked("gone", 1)?];
         let newest = [locked("bad", 2)?, locked("good", 2)?];
         let undone = [locked("bad", 2)?];
-        let settled = settle(&newest, &now, &undone, is_same);
+        let settled = settle(&newest, &now, &undone, |a, b| a == b);
         assert_eq!(settled, [locked("bad", 1)?, locked("good", 2)?]);
         let fixed = [locked("bad", 3)?];
-        let settled = settle(&fixed, &now, &undone, is_same);
+        let settled = settle(&fixed, &now, &undone, |a, b| a == b);
         assert_eq!(settled.first(), fixed.first());
         Ok(())
     }
 
     #[test]
     fn another_commit_alone_is_not_newer() -> Result<()> {
-        let at = |commit: u8, version: u8| -> Result<Locked> {
-            Ok(toml::from_str(&format!(
-                "name = 'git+https://a.b/c#d'\nurl = 'https://a.b/c'\ncommit = '{commit:040}'\nsha256 = '{version:064}'"
-            ))?)
-        };
-        let same_files = |a: &Locked, b: &Locked| a.sha256 == b.sha256;
-        let now = [at(1, 1)?];
-        assert_eq!(settle(&[at(2, 1)?], &now, &[], same_files), now);
-        assert_eq!(settle(&[at(2, 2)?], &now, &[], same_files), [at(2, 2)?]);
-        assert!(!is_same(&at(1, 1)?, &at(2, 2)?));
+        let now = [locked("a", 1)?];
+        let new = [locked("a", 2)?];
+        assert_eq!(settle(&new, &now, &[], |a, b| a.name == b.name), now);
+        assert_eq!(settle(&new, &now, &[], |a, b| a == b), new);
+        assert!(!is_same(&locked("a", 1)?, &locked("b", 1)?));
         Ok(())
     }
 }

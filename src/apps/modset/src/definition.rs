@@ -113,7 +113,7 @@ pub mod tests {
 
     #[test]
     fn its_name_says_what_it_is() -> Result<()> {
-        let game = "description = 'x'\nsteam = 1\nrequires.t = 'github:t/t'\nsettings.a = { path = 'a.ini', tool = 't' }";
+        let game = "description = 'x'\nsteam = 1\nrequires.t = 'git+https://t/r#t'\nsettings.a = { path = 'a.ini', tool = 't' }";
         let read_game = alone(File::Game, game)?;
         assert!(game_facts(&read_game).is_some());
         assert!(read_game.platforms.is_empty());
@@ -140,7 +140,7 @@ pub mod tests {
         assert!(read(&[a_mod(""), game()]).is_err());
         assert!(read(&[]).is_err());
         assert!(read(&[a_mod(""), a_mod("")]).is_err());
-        assert!(read(&[a_mod("game = 'github:t/g'"), game()]).is_err());
+        assert!(read(&[a_mod("game = 'git+https://t/r#g'"), game()]).is_err());
         Ok(())
     }
 }

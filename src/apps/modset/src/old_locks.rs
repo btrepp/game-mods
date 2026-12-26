@@ -52,9 +52,9 @@ mod tests {
     fn in_order_past_nine() -> Result<()> {
         let config = std::env::temp_dir().join(format!("modset-old-locks-{}", std::process::id()));
         let set: SetName = "x".to_owned().try_into()?;
-        let sha256 = "0".repeat(64);
+        let commit = "0".repeat(40);
         let lock: Lock = toml::from_str(&format!(
-            "[[package]]\nname = 'github:a/b'\nurl = 'https://a.b/c'\nsha256 = '{sha256}'"
+            "[[package]]\nname = 'git+https://a/r#b'\ncommit = '{commit}'"
         ))?;
         keep(&config, &set, &Lock::default())?;
         assert!(all(&config, &set)?.is_empty(), "nothing in it");

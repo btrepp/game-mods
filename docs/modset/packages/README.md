@@ -5,8 +5,7 @@ A package is a folder with one of these, and any files of its own:
 - a `modset.toml`, for a mod. It says what goes where. Loaders and modpacks are mods too.
 - a `game.toml`, for [a game](game.md). It says what mods need to know about it.
 
-You can [publish it](publish.md) in a git repo, in a GitHub release or on any web host. People add it by
-its address, and there's nowhere to register it.
+You can [publish it](publish.md) in any git repo. People add it by its address, and there's nowhere to register it.
 
 ## More
 

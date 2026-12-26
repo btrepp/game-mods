@@ -30,7 +30,7 @@ pub fn set(config: &Path, name: &SetName, keep: &[Locked]) -> Result<Picked> {
         let place = overrides.get(id).and_then(|choice| choice.place.as_ref());
         let known = looked_up.borrow().clone();
         let fetched = fetch::package(id, want, place, &known, config)?;
-        if let (Want::Newest, Origin::Download { locked, .. }) = (want, &fetched.package.origin) {
+        if let (Want::Newest, Origin::Git { locked, .. }) = (want, &fetched.package.origin) {
             looked_up.borrow_mut().push((**locked).clone());
         }
         Ok(fetched)

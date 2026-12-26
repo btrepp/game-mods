@@ -4,7 +4,7 @@
 
 ```toml
 description = "Smoother frame pacing."
-game = "github:someone/their-game"
+game = "git+https://github.com/someone/their-game"
 
 [platform.any]
 files."pacing.cfg" = "pacing.cfg"

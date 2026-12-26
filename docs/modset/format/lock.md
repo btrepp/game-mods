@@ -1,26 +1,24 @@
 # Locks
 
-A lock has the exact version of everything that a set or a mod needs. modset writes them, so don't change one by hand.
+A lock has the exact commit of everything that a set or a mod needs. modset writes them, so don't change one by hand.
 For every package it has:
 
 | Key | Is |
 |---|---|
 | `name` | its address |
 | `from` | where an override gets it from, if any |
-| `release` | its GitHub release, if any |
-| `date` | when that version came out, if there's telling |
-| `url`, `sha256` | the exact download, and its checksum. For a git repo, `url` is the repo |
-| `commit` | the commit, if it's from a git repo |
+| `date` | when that version was committed |
+| `commit` | the commit |
 
 ## Of a set
 
-It's `<set>.lock`, next to the set. It also has where the game is. It doesn't have packages from a `path`, your own sets, or `source` downloads, whose
-checksums are in their packages.
+It's `<set>.lock`, next to the set. It also has where the game is. It doesn't have packages from a
+`path`, or your own sets. The checksums of downloads are in the packages that use them.
 
 `add` and `apply` only pick versions for packages that aren't in it yet. `update` picks them all again.
 `plan` never writes it.
 
-If a git repo has a new commit but the package's own folder is the same, `update` leaves that one as it is.
+If the repo has a new commit but the package's own folder is the same, `update` leaves that one as it is.
 
 When `update` changes the lock, the old one is kept in `old-locks/<set>/`, next to the
 `sets` folder. [`undo`](../sets/updating.md#going-back) puts it back, and lists what you went back from in

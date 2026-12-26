@@ -4,7 +4,7 @@ If two mods install the same file, modset stops, as it can't know which one you 
 
 ```toml
 [override]
-"github:someone/better-skins".over = ["github:someone/all-skins"]
+"git+https://github.com/someone/better-skins".over = ["git+https://github.com/someone/all-skins"]
 ```
 
 Where both have a file, modset uses the one from `better-skins`. The rest of `all-skins` is installed as

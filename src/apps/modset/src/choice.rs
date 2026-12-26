@@ -124,9 +124,9 @@ mod tests {
     fn says_where_to_get_things() -> Result<()> {
         let mut choices: Choices = toml::from_str(
             r#"
-            "github:a/song" = { path = "dev" }
-            "github:a/loader" = { from = "https://my.host/loader.zip" }
-            "github:a/other" = { source = "https://my.host/x.zip" }
+            "git+https://a/r#song" = { path = "dev" }
+            "git+https://a/r#loader" = { from = "git+https://my.host/loader" }
+            "git+https://a/r#other" = { source = "https://my.host/x.zip" }
             "#,
         )?;
         anchor(&mut choices, Path::new("/lists"));
@@ -142,13 +142,13 @@ mod tests {
             game_path: None,
             over: BTreeSet::new(),
         };
-        assert_eq!(get("github:a/song")?, Some(song));
+        assert_eq!(get("git+https://a/r#song")?, Some(song));
         assert_eq!(
-            get("github:a/loader")?.map(|c| c.place.is_some()),
+            get("git+https://a/r#loader")?.map(|c| c.place.is_some()),
             Some(true)
         );
         assert_eq!(
-            get("github:a/other")?.map(|c| c.source.is_some()),
+            get("git+https://a/r#other")?.map(|c| c.source.is_some()),
             Some(true)
         );
         Ok(())
@@ -160,18 +160,18 @@ mod tests {
             "true",
             "{ enabled = true }",
             "{ pth = '/x' }",
-            "{ path = '/x', from = 'github:a/b' }",
+            "{ path = '/x', from = 'git+https://a/r#b' }",
             "{ path = '/x', at = 'newest' }",
             "{ at = '' }",
             "{ from = 'a/b' }",
             "{ platform = 'windows' }",
-            "{ over = 'github:a/b' }",
-            "{ external = true, over = ['github:a/b'] }",
+            "{ over = 'git+https://a/r#b' }",
+            "{ external = true, over = ['git+https://a/r#b'] }",
             "{ off = true, external = true }",
             "{ external = true, source = 'https://my.host/x.zip' }",
         ] {
             assert!(
-                toml::from_str::<Choices>(&format!("'github:a/song' = {bad}")).is_err(),
+                toml::from_str::<Choices>(&format!("'git+https://a/r#song' = {bad}")).is_err(),
                 "{bad}"
             );
         }

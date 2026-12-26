@@ -74,7 +74,7 @@ mod tests {
     fn used(names: &[&str], choices: &str) -> Result<(String, usize)> {
         let ids = names
             .iter()
-            .map(|name| format!("github:t/{name}").try_into())
+            .map(|name| format!("git+https://t/r#{name}").try_into())
             .collect::<Result<Vec<PackageId>>>()?;
         let path = Dest::try_from("a.dll".to_owned())?;
         let claim = |id| Claim {
@@ -98,11 +98,11 @@ mod tests {
     #[test]
     fn the_set_says_whose() -> Result<()> {
         let (a_b, b_a) = (
-            "'github:t/a'.over = ['github:t/b']\n",
-            "'github:t/b'.over = ['github:t/a']\n",
+            "'git+https://t/r#a'.over = ['git+https://t/r#b']\n",
+            "'git+https://t/r#b'.over = ['git+https://t/r#a']\n",
         );
-        let b_c = "'github:t/b'.over = ['github:t/c']\n";
-        let is = |name: &str, others| (format!("github:t/{name}"), others);
+        let b_c = "'git+https://t/r#b'.over = ['git+https://t/r#c']\n";
+        let is = |name: &str, others| (format!("git+https://t/r#{name}"), others);
         assert_eq!(used(&["a"], "")?, is("a", 0));
         assert_eq!(used(&["a", "b"], a_b)?, is("a", 1));
         assert_eq!(used(&["a", "b"], b_a)?, is("b", 1));

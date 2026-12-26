@@ -1,18 +1,17 @@
 //! Where modset gets newer versions of itself. Anyone can have their own.
 
-use crate::github;
+use crate::github::{self, Repo};
 use crate::link::Link;
-use crate::package_id::{PackageId, Repo};
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use serde::Deserialize;
 
-/// The download for this computer, and what it ends in. They're the same in every channel.
-const FILE: Option<(&str, &str)> = if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-    Some(("modset-linux-x64", "tar.gz"))
+/// The download for this computer. They're the same in every channel.
+const FILE: Option<&str> = if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+    Some("modset-linux-x64.tar.gz")
 } else if cfg!(all(windows, target_arch = "x86_64")) {
-    Some(("modset-windows-x64", "zip"))
+    Some("modset-windows-x64.zip")
 } else if cfg!(target_os = "macos") {
-    Some(("modset-macos", "tar.gz"))
+    Some("modset-macos.tar.gz")
 } else {
     None
 };
@@ -38,7 +37,7 @@ impl TryFrom<String> for Channel {
     type Error = anyhow::Error;
     fn try_from(text: String) -> Result<Self> {
         let channel = Self(text.trim_end_matches('/').to_owned());
-        place(&channel, "modset", "zip").with_context(|| {
+        place(&channel, "modset.zip").with_context(|| {
             format!(
                 "{text:?} isn't a channel, like github:owner/repo or https://example.com/modset"
             )
@@ -52,17 +51,12 @@ enum Place {
     File(Link),
 }
 
-fn place(channel: &Channel, name: &str, ending: &str) -> Result<Place> {
+fn place(channel: &Channel, file: &str) -> Result<Place> {
     let folder = channel.as_str();
-    if !folder.starts_with("github:") {
-        return Ok(Place::File(format!("{folder}/{name}.{ending}").try_into()?));
-    }
-    match format!("{folder}#{name}").try_into()? {
-        PackageId::GitHub(repo) => Ok(Place::Release(repo)),
-        PackageId::Git(_) | PackageId::Link(_) | PackageId::Set(_) | PackageId::GameIn(_) => {
-            bail!("it should be github:owner/repo")
-        }
-    }
+    Ok(match folder.strip_prefix("github:") {
+        Some(repo) => Place::Release(repo.try_into()?),
+        None => Place::File(format!("{folder}/{file}").try_into()?),
+    })
 }
 
 /// Where the newest modset for this computer is.
@@ -74,9 +68,9 @@ pub enum Newest {
 }
 
 pub fn newest(channel: &Channel) -> Result<Newest> {
-    let (name, ending) = FILE.context("there are no downloads for this kind of computer")?;
-    Ok(match place(channel, name, ending)? {
-        Place::Release(repo) => Newest::Release(github::newest(&repo)?.url),
+    let file = FILE.context("there are no downloads for this kind of computer")?;
+    Ok(match place(channel, file)? {
+        Place::Release(repo) => Newest::Release(github::newest(&repo, file)?),
         Place::File(url) => Newest::File(url),
     })
 }
@@ -88,14 +82,12 @@ mod tests {
     #[test]
     fn is_a_repo_or_a_folder() -> Result<()> {
         let at = |text: &str| -> Result<String> {
-            Ok(
-                match place(&text.to_owned().try_into()?, "modset-x", "zip")? {
-                    Place::Release(repo) => format!("{} {}", repo.path(), repo.package()),
-                    Place::File(url) => url.to_string(),
-                },
-            )
+            Ok(match place(&text.to_owned().try_into()?, "modset-x.zip")? {
+                Place::Release(repo) => repo.to_string(),
+                Place::File(url) => url.to_string(),
+            })
         };
-        assert_eq!(at("github:me/mods")?, "me/mods modset-x");
+        assert_eq!(at("github:me/mods")?, "me/mods");
         assert_eq!(
             at("https://example.com/beta/")?,
             "https://example.com/beta/modset-x.zip"
@@ -108,7 +100,7 @@ mod tests {
         ] {
             assert!(at(bad).is_err(), "{bad}");
         }
-        assert!(place(&Channel::default(), "modset", "zip").is_ok());
+        assert!(place(&Channel::default(), "modset.zip").is_ok());
         Ok(())
     }
 }

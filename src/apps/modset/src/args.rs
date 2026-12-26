@@ -14,14 +14,14 @@ pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR]
   plan SET          show what apply would change
   apply SET         make the game match the set, instead of any other
   unapply SET       take its mods out of the game, but keep the set
-  update SET        pick the newest releases, for the next apply
+  update SET        pick the newest versions, for the next apply
   undo SET          go back to before its last update, for the next apply
   lock FOLDER [MOD] for making mods: lock the newest of what one needs, or only of MOD
   self-update       get the newest modset
   auto-update       update what's set to update by itself; modset does this once a day
   launch %command%  start the game with its mods; for its Steam launch options
 
-A MOD is where it is, like github:owner/repo or https://…";
+A MOD is where it is, like git+https://github.com/owner/repo#folder";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -167,13 +167,13 @@ mod tests {
             "list pragmata",
             "plan a",
             "apply a --steam /s",
-            "add a github:a/b#c",
+            "add a git+https://a/r#c",
             "add a set:base",
-            "remove a https://a.b/c.zip",
+            "remove a git+https://a/r",
             "unapply a",
             "undo a",
             "lock ../mod",
-            "lock ../mod github:a/b",
+            "lock ../mod git+https://a/r#b",
             "launch proton --what game",
         ] {
             assert!(parse(good).is_ok(), "{good}");

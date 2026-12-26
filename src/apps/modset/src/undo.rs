@@ -50,16 +50,14 @@ mod tests {
     #[test]
     fn only_what_the_update_changed() -> Result<()> {
         let locks = |packages: &[(&str, &str, &str)]| -> Result<Vec<Locked>> {
-            let one = |(name, from, release): &(&str, &str, &str)| {
-                let sha256 = "0".repeat(64);
-                let text = format!(
-                    "name = 'github:a/{name}'\n{from}\nrelease = '{release}'\nurl = 'https://a.b/c'\nsha256 = '{sha256}'"
-                );
+            let one = |(name, from, commit): &(&str, &str, &str)| {
+                let text =
+                    format!("name = 'git+https://a/r#{name}'\n{from}\ncommit = '{commit:0>40}'");
                 anyhow::Ok(toml::from_str(&text)?)
             };
             packages.iter().map(one).collect()
         };
-        let fork = "from = 'github:b/fork'";
+        let fork = "from = 'git+https://b/fork'";
         let was = locks(&[("a", "", "1"), ("gone", "", "1"), ("forked", "", "1")])?;
         let now = locks(&[("a", "", "2"), ("added", "", "2"), ("forked", fork, "2")])?;
         let then = locks(&[

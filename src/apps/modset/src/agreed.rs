@@ -93,11 +93,11 @@ mod tests {
     #[test]
     fn only_new_ones_from_others() -> Result<()> {
         let id = |text: &str| PackageId::try_from(text.to_owned());
-        let (theirs, own) = (id("github:t/a")?, id("set:mine")?);
+        let (theirs, own) = (id("git+https://t/r#a")?, id("set:mine")?);
         let (old, changed) = ("a %command%".to_owned(), "b %command%".to_owned());
         let agreed = Agreed::from([(theirs.to_string(), BTreeSet::from([old.clone()]))]);
         assert!(new(&vec![(&theirs, &old), (&own, &changed)], &agreed).is_empty());
-        let other = id("github:t/b")?;
+        let other = id("git+https://t/r#b")?;
         let both = vec![(&theirs, &changed), (&other, &old)];
         assert_eq!(new(&both, &agreed), both);
         Ok(())

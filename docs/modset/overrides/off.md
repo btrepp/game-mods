@@ -4,7 +4,7 @@ A package can bring in others that you don't want. Turn one off, by its address:
 
 ```toml
 [override]
-"github:someone/their-mod" = { off = true }
+"git+https://github.com/someone/their-mod" = { off = true }
 ```
 
 What only that one required stays out too. `plan` says what's off. Check that the rest works without it: a mod that needs

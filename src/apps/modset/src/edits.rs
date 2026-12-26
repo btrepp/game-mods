@@ -119,14 +119,14 @@ mod tests {
         let mut packages = Packages::new();
         for (i, text) in [tool.as_str(), base].iter().chain(mods).enumerate() {
             let text = format!(
-                "description = ''\nrequires.join = 'github:t/p0'\nrequires.base = 'github:t/p1'\n{text}"
+                "description = ''\nrequires.join = 'git+https://t/r#p0'\nrequires.base = 'git+https://t/r#p1'\n{text}"
             );
             let package = Package {
                 origin: Origin::Local(dir.to_owned()),
                 lock: Vec::new(),
                 manifest: toml::from_str(&text)?,
             };
-            packages.insert(format!("github:t/p{i}").try_into()?, package);
+            packages.insert(format!("git+https://t/r#p{i}").try_into()?, package);
         }
         let choices = Choices::new();
         let chosen = platform::choose(&packages, &choices, None)?;
@@ -163,7 +163,7 @@ mod tests {
         assert_eq!(ends(&[&b])?, "b");
         assert_eq!(ends(&[&format!("{c}{b}")])?, "cb");
         assert!(ends(&[&b, &c]).is_err(), "no order between packages");
-        let after = format!("requires.p2 = 'github:t/p2'\n{c}");
+        let after = format!("requires.p2 = 'git+https://t/r#p2'\n{c}");
         assert_eq!(ends(&[&b, &after])?, "bc", "one on top of the other");
         let values = edit("x/a.txt", "join", "b").replace("with.a = 'b'", "args.k = [1, true]");
         assert_eq!(ends(&[&values])?, r#"{"k":[1,true]}"#);
@@ -171,7 +171,7 @@ mod tests {
         let error = error.map(|e| format!("{e:#}")).unwrap_or_default();
         assert!(error.contains("no use for with.b"), "{error}");
         let says = "tool = 'join.wasm'\nwith.b = { description = 'more', example = 'b' }";
-        let its = |with: &str| format!("requires.says = 'github:t/p2'\n{}", with);
+        let its = |with: &str| format!("requires.says = 'git+https://t/r#p2'\n{}", with);
         let good = its(&edit("x/a.txt", "says", "b").replace("with.a", "with.b"));
         let error = ends(&[says, &its(&edit("x/a.txt", "says", "b"))]).err();
         let error = error.map(|e| format!("{e:#}")).unwrap_or_default();

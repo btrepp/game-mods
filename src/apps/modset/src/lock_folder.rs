@@ -17,7 +17,7 @@ use anyhow::{Context, Result, bail};
 use std::path::Path;
 
 const HEADER: &str =
-    "# Written by modset. Run `modset lock` on this folder to pick the newest releases.\n\n";
+    "# Written by modset. Run `modset lock` on this folder to pick the newest versions.\n\n";
 
 pub fn run(config: &Path, dir: &Path, only: Option<&PackageId>) -> Result<()> {
     let file = dir.join(shipped_lock::NAME);

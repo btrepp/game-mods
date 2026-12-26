@@ -7,7 +7,7 @@ address:
 |---|---|
 | `from` | another [address](addresses.md) to get it from |
 | `path` | a folder with its `modset.toml`, instead of `from` |
-| `at` | [which version](../sets/updating.md#one-mods-version): `"newest"`, a commit with all 40 digits, or the tag of a GitHub release |
+| `at` | [which version](../sets/updating.md#one-mods-version): `"newest"`, or a commit with all 40 digits |
 | `source` | another link for the archive in its `source.url`. The checksum has to match |
 | `external` | `true` if you installed its files yourself |
 | `off` | `true` to [leave it out](../overrides/off.md), whoever requires it. Goes with no other key |
@@ -19,12 +19,12 @@ A relative `path` or `game-path` starts from the folder the set is in. These two
 
 ```toml
 [override]
-"github:someone/their-mod" = { external = true }
+"git+https://github.com/someone/their-mod" = { external = true }
 ```
 
 ```toml
 [override]
-"github:someone/their-mod".external = true
+"git+https://github.com/someone/their-mod".external = true
 ```
 
 [Overrides](../overrides/README.md) has examples. `plan` says if one isn't used.

@@ -138,19 +138,19 @@ mod tests {
                 lock: Vec::new(),
                 manifest: alone(*file, &format!("description = ''\n{text}"))?,
             };
-            packages.insert(format!("github:t/p{i}").try_into()?, package);
+            packages.insert(format!("git+https://t/r#p{i}").try_into()?, package);
         }
         let mut all = Vec::new();
         for (id, package) in &packages {
             for (by, name, values) in asked(id, &package.manifest, &packages) {
                 file(id, &package.manifest, name)?;
-                all.push(format!("{by} {name} {values}").replace("github:t/", ""));
+                all.push(format!("{by} {name} {values}").replace("git+https://t/r#", ""));
             }
         }
         Ok(all)
     }
 
-    const TOOL: &str = "requires.t = 'github:t/tool'";
+    const TOOL: &str = "requires.t = 'git+https://t/r#tool'";
 
     #[test]
     fn passes_on_what_everyone_asks() -> Result<()> {
@@ -158,7 +158,7 @@ mod tests {
             "{TOOL}\nsettings.f = {{ path = 'a.cfg', tool = 't' }}\nvalues.self.f.S.k = 1.0"
         );
         let loader = (File::Mod, loader.as_str());
-        let user = "requires.x = 'github:t/p0'\nvalues.x.f = { S.k = 2, top = ['a', true] }";
+        let user = "requires.x = 'git+https://t/r#p0'\nvalues.x.f = { S.k = 2, top = ['a', true] }";
         assert_eq!(
             asks(&[loader, (File::Mod, user)])?,
             [
@@ -166,7 +166,7 @@ mod tests {
                 r#"p1 f {"S":{"k":2},"top":["a",true]}"#
             ]
         );
-        let wrong = "requires.x = 'github:t/p0'\nvalues.x.g.k = 1";
+        let wrong = "requires.x = 'git+https://t/r#p0'\nvalues.x.g.k = 1";
         assert!(asks(&[loader, (File::Mod, wrong)]).is_err(), "no such file");
         Ok(())
     }
@@ -175,7 +175,7 @@ mod tests {
     fn mods_set_the_games_values() -> Result<()> {
         let game = format!("steam = 1\n{TOOL}\nsettings.engine = {{ path = 'e.ini', tool = 't' }}");
         // Whatever address it has for the game.
-        let user = "game = 'github:t/other'\nvalues.game.engine.S.k = 1";
+        let user = "game = 'git+https://t/r#other'\nvalues.game.engine.S.k = 1";
         assert_eq!(
             asks(&[(File::Game, &game), (File::Mod, user)])?,
             [r#"p1 engine {"S":{"k":1}}"#]

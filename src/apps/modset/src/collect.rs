@@ -13,7 +13,6 @@ use crate::over::{self, Claim, Replaced};
 use crate::own_files;
 use crate::package_id::PackageId;
 use crate::platform::{AllChosen, Chosen};
-use crate::rel_path::RelPath;
 use crate::unpack::Archive;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
@@ -111,11 +110,7 @@ fn theirs(source: &Source, place: &impl Display) -> Result<Vec<u8>> {
 fn shipped(chosen: &Chosen, part: &Variant, mirror: Option<&Link>) -> Result<Vec<Picked>> {
     let Variant { files, source, .. } = part;
     match source {
-        Some(source) => archive::pick(
-            &Archive::new(archive(source, mirror)?),
-            &RelPath::folder(),
-            files,
-        ),
+        Some(source) => archive::pick(&Archive::new(archive(source, mirror)?), files),
         None => own_files::pick(chosen.package, files),
     }
 }

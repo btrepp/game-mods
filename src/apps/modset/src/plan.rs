@@ -222,7 +222,7 @@ mod tests {
     fn settings(path: &Dest, asks: &str) -> Result<Settings> {
         let steps = match asks {
             "" => return Ok(Settings::new()),
-            _ => vec![step("github:t/mod", asks)?],
+            _ => vec![step("git+https://t/r#mod", asks)?],
         };
         Ok(Settings::from([(path.clone(), steps)]))
     }
@@ -480,7 +480,7 @@ mod tests {
     fn puts_settings_back_after_an_interruption() -> Result<()> {
         let path = Dest::try_from("%LOCALAPPDATA%/a.ini".to_owned())?;
         let made = |asks: &str| -> Result<Vec<Note>> {
-            let notes = chain::run(&[step("github:t/mod", asks)?], &here("k=1\n"))?.1;
+            let notes = chain::run(&[step("git+https://t/r#mod", asks)?], &here("k=1\n"))?.1;
             Ok(notes)
         };
         // What's written down before the file changes from k=2 to k=3.

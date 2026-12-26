@@ -152,16 +152,16 @@ mod tests {
     #[test]
     fn values_go_to_the_package_with_that_name() -> Result<()> {
         let manifest = read(
-            "game = 'github:t/game'
-             requires = { x = 'github:t/loader', y = 'github:t/plain' }
+            "game = 'git+https://t/r#game'
+             requires = { x = 'git+https://t/r#loader', y = 'git+https://t/r#plain' }
              values = { self.own.k = 1, x.config.S.k = 2, game.engine.k = 3 }",
         )?;
         let keys = |id: &str| -> Result<Vec<String>> {
             let values = manifest.requires.get(&id.to_owned().try_into()?);
             Ok(values.into_iter().flat_map(|s| s.keys().cloned()).collect())
         };
-        assert_eq!(keys("github:t/loader")?, ["config"]);
-        assert!(keys("github:t/plain")?.is_empty());
+        assert_eq!(keys("git+https://t/r#loader")?, ["config"]);
+        assert!(keys("git+https://t/r#plain")?.is_empty());
         assert_eq!(manifest.requires.len(), 2);
         assert!(manifest.values.keys().eq(["own"]));
         assert!(manifest.game_values.keys().eq(["engine"]));
@@ -184,12 +184,12 @@ mod tests {
             "values.x.config.k = 1",
             "settings.x = { path = 'a.ini', tool = 't' }",
             "settings.x.path = 'a.ini'",
-            "requires.game = 'github:t/a'",
-            "requires.self = 'github:t/a'",
-            "requires = { x = 'github:t/a', y = 'github:T/A' }",
+            "requires.game = 'git+https://t/r#a'",
+            "requires.self = 'git+https://t/r#a'",
+            "requires = { x = 'git+https://t/r#a', y = 'git+https://t/r#a' }",
             "requires.x = 'a'",
-            "requires.x = { mod = 'github:t/a', in = '../a' }",
-            "requires.x = { mod = 'github:t/a', at = 'a' }",
+            "requires.x = { mod = 'git+https://t/r#a', in = '../a' }",
+            "requires.x = { mod = 'git+https://t/r#a', at = 'a' }",
             "requires.x = { in = 'a' }",
             "game.steam = 1",
             "game = './other.toml'",
@@ -198,21 +198,21 @@ mod tests {
             "args.a = { description = '', example = 1 }",
             "tool = 'a.wasm'\nargs.a = 1",
             "tool = 'a.wasm'",
-            "game = 'github:t/g'\nin = { description = '', example = '' }",
+            "game = 'git+https://t/r#g'\nin = { description = '', example = '' }",
         ] {
             assert!(read(bad).is_err(), "{bad}");
         }
         for good in [
             "[requires]",
-            "requires.x = { mod = 'github:t/a' }",
-            "in = { description = 'x', example = 'y' }\nrequires.x = { mod = 'github:t/a', in = 'a/b' }",
+            "requires.x = { mod = 'git+https://t/r#a' }",
+            "in = { description = 'x', example = 'y' }\nrequires.x = { mod = 'git+https://t/r#a', in = 'a/b' }",
             "tags = ['loader', 'steam-input']",
             "tool = 'a.wasm'\nargs.'*' = { description = '', example.a.b = 1 }",
             "tool = 'a.wasm'\nargs = {}",
-            "[requires]\n[override]\n'github:t/a'.external = true",
+            "[requires]\n[override]\n'git+https://t/r#a'.external = true",
             "game = './game.toml'\nvalues.game.config.k = 1",
-            "game = 'github:t/g'\nrequires.x = 'github:t/a'\nvalues.x.config.k = 1",
-            "requires.t = 'github:t/a'\nsettings.x = { path = 'a.ini', tool = 't' }",
+            "game = 'git+https://t/r#g'\nrequires.x = 'git+https://t/r#a'\nvalues.x.config.k = 1",
+            "requires.t = 'git+https://t/r#a'\nsettings.x = { path = 'a.ini', tool = 't' }",
         ] {
             assert!(read(good).is_ok(), "{good}");
         }

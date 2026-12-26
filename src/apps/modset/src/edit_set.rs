@@ -100,36 +100,36 @@ mod tests {
             let it = id(it)?;
             text_of::<Manifest>(text, |set| remove(set, &it))
         };
-        let one = add("", "github:a/b#c")?;
+        let one = add("", "git+https://a/r#c")?;
         assert_eq!(
             one,
-            "description = \"vr\"\n\n[requires]\nc = \"github:a/b#c\"\n"
+            "description = \"vr\"\n\n[requires]\nc = \"git+https://a/r#c\"\n"
         );
-        assert_eq!(add(&one, "github:A/B#c")?, one);
-        let two = add(&one, "https://x.y/c.tar.gz")?;
-        assert!(two.contains("#c\"\nc-2 = \"https://x.y/c.tar.gz\"\n"));
+        assert_eq!(add(&one, "git+https://a/r#c")?, one);
+        let two = add(&one, "git+https://x.y/c.git")?;
+        assert!(two.contains("#c\"\nc-2 = \"git+https://x.y/c.git\"\n"));
         let set = format!("{two}\n[settings.c-2.S]\nk = 1\n");
         assert_eq!(
-            remove(&set, "https://x.y/c.tar.gz")?.trim_end(),
+            remove(&set, "git+https://x.y/c.git")?.trim_end(),
             one.trim_end()
         );
         assert!(
-            remove(&one, "github:a/b#c")?.contains("[requires]"),
+            remove(&one, "git+https://a/r#c")?.contains("[requires]"),
             "empty"
         );
-        let placed = "description = ''\n[requires]\nc = { mod = 'github:a/b#c', in = 'x' }\n";
-        assert_eq!(add(placed, "github:a/b#c")?, placed);
-        assert!(!remove(placed, "github:a/b#c")?.contains("mod"));
-        assert!(remove(&two, "github:a/other").is_err());
+        let placed = "description = ''\n[requires]\nc = { mod = 'git+https://a/r#c', in = 'x' }\n";
+        assert_eq!(add(placed, "git+https://a/r#c")?, placed);
+        assert!(!remove(placed, "git+https://a/r#c")?.contains("mod"));
+        assert!(remove(&two, "git+https://a/r#other").is_err());
         let for_game = |text: &str, game: &str| {
             let game = id(game)?;
             text_of::<Manifest>(text, |set| set_game(set, &game))
         };
-        let with = for_game(&one, "github:a/game")?;
-        let is = "description = \"vr\"\ngame = \"github:a/game\"\n\n[requires]\n";
+        let with = for_game(&one, "git+https://a/r#game")?;
+        let is = "description = \"vr\"\ngame = \"git+https://a/r#game\"\n\n[requires]\n";
         assert!(with.starts_with(is), "{with}");
-        assert_eq!(for_game(&with, "github:A/game")?, with);
-        assert!(for_game(&with, "github:a/other").is_err());
+        assert_eq!(for_game(&with, "git+https://a/r#game")?, with);
+        assert!(for_game(&with, "git+https://a/r#other").is_err());
         assert!(add(&one, "set:base")?.contains("base = \"set:base\""));
         Ok(())
     }

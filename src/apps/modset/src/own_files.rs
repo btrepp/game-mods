@@ -1,10 +1,10 @@
 //! Files in a package itself, wherever that came from.
 
-use crate::archive::{self, Picked};
+use crate::archive::Picked;
 use crate::content::Content;
 use crate::folder;
 use crate::git_files;
-use crate::manifest::{Origin, OwnFiles, Package};
+use crate::manifest::{Origin, Package};
 use crate::rel_path::RelPath;
 use anyhow::{Context, Result, bail};
 use std::collections::BTreeMap;
@@ -14,11 +14,7 @@ pub fn pick(package: &Package, files: &BTreeMap<RelPath, RelPath>) -> Result<Vec
     match &package.origin {
         _ if files.is_empty() => Ok(Vec::new()),
         Origin::Local(folder) => folder::pick(folder, files),
-        Origin::Download { files: own, .. } => match own {
-            OwnFiles::Archive(own) => archive::pick(&own.bytes, &own.root, files),
-            OwnFiles::Git(folder, commit) => git_files::pick(folder, commit, files),
-            OwnFiles::Nowhere => bail!("it's only a modset.toml, so it has no files of its own"),
-        },
+        Origin::Git { folder, locked } => git_files::pick(folder, &locked.commit, files),
     }
 }
 

@@ -1,13 +1,12 @@
-//! Finds a package's newest release on GitHub.
+//! Finds modset's newest release on GitHub.
 
 use crate::download;
 use crate::link::Link;
 use crate::moment::Moment;
-use crate::package_id::Repo;
-use crate::unpack;
-use crate::version::Tag;
+use crate::package_id::is_part;
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
+use std::fmt;
 
 const PER_PAGE: usize = 100;
 /// GitHub lists at most 1000 releases.
@@ -16,7 +15,6 @@ const MAX_REPLY: u64 = 64 << 20;
 
 #[derive(Deserialize)]
 struct Release {
-    tag_name: String,
     published_at: Option<Moment>,
     draft: bool,
     prerelease: bool,
@@ -29,22 +27,40 @@ struct Asset {
     browser_download_url: Link,
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct Found {
-    pub release: String,
-    pub url: Link,
-    pub date: Option<Moment>,
+/// Invariant: both are plain names.
+#[derive(Debug)]
+pub struct Repo {
+    owner: String,
+    name: String,
 }
 
-pub fn newest(repo: &Repo) -> Result<Found> {
+impl TryFrom<&str> for Repo {
+    type Error = anyhow::Error;
+    fn try_from(text: &str) -> Result<Self> {
+        match text.split_once('/') {
+            Some((owner, name)) if is_part(owner) && is_part(name) => Ok(Self {
+                owner: owner.to_owned(),
+                name: name.to_owned(),
+            }),
+            Some(_) | None => bail!("it should be github:owner/repo"),
+        }
+    }
+}
+
+impl fmt::Display for Repo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}/{}", self.owner, self.name)
+    }
+}
+
+/// The link to that file in the newest release that has it.
+pub fn newest(repo: &Repo, file: &str) -> Result<Link> {
+    let releases = format!("https://api.github.com/repos/{repo}/releases");
     let mut all: Vec<Release> = Vec::new();
     for page in 1..=MAX_PAGES {
-        let url = format!("{}?per_page={PER_PAGE}&page={page}", repo.releases_url()).try_into()?;
+        let url = format!("{releases}?per_page={PER_PAGE}&page={page}").try_into()?;
         let reply = download::get(&url, MAX_REPLY).with_context(|| {
-            format!(
-                "asking GitHub for the releases of {}: is it there, and public?",
-                repo.path()
-            )
+            format!("asking GitHub for the releases of {repo}: is it there, and public?")
         })?;
         let releases: Vec<Release> =
             serde_json::from_slice(&reply).context("GitHub's list of releases")?;
@@ -54,55 +70,19 @@ pub fn newest(repo: &Repo) -> Result<Found> {
             break;
         }
     }
-    pick(all, repo.package())
-}
-
-/// The release with that tag, whatever kind it is.
-pub fn at(repo: &Repo, tag: &Tag) -> Result<Found> {
-    let url = format!("{}/tags/{tag}", repo.releases_url()).try_into()?;
-    let reply = download::get(&url, MAX_REPLY).with_context(|| {
-        format!(
-            "asking GitHub for release {tag} of {}: is it there?",
-            repo.path()
-        )
-    })?;
-    let release: Release = serde_json::from_slice(&reply).context("GitHub's release")?;
-    let files = files(repo.package());
-    match file(release.assets, &files) {
-        Some(url) => Ok(Found {
-            release: release.tag_name,
-            url,
-            date: release.published_at,
-        }),
-        None => bail!("release {tag} has none of {}", files.join(", ")),
-    }
-}
-
-fn files(package: &str) -> [String; unpack::ENDINGS.len()] {
-    unpack::ENDINGS.map(|ending| format!("{package}.{ending}"))
-}
-
-fn file(assets: Vec<Asset>, files: &[String]) -> Option<Link> {
-    let mut assets = assets.into_iter();
-    let asset = assets.find(|a| files.contains(&a.name.to_lowercase()))?;
-    Some(asset.browser_download_url)
+    pick(all, file)
 }
 
 /// By date, since GitHub doesn't list them in order.
-fn pick(releases: Vec<Release>, package: &str) -> Result<Found> {
-    let files = files(package);
+fn pick(releases: Vec<Release>, file: &str) -> Result<Link> {
     let published = releases.into_iter().filter(|r| !r.draft && !r.prerelease);
     let with_file = published.filter_map(|r| {
-        let url = file(r.assets, &files)?;
-        Some(Found {
-            release: r.tag_name,
-            url,
-            date: Some(r.published_at?),
-        })
+        let asset = r.assets.into_iter().find(|asset| asset.name == file)?;
+        Some((r.published_at?, asset.browser_download_url))
     });
-    match with_file.max_by(|a, b| a.date.cmp(&b.date)) {
-        Some(found) => Ok(found),
-        None => bail!("no release has any of {}", files.join(", ")),
+    match with_file.max_by(|(a, _), (b, _)| a.cmp(b)) {
+        Some((_, url)) => Ok(url),
+        None => bail!("no release has {file}"),
     }
 }
 
@@ -114,20 +94,28 @@ mod tests {
     fn newest_release_with_the_file() -> Result<()> {
         let release = |tag: &str, date: &str, pre: bool, file: &str| {
             format!(
-                r#"{{"tag_name":"{tag}","published_at":"{date}","draft":false,"prerelease":{pre},
+                r#"{{"published_at":"{date}","draft":false,"prerelease":{pre},
                     "assets":[{{"name":"{file}","browser_download_url":"https://x/{tag}"}}]}}"#
             )
         };
         let list = [
             release("other-1", "2026-12-25T00:00:00Z", false, "other-song.zip"),
             release("song-1", "2026-12-21T00:00:00Z", false, "song.zip"),
-            release("song-3", "2026-12-23T00:00:00Z", false, "Song.zip"),
+            release("song-3", "2026-12-23T00:00:00Z", false, "song.zip"),
             release("song-2", "2026-12-22T00:00:00Z", false, "song.zip"),
             release("song-4", "2026-12-24T00:00:00Z", true, "song.zip"),
         ];
         let parse = || serde_json::from_str::<Vec<Release>>(&format!("[{}]", list.join(",")));
-        assert_eq!(pick(parse()?, "song")?.release, "song-3");
-        assert!(pick(parse()?, "missing").is_err());
+        assert_eq!(pick(parse()?, "song.zip")?.as_str(), "https://x/song-3");
+        assert!(pick(parse()?, "missing.zip").is_err());
         Ok(())
+    }
+
+    #[test]
+    fn a_repo_is_two_plain_names() {
+        assert!(Repo::try_from("me/mods").is_ok());
+        for bad in ["me", "me/mods#other", "me/../x", "/mods"] {
+            assert!(Repo::try_from(bad).is_err(), "{bad}");
+        }
     }
 }
