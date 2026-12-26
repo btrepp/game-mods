@@ -1,36 +1,26 @@
-# Written by modset. Run `modset lock` on this folder to pick the newest releases.
+# Written by modset. Run `modset lock` on this folder to pick the newest versions.
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
+date = "2026-12-26T03:59:03Z"
+commit = "3b9209c0265710cd1f75f1e0b62d965b37ebadbb"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#dist/mods/json"
+date = "2026-12-26T03:59:03Z"
+commit = "3b9209c0265710cd1f75f1e0b62d965b37ebadbb"
+
+[[package]]
+name = "git+https://github.com/btrepp/game-mods#dist/mods/ue4ss"
+date = "2026-12-26T03:59:06Z"
+commit = "3155e2847530f357d47d3113380cc35483132d02"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
-date = "2026-12-25T14:38:17Z"
-commit = "4ac164b9433139ad53b2c9bafcc22abeff5ec827"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "c5f3540ca7cf50af25084754eb86fc0a9feac91ca26e39adc533bca13ba3d4c7"
-
-[[package]]
-name = "git+https://github.com/btrepp/game-mods#src/mods/ini"
-date = "2026-12-25T14:38:15Z"
-commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "f40056999c80ef8bad3d5dacc761482231d0375321e91e1c735ba6c1d501c56b"
-
-[[package]]
-name = "git+https://github.com/btrepp/game-mods#src/mods/json"
-date = "2026-12-25T14:38:15Z"
-commit = "2b54c68b69fe1cc2866bec5d542ec2913f86b8d0"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "6150c38f860bb43a1713fef2e9ec93bf7746ad858cb12e70fdbe6c825f9a76fe"
+date = "2026-12-26T03:59:06Z"
+commit = "3155e2847530f357d47d3113380cc35483132d02"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-ue4ss"
-date = "2026-12-25T14:38:17Z"
-commit = "20456bbe8d9d3bad0da086fb548b600a2826c934"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "811db84c68b9be5df204fb4492cc78eee31caac2f49ddc95ece3dd99c4bd3187"
-
-[[package]]
-name = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
-date = "2026-12-25T14:38:17Z"
-commit = "4ac164b9433139ad53b2c9bafcc22abeff5ec827"
-url = "https://github.com/btrepp/game-mods"
-sha256 = "cfb28ab84dbd23ee0b08450ed8a3c92311ca7dd701d4982deb89758a0c12d258"
+date = "2026-12-26T03:59:06Z"
+commit = "f083f5de40d3180c724d80953815f156adab292f"
