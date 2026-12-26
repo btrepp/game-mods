@@ -1,0 +1,120 @@
+# The game's actions in Steam. README.md of src/apps/steam-input-layout says what goes here.
+# Buttons follow the game's own defaults for a gamepad (FINDINGS.md).
+app = 784080
+name = "MechWarrior 5: Mercenaries"
+description = "Gamepad controls as game actions, one action set per game mode"
+layout = "mw5mercs_gamepad.vdf"
+version = "11.0"
+revision = 14
+
+# Steam's own names for these have to differ from the game's. Its built-in SteamController plugin asks Steam for an
+# action named after each of its own: one with the same name fires twice, and crashes the game if that has no gamepad key.
+prefix = "SI_"
+
+# What the SteamInputState script says the game is showing.
+[states]
+piloting = "Piloting"
+menu = "Menu"
+
+[sets.Piloting]
+Throttle = { pad = "LS", title = "Throttle / Turn" }
+Torso = { pad = "RS", title = "Torso / Aim" }
+Aim = { mouse = ["MouseLookHorizontal", "MouseLookVertical"], scale = [0.025, -0.025], title = "Gyro aim" }
+FireGroup1 = { pad = "LT", title = "Fire group 1" }
+FireGroup2 = { pad = "RT", title = "Fire group 2" }
+FireGroup3 = { pad = "LB", title = "Fire group 3" }
+FireGroup4 = { pad = "RB", title = "Fire group 4" }
+Interact = { pad = "A", title = "Full stop / Interact" }
+Back = { pad = "B", title = "Back / Close command panel" }
+CycleZoom = { pad = "X", title = "Cycle zoom" }
+CenterLegs = { pad = "Y", title = "Center legs" }
+JumpJets = { pad = "L3", title = "Jump jets" }
+TargetNearest = { pad = "R3", title = "Target nearest at crosshair" }
+CommandUp = { pad = "DUP", title = "Command panel up" }
+CommandRight = { pad = "DRIGHT", title = "Command panel right" }
+CommandDown = { pad = "DDOWN", title = "Command panel down" }
+CommandLeft = { pad = "DLEFT", title = "Command panel left" }
+Pause = { pad = "START", title = "Pause menu / Start" }
+BattleGrid = { pad = "BACK", title = "Battle grid" }
+
+# The grips only have what's harmless when squeezed by accident in a tense moment: nothing that fires, costs heat or
+# moves the aim. The right trackpad is where the thumb rests for gyro aim.
+# The left one lifts the thumb that drives, so it has toggles for now and then, a row for each kind: seeing (1-3), the
+# mech's systems (4-6) and rarely (7-9). Fire groups 5-6 and the throttle steps need timing, so they're for the player to
+# place in Steam, like the others that aren't on anything.
+FireGroup5 = { game = "FireWeaponGroup5", title = "Fire group 5" }
+FireGroup6 = { game = "FireWeaponGroup6", title = "Fire group 6" }
+CenterTorso = { game = "CenterTorso", title = "Center torso", on = ["right-pad-right"] }
+TargetNextHostile = { game = "TargetNextHostile", title = "Next hostile target", on = ["right-grip-upper"] }
+TargetPrevHostile = { game = "TargetPrevHostile", title = "Previous hostile target", on = ["left-grip-upper"] }
+Override = { game = "ToggleOverride", title = "Heat override", on = ["left-pad-4"] }
+MASCHold = { game = "ActivateMASC", title = "MASC (hold)" }
+MASC = { game = "ToggleMASC", title = "MASC (toggle)", on = ["left-pad-5"] }
+NightVision = { game = "ToggleNightVision", title = "Night vision", on = ["left-pad-1", "right-grip"] }
+FreeLook = { game = "ToggleFreeLook", title = "Free look (hold)", on = ["right-pad-up"] }
+ArmLockHold = { game = "TemporaryToggleArmLock", title = "Arm lock (hold)", on = ["right-pad-down"] }
+ArmLock = { game = "PermanentToggleArmLock", title = "Arm lock (toggle)", on = ["left-pad-8"] }
+Power = { game = "TogglePower", title = "Power up / shut down", on = ["left-pad-7"] }
+ECM = { game = "CycleECMMode", title = "Cycle ECM mode", on = ["left-pad-6"] }
+ClearTarget = { game = "ClearTarget", title = "Clear target", on = ["right-pad-left"] }
+TargetFriendly = { game = "TargetNearestFriendlyToCrosshair", title = "Target friendly at crosshair" }
+ToggleView = { game = "ToggleView", title = "Toggle view", on = ["left-pad-2", "left-grip"] }
+ZoomIn = { game = "IncreaseZoom", title = "Zoom in" }
+ZoomOut = { game = "DecreaseZoom", title = "Zoom out" }
+Objectives = { game = "ToggleObjectivePanel", title = "Objectives panel", on = ["left-pad-3"] }
+ThrottleDecay = { game = "ToggleThrottleDecay", title = "Throttle decay on/off", on = ["left-pad-9"] }
+FormationSpeed = { game = "MoveAtFormationSpeed", title = "Move at formation speed" }
+ChainFire = { game = "ToggleChainFire", title = "Chain fire on/off" }
+NextWeaponGroup = { game = "SelectNextWeaponGroup", title = "Next weapon group" }
+PrevWeaponGroup = { game = "SelectPreviousWeaponGroup", title = "Previous weapon group" }
+Eject = { game = "EjectPilot", title = "Eject" }
+HUD = { game = "ToggleHUD", title = "Hide / show HUD" }
+Throttle10 = { game = "SetThrottleTo10", title = "Throttle 10%" }
+Throttle20 = { game = "SetThrottleTo20", title = "Throttle 20%" }
+Throttle30 = { game = "SetThrottleTo30", title = "Throttle 30%" }
+Throttle40 = { game = "SetThrottleTo40", title = "Throttle 40%" }
+Throttle50 = { game = "SetThrottleTo50", title = "Throttle 50%" }
+Throttle60 = { game = "SetThrottleTo60", title = "Throttle 60%" }
+Throttle70 = { game = "SetThrottleTo70", title = "Throttle 70%" }
+Throttle80 = { game = "SetThrottleTo80", title = "Throttle 80%" }
+Throttle90 = { game = "SetThrottleTo90", title = "Throttle 90%" }
+ThrottleMax = { game = "SetThrottleToMax", title = "Throttle full" }
+
+[sets.Menu]
+Navigate = { pad = "LS", title = "Navigate" }
+Scroll = { pad = "RS", title = "Scroll / Rotate" }
+MenuLT = { pad = "LT", title = "Left trigger" }
+MenuRT = { pad = "RT", title = "Right trigger" }
+Confirm = { pad = "A", title = "Confirm / Skip" }
+Back = { pad = "B", title = "Back / Close command panel" }
+MenuX = { pad = "X", title = "Option X" }
+MenuY = { pad = "Y", title = "Option Y" }
+TabLeft = { pad = "LB", title = "Previous tab" }
+TabRight = { pad = "RB", title = "Next tab" }
+MenuL3 = { pad = "L3", title = "Left stick click" }
+MenuR3 = { pad = "R3", title = "Right stick click" }
+Up = { pad = "DUP", title = "Up" }
+Right = { pad = "DRIGHT", title = "Right" }
+Down = { pad = "DDOWN", title = "Down" }
+Left = { pad = "DLEFT", title = "Left" }
+Pause = { pad = "START", title = "Pause menu / Start" }
+MenuView = { pad = "BACK", title = "View" }
+
+# The headset doesn't show Steam's overlay, so in VR no control can need the screen to find it.
+[vr]
+layer = "PilotingVR"
+title = "Piloting in VR (no touch menus)"
+over = "Piloting"
+
+[vr.inputs]
+left-pad-up = { press = "Objectives" }
+left-pad-right = { press = "MASC" }
+left-pad-down = { press = "ECM" }
+left-pad-left = { press = "ArmLock" }
+BACK = { press = "BattleGrid", hold = { key = "F9", title = "Recenter VR" } } # UEVR's key
+left-grip = { press = "ToggleView", hold = "Power", hold-ms = 800 } # longer, as it shuts the mech down
+right-grip = { press = "NightVision", hold = { key = "F8", title = "Ares menu" } } # MechWarriorVR's keys, from here
+DUP = { press = "CommandUp", hold = "ThrottleDecay" }
+DRIGHT = { press = "CommandRight", hold = { key = "PERIOD", title = "Next lancemate" } }
+DDOWN = { press = "CommandDown", hold = "Override" }
+DLEFT = { press = "CommandLeft", hold = { key = "COMMA", title = "Previous lancemate" } }

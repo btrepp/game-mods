@@ -1,0 +1,29 @@
+# The game's actions in Steam. README.md of src/apps/steam-input-layout says what goes here.
+app = 3357650
+name = "PRAGMATA"
+description = "Default controls as game actions; gyro aims as mouse"
+layout = "pragmata_gamepad.vdf"
+version = "0.1"
+layout-version = "1.1"
+revision = 2
+gyro-mouse = ["Gameplay"]
+
+[sets.Gameplay]
+Move = { pad = "LS", title = "Move" }
+Camera = { pad = "RS", title = "Camera" }
+Aim = { pad = "LT", title = "Aim / Hack mode" }
+Fire = { pad = "RT", title = "Fire / Finish blow" }
+Jump = { pad = "A", title = "Jump / Glide / Hack down / Confirm" }
+Item = { pad = "B", title = "Item / Hack right / Back" }
+Reload = { pad = "X", title = "Reload / Scan / Hack left" }
+Interact = { pad = "Y", title = "Interact / Hack up / Skip" }
+Partner = { pad = "LB", title = "Partner interact / Previous tab" }
+Dodge = { pad = "RB", title = "Dodge / Next tab" }
+Sprint = { pad = "L3", title = "Sprint / Lock on" }
+AutoHack = { pad = "R3", title = "Auto-hack / Reset camera" }
+MainGadget = { pad = "DUP", title = "Main gadget" }
+SubGadget1 = { pad = "DRIGHT", title = "Sub gadget 1" }
+SubGadget2 = { pad = "DDOWN", title = "Sub gadget 2" }
+SubGadget3 = { pad = "DLEFT", title = "Sub gadget 3" }
+Pause = { pad = "START", title = "Pause" }
+View = { pad = "BACK", title = "Reset hack / HUD" }

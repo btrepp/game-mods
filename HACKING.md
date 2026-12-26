@@ -43,7 +43,19 @@ There's nothing to register: the flake, the catalogue and the releases find it b
   platform is one block: `launch.…`, `source.…`, then `files.…`. Edits come after it.
 - Don't commit other people's files. Point at their download, with a checksum.
 - Don't commit anything personal: no host names, IP addresses, controller serials or Steam account IDs.
+- For Steam Input, [steam-input-layout](src/apps/steam-input-layout/README.md#a-new-game) makes the long files.
 - An input mod has to work with one of Steam's own templates, like Gamepad with Gyro to Mouse.
+
+## What goes in a mod, and what it requires
+
+- **Without anything to compile**, like Lua, settings or a layout, a mod is only its folder in git. Players get it as it is.
+- **If any of it has to be built**, it has a `default.nix`, and gets one zip with all of its files. Code that several share
+  is a library in `src/apps`, like steam-input-bridge. Nix builds it into each, and players never see it.
+- **It's a mod of its own if it's useful by itself**, like a tool, or a loader that people can use for their own game.
+
+A mod requires what it doesn't work without. That's why ours require the loader, even though it's the loader that runs them.
+A loader's files never go in our zips. So a new loader only changes the `modset.lock` of the mods on top, and nothing of
+ours has to be built or downloaded again.
 
 ## Versions of each other
 

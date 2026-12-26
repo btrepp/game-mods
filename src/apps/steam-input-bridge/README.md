@@ -74,7 +74,7 @@ Testing notes:
 - Steam pre-compiles Vulkan shaders and shows a launch dialog before the first launch; both
   stall while the display is asleep (`kscreen-doctor --dpms on` unsticks them).
 
-Example data:
-`src/mods/mw5-clans-steam-input/controller_config/`.
+Examples, which [steam-input-layout](../steam-input-layout/) makes these files from:
+`src/mods/*-steam-input/steam-input.toml`.
 
 Build: `zig cc -target x86_64-windows-gnu -O2 -shared -o xinput1_4.dll bridge.c xinput1_4.def`.

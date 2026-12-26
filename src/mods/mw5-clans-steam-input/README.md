@@ -103,8 +103,7 @@ Pause (Start), Back (B), Battle grid (Back) and Command wheel (D-pad ↑) are on
 each, shared by the sets they appear in: rebinding one moves it everywhere.
 
 Change anything in Steam's controller settings for the game; it edits the game's actions,
-not keys. The sets come from `controller_config.py` (edit it and rerun to regenerate
-`controller_config/`).
+not keys. The sets and the default layout come from [`steam-input.toml`](steam-input.toml).
 
 **Tested:** with a virtual Steam Controller, gyro turns the torso through the game's
 mouse-look handler at about 1:1 (10° of controller turn → 11° of torso), pitch the right

@@ -21,6 +21,7 @@ docs/                    modset's docs, and steam-input-layouts.md, on writing t
 | `README.md` | how to use it |
 | `FINDINGS.md` | how the game works where the mod hooks in, and which build that was worked out on |
 | `default.nix` | how to build it, if there's something to build |
+| `steam-input.toml` | the game's actions in Steam, for [steam-input-layout](src/apps/steam-input-layout/) |
 
 ## dist
 

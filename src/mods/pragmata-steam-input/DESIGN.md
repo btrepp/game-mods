@@ -45,7 +45,7 @@ sets follow the game's context (gameplay, aiming/hacking, menus). The mechanism 
 
 ## Steps
 
-1. Done: the manifest (`controller_config/game_actions_3357650.vdf`).
+1. Done: the manifest (now made from `steam-input.toml`).
 2. **Injection test.** Findings so far (Lua, in game):
    - Writing the **merged** device (`via.hid.GamePad.get_MergedDevice()`, a
      `via.hid.MergedGamePadDevice`) with `set_HijackMode(true)` + `set_Button(32)` is stored
@@ -80,7 +80,7 @@ sets follow the game's context (gameplay, aiming/hacking, menus). The mechanism 
      evaluating pad commands (no player control there), and `isDown(Jump)=0` proves nothing.
      Needs a control run in real gameplay, with the player in control, to confirm the
      cached-field injection.
-3. Done: default layout `controller_config/pragmata_gamepad.vdf` (Steam Controller / Deck /
+3. Done: default layout, from `steam-input.toml` (Steam Controller / Deck /
    DualSense / Xbox): all 18 actions on their default buttons, sticks and triggers as analog
    actions (`gameactions`), gyro → mouse.
 4. Prototype plugin `plugin/`, C for fast iteration (port to Rust once proven):

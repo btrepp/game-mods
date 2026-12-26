@@ -1,0 +1,128 @@
+# The game's actions in Steam. README.md of src/apps/steam-input-layout says what goes here.
+app = 2000890
+name = "MechWarrior 5: Clans"
+description = "Gamepad controls as game actions, one action set per game mode"
+layout = "mw5_gamepad.vdf"
+version = "11.0"
+revision = 13
+
+# Steam's own names for these have to differ from the game's. Its built-in SteamController plugin asks Steam for an
+# action named after each of its own: one with the same name fires twice, and crashes the game if that has no gamepad key.
+prefix = "SI_"
+
+# What the SteamInputState script says the game is showing.
+[states]
+piloting = "Piloting"
+menu = "Menu"
+cinematic = "Menu"
+battlegrid = "Battlegrid"
+radial = "Radial"
+
+[sets.Piloting]
+Throttle = { pad = "LS", title = "Throttle / Turn" }
+Torso = { pad = "RS", title = "Torso / Aim" }
+Aim = { mouse = ["MouseLookHorizontal", "MouseLookVertical"], scale = [0.025, -0.025], title = "Gyro aim" }
+FireGroup2 = { pad = "LT", title = "Fire group 2" }
+FireGroup1 = { pad = "RT", title = "Fire group 1" }
+JumpJets = { pad = "A", title = "Jump jets" }
+Back = { pad = "B", title = "Back / Cancel" }
+Stop = { pad = "X", title = "Full stop / Interact" }
+CenterLegs = { pad = "Y", title = "Center legs" }
+FireGroup5 = { pad = "LB", title = "Fire group 5" }
+# A hold, on both lower grips: each hand shifts its own trigger and bumper with its middle finger. A squeeze mid-burst
+# doesn't change the firing group. The game's own banks give fire groups 3-6: RB switches RT 1/3, LT 2/4 and LB 5/6.
+WeaponSwap = { pad = "RB", title = "Weapon swap", on = ["right-grip", "left-grip"] }
+TargetNearest = { pad = "L3", title = "Target nearest" }
+CycleZoom = { pad = "R3", title = "Cycle zoom" }
+RadialMenu = { pad = "DUP", title = "Command wheel" }
+ToggleView = { pad = "DRIGHT", title = "Toggle view" }
+ScanMode = { pad = "DDOWN", title = "Scan mode" }
+EditWeaponGroups = { pad = "DLEFT", title = "Edit weapon groups" }
+Pause = { pad = "START", title = "Pause menu / Start" }
+BattleGrid = { pad = "BACK", title = "Battle grid" }
+FireGroup3 = { game = "FireWeaponGroup3", title = "Fire group 3" }
+FireGroup4 = { game = "FireWeaponGroup4", title = "Fire group 4" }
+
+# The grips only have what's harmless when squeezed by accident in a tense moment: nothing that fires, costs heat or
+# moves the aim. Not center torso, which snaps the aim back to the legs, nor free look, which stops the torso.
+# The right trackpad is where the thumb rests for gyro aim. The left one lifts the thumb that drives, so it has what's
+# only needed now and then. What isn't on anything is for the player to place in Steam.
+CenterTorso = { game = "CenterTorso", title = "Center torso", on = ["right-pad-right"] }
+TargetNextHostile = { game = "TargetNextHostile", title = "Next hostile target", on = ["right-grip-upper"] }
+FireGroup6 = { game = "FireWeaponGroup6", title = "Fire group 6" }
+TargetPrevHostile = { game = "TargetPrevHostile", title = "Previous hostile target", on = ["left-grip-upper"] }
+Override = { game = "ToggleOverride", title = "Heat override", on = ["left-pad-1"] }
+MASCHold = { game = "ActivateMASC", title = "MASC (hold)" }
+NightVision = { game = "ToggleNightVision", title = "Night vision", on = ["left-pad-3"] }
+FreeLook = { game = "ToggleFreeLook", title = "Free look (hold)", on = ["right-pad-up"] }
+ArmLockHold = { game = "TemporaryToggleArmLock", title = "Arm lock (hold)", on = ["right-pad-down"] }
+Power = { game = "TogglePower", title = "Power up / shut down", on = ["left-pad-5"] }
+ECM = { game = "CycleECMMode", title = "Cycle ECM mode", on = ["left-pad-4"] }
+ArmLock = { game = "PermanentToggleArmLock", title = "Arm lock (toggle)", on = ["left-pad-9"] }
+MASC = { game = "ToggleMASC", title = "MASC (toggle)", on = ["left-pad-2"] }
+ClearTarget = { game = "ClearTarget", title = "Clear target", on = ["right-pad-left"] }
+TargetFriendly = { game = "TargetNearestFriendlyToCrosshair", title = "Target friendly at crosshair" }
+ZoomIn = { game = "IncreaseZoom", title = "Zoom in" }
+ZoomOut = { game = "DecreaseZoom", title = "Zoom out" }
+Objectives = { game = "ToggleObjectivePanel", title = "Objectives panel", on = ["left-pad-6"] }
+ThrottleDecay = { game = "ToggleThrottleDecay", title = "Throttle decay on/off" }
+FormationSpeed = { game = "MoveAtFormationSpeed", title = "Move at formation speed" }
+HUD = { game = "ToggleHUD", title = "Hide / show HUD" }
+Throttle10 = { game = "SetThrottleTo10", title = "Throttle 10%" }
+Throttle20 = { game = "SetThrottleTo20", title = "Throttle 20%" }
+Throttle30 = { game = "SetThrottleTo30", title = "Throttle 30%" }
+Throttle40 = { game = "SetThrottleTo40", title = "Throttle 40%" }
+Throttle50 = { game = "SetThrottleTo50", title = "Throttle 50%", on = ["left-pad-8"] }
+Throttle60 = { game = "SetThrottleTo60", title = "Throttle 60%" }
+Throttle70 = { game = "SetThrottleTo70", title = "Throttle 70%" }
+Throttle80 = { game = "SetThrottleTo80", title = "Throttle 80%" }
+Throttle90 = { game = "SetThrottleTo90", title = "Throttle 90%" }
+ThrottleMax = { game = "SetThrottleToMax", title = "Throttle full", on = ["left-pad-7"] }
+
+[sets.Radial]
+WheelSelect = { pad = "RS", title = "Wheel: select" }
+WheelThrottle = { pad = "LS", title = "Throttle / Turn" }
+WheelConfirm = { pad = "RT", title = "Wheel: confirm" }
+Back = { pad = "B", title = "Back / Cancel" }
+RadialMenu = { pad = "DUP", title = "Command wheel" }
+Pause = { pad = "START", title = "Pause menu / Start" }
+
+[sets.Battlegrid]
+GridCamera = { pad = "LS", title = "Move camera" }
+GridCursor = { pad = "RS", title = "Move cursor" }
+GridZoomOut = { pad = "LT", title = "Zoom out" }
+GridZoomIn = { pad = "RT", title = "Zoom in" }
+GridSelect = { pad = "A", title = "Select / Attack / Move to" }
+Back = { pad = "B", title = "Back / Cancel" }
+GridX = { pad = "X", title = "X button" }
+GridLegend = { pad = "Y", title = "Toggle legend" }
+GridAirstrike = { pad = "LB", title = "Air strike" }
+GridPause = { pad = "RB", title = "Toggle pause" }
+GridHoldFire = { pad = "L3", title = "Hold fire" }
+GridFormOnMe = { pad = "R3", title = "Form on me" }
+GridLance1 = { pad = "DUP", title = "Lance slot 1" }
+GridLance2 = { pad = "DRIGHT", title = "Lance slot 2" }
+GridLance3 = { pad = "DDOWN", title = "Lance slot 3" }
+GridLance4 = { pad = "DLEFT", title = "Lance slot 4" }
+Pause = { pad = "START", title = "Pause menu / Start" }
+BattleGrid = { pad = "BACK", title = "Battle grid" }
+
+[sets.Menu]
+Navigate = { pad = "LS", title = "Navigate" }
+Scroll = { pad = "RS", title = "Scroll / Rotate" }
+MenuLT = { pad = "LT", title = "Left trigger" }
+MenuRT = { pad = "RT", title = "Right trigger" }
+Confirm = { pad = "A", title = "Confirm / Skip" }
+Back = { pad = "B", title = "Back / Cancel" }
+MenuX = { pad = "X", title = "Option X" }
+MenuY = { pad = "Y", title = "Option Y" }
+TabLeft = { pad = "LB", title = "Previous tab" }
+TabRight = { pad = "RB", title = "Next tab" }
+MenuL3 = { pad = "L3", title = "Left stick click" }
+MenuR3 = { pad = "R3", title = "Right stick click" }
+Up = { pad = "DUP", title = "Up" }
+Right = { pad = "DRIGHT", title = "Right" }
+Down = { pad = "DDOWN", title = "Down" }
+Left = { pad = "DLEFT", title = "Left" }
+Pause = { pad = "START", title = "Pause menu / Start" }
+MenuView = { pad = "BACK", title = "View" }

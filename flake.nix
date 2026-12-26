@@ -8,6 +8,8 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       steam-input-bridge = pkgs.callPackage ./src/apps/steam-input-bridge { };
+      steam-input-layout = pkgs.callPackage ./src/apps/steam-input-layout { };
+      steam-input-mod = pkgs.callPackage ./src/apps/steam-input-layout/mod.nix { inherit steam-input-bridge steam-input-layout; };
       # One file each, for computers without nix.
       modset-static = pkgs.pkgsStatic.callPackage ./src/apps/modset { };
       modset-windows = pkgs.pkgsCross.mingw-msvcrt-x86_64.callPackage ./src/apps/modset { };
@@ -30,7 +32,7 @@
         // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
       addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
       modset-tool = pkgs.callPackage ./src/apps/modset-tool { };
-      build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-bridge modset-tool; });
+      build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-mod modset-tool; });
       built = builtins.mapAttrs (_: file: build file { }) (toml-files ./src/mods "default.nix");
       dist = pkgs.callPackage ./dist { inherit built definitions; };
       # A built mod as a folder that doesn't need its zip, to try it before that's released.
@@ -50,7 +52,7 @@
         steam-input = pkgs.callPackage ./src/apps/steam-input { };
         modset = pkgs.callPackage ./src/apps/modset { };
         inherit modset-static modset-windows modset-mac modset-dist;
-        inherit steam-input-bridge;
+        inherit steam-input-bridge steam-input-layout;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         inherit dist releases;
         links = pkgs.callPackage ./dist/links.nix { inherit definitions built dist releases; };
