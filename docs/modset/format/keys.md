@@ -27,7 +27,7 @@ A [mod for any game](../packages/any-game.md) doesn't know where it goes. Say so
 
 ```toml
 [requires.ue4ss]
-mod = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
+mod = "git+https://github.com/btrepp/game-mods#dist/mods/ue4ss"
 in = "TheirGame/Binaries/Win64"
 ```
 

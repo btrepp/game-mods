@@ -4,17 +4,17 @@ Makes MechWarrior 5: Clans a **native Steam Input game**: Steam's controller set
 actions (Jump, Fire, ...) in an action set, and a default layout is ready out of the box,
 with gyro aiming.
 
-How: a small replacement `xinput1_4.dll` ([steam-input-bridge](../../apps/steam-input-bridge/))
+How: a small replacement `xinput1_4.dll` ([steam-input-bridge](../../../src/apps/steam-input-bridge/))
 reads Steam's actions. The pad's controls reach the game as Xbox buttons and sticks; the
 rest (gyro aim, fire groups 3/4/6, center torso, throttle presets, ...) call the game's own
 input handlers directly, so they need no keyboard or mouse and the prompts stay on gamepad.
 
 ## Install (Linux / SteamOS)
 
-With [modset](../../apps/modset/README.md), run:
+With [modset](../../../src/apps/modset/README.md), run:
 
 ```
-modset add mw5-clans git+https://github.com/btrepp/game-mods#src/mods/mw5-clans-steam-input
+modset add mw5-clans git+https://github.com/btrepp/game-mods#dist/mods/mw5-clans-steam-input
 modset apply mw5-clans
 ```
 
@@ -24,7 +24,7 @@ Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled f
 or generic pads, turn Steam Input on in the game's Properties → Controller).
 
 **Gyro aim:** in the cockpit (Piloting set), gyro aims as mouse while your thumb rests on the
-right stick or right pad (Steam's default). Install [mw5-clans-console-mode](../mw5-clans-console-mode/)
+right stick or right pad (Steam's default). Install [mw5-clans-console-mode](../../../src/mods/mw5-clans-console-mode/)
 too: without it, every gyro movement flips the game's prompts to keyboard and back.
 [verified with a virtual Steam Controller: torso follows gyro; prompts stay gamepad with
 console mode, flip without it]
@@ -103,7 +103,7 @@ Pause (Start), Back (B), Battle grid (Back) and Command wheel (D-pad ↑) are on
 each, shared by the sets they appear in: rebinding one moves it everywhere.
 
 Change anything in Steam's controller settings for the game; it edits the game's actions,
-not keys. The sets and the default layout come from [`steam-input.toml`](steam-input.toml).
+not keys. The sets and the default layout come from [`steam-input.toml`](../../../src/mods/mw5-clans-steam-input/steam-input.toml).
 
 **Tested:** with a virtual Steam Controller, gyro turns the torso through the game's
 mouse-look handler at about 1:1 (10° of controller turn → 11° of torso), pitch the right

@@ -2,7 +2,7 @@ description = "BepInEx, the mod loader, for STAGE TOUR."
 game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires.bepinex]
-mod = "git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp"
+mod = "git+https://github.com/btrepp/game-mods#dist/mods/bepinex-il2cpp"
 in = "."
 
 # Unity log forwarding crashes the game's Linux build (FINDINGS.md of stage-tour-random-song).

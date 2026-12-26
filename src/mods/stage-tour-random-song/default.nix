@@ -1,4 +1,4 @@
-# The mod folder with RandomSong.dll compiled from source. The game's own classes come from
+# RandomSong.dll, compiled from source. The game's own classes come from
 # the outlines in stubs/, so this needs no game files and builds in CI.
 { runCommand, fetchurl, unzip, dotnet-sdk_8 }:
 let
@@ -24,8 +24,6 @@ runCommand "stage-tour-random-song" { nativeBuildInputs = [ unzip dotnet-sdk_8 ]
     compile "refs/$name.dll" ${./stubs}/$name.cs
   done
   cp ${./RandomSong.cs} RandomSong.cs
-  cp -r ${./.} $out
-  chmod -R u+w $out
+  mkdir $out
   compile $out/RandomSong.dll RandomSong.cs
-  rm $out/default.nix
 ''

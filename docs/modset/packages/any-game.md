@@ -2,7 +2,7 @@
 
 Some mods aren't for one game, like loaders and mods for an engine. They leave out `game`, and say what folder they need.
 For example,
-[ue4ss](https://github.com/btrepp/game-mods/blob/main/src/mods/ue4ss/modset.toml):
+[ue4ss](https://github.com/btrepp/game-mods/blob/main/dist/mods/ue4ss/modset.toml):
 
 ```toml
 description = "UE4SS 4.0.0, the Lua mod loader for Unreal games, without its sample mods."
@@ -13,7 +13,7 @@ description = "the folder with the game's program"
 example = "TheirGame/Binaries/Win64"
 
 [requires]
-ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
+ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
 
 [platform.windows-x64]
 source.url = "https://github.com/UE4SS-RE/RE-UE4SS/releases/download/v4.0.0/UE4SS_v4.0.0.zip"
@@ -45,6 +45,6 @@ description = "UE4SS for MechWarrior 5: Clans."
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 
 [requires.ue4ss]
-mod = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
+mod = "git+https://github.com/btrepp/game-mods#dist/mods/ue4ss"
 in = "MW5Clans/Binaries/Win64"
 ```

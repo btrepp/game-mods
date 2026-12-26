@@ -1,10 +1,8 @@
 # Where modset finds each of our packages: in this repo.
-{ lib, definitions }:
-let
-  repo = "git+https://github.com/btrepp/game-mods#";
-in rec {
-  isGame = name: builtins.isAttrs (definitions.${name}.game or null);
-  folder = name: if isGame name then "src/games" else "src/mods";
-  address = name: "${repo}${folder name}/${name}";
-  nameOf = to: lib.removePrefix "${repo}src/mods/" (lib.removePrefix "${repo}src/games/" to);
+{ lib, folders }:
+rec {
+  isGame = name: lib.hasPrefix "src/games/" folders.${name};
+  folder = name: folders.${name};
+  address = name: "git+https://github.com/btrepp/game-mods#${folder name}";
+  nameOf = to: lib.last (lib.splitString "/" to);
 }

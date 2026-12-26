@@ -6,7 +6,7 @@ description = "the folder with the game's program"
 example = "."
 
 [requires]
-ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
+ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
 
 [platform.linux-x64]
 launch.command = "./run_bepinex.sh %command%"

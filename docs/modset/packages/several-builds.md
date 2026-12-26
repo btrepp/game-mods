@@ -24,5 +24,5 @@ It goes by the game's build, not the computer. A Windows game on Proton gets `wi
 - With `any`, the mod installs on every build. If it only works on some, leave `any` out and list those. On
   the others, modset stops.
 
-Each section can have its own `source`, like [bepinex-il2cpp](https://github.com/btrepp/game-mods/blob/main/src/mods/bepinex-il2cpp/modset.toml)
+Each section can have its own `source`, like [bepinex-il2cpp](https://github.com/btrepp/game-mods/blob/main/dist/mods/bepinex-il2cpp/modset.toml)
 does.

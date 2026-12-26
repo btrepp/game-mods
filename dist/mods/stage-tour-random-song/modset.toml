@@ -4,7 +4,7 @@ game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 bepinex = "git+https://github.com/btrepp/game-mods#src/mods/stage-tour-bepinex"
-ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
+ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
 
 [platform.any]
 source.url = "https://github.com/btrepp/game-mods/releases/download/stage-tour-random-song-16ab557738/stage-tour-random-song.zip"

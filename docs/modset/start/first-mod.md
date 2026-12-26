@@ -1,7 +1,7 @@
 # Your first mod
 
 ```
-modset add stage-tour git+https://github.com/btrepp/game-mods#src/mods/stage-tour-random-song
+modset add stage-tour git+https://github.com/btrepp/game-mods#dist/mods/stage-tour-random-song
 modset apply stage-tour
 ```
 

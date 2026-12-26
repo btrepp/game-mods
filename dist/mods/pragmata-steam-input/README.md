@@ -4,15 +4,15 @@ Makes PRAGMATA a **native Steam Input game**: Steam's controller settings show t
 actions (Jump, Fire, ...) in an action set, and a default layout is ready out of the box,
 with gyro aiming as mouse. The game itself still sees an ordinary Xbox pad.
 
-How: a small replacement `xinput1_4.dll` ([steam-input-bridge](../../apps/steam-input-bridge/))
+How: a small replacement `xinput1_4.dll` ([steam-input-bridge](../../../src/apps/steam-input-bridge/))
 reads Steam's actions and hands them to the game as Xbox buttons and sticks.
 
 ## Install (Linux / SteamOS)
 
-With [modset](../../apps/modset/README.md), run:
+With [modset](../../../src/apps/modset/README.md), run:
 
 ```
-modset add pragmata git+https://github.com/btrepp/game-mods#src/mods/pragmata-steam-input
+modset add pragmata git+https://github.com/btrepp/game-mods#dist/mods/pragmata-steam-input
 modset apply pragmata
 ```
 
@@ -21,7 +21,7 @@ If you installed an older version with its `install.sh`, run that with `--uninst
 Works with the Steam Controller, Steam Deck, or any pad Steam Input is enabled for (for Xbox
 or generic pads, turn Steam Input on in the game's Properties → Controller).
 
-**Gyro aim:** the default layout sends gyro as mouse. Install [pragmata-suppress-mouse-switch](../pragmata-suppress-mouse-switch/) too so the game
+**Gyro aim:** the default layout sends gyro as mouse. Install [pragmata-suppress-mouse-switch](../../../src/mods/pragmata-suppress-mouse-switch/) too so the game
 doesn't flip between controller and mouse modes. Steam's editor can't add gyro → mouse back
 once you remove it: the game has no mouse action, so the gyro menu only offers its actions.
 To get it back, pick the mod's layout again (below).

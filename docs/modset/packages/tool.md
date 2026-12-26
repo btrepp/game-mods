@@ -2,10 +2,10 @@
 
 A tool changes files for other mods, while modset installs them. These are ours:
 
-- [bps](https://github.com/btrepp/game-mods/tree/main/src/mods/bps) applies patches
-- [pak-drop](https://github.com/btrepp/game-mods/tree/main/src/mods/pak-drop) drops files from Unreal paks
-- [ini](https://github.com/btrepp/game-mods/tree/main/src/mods/ini) and
-  [json](https://github.com/btrepp/game-mods/tree/main/src/mods/json) set values in settings files
+- [bps](https://github.com/btrepp/game-mods/tree/main/dist/mods/bps) applies patches
+- [pak-drop](https://github.com/btrepp/game-mods/tree/main/dist/mods/pak-drop) drops files from Unreal paks
+- [ini](https://github.com/btrepp/game-mods/tree/main/dist/mods/ini) and
+  [json](https://github.com/btrepp/game-mods/tree/main/dist/mods/json) set values in settings files
 
 A tool is a package like any other: publish it the same way, and mods require it to use it. modset has none built in,
 so yours can do whatever ours can.

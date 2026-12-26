@@ -54,7 +54,7 @@ example is REFramework:
    example = "."
 
    [requires]
-   ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
+   ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
 
    [platform.windows-x64]
    source.url = "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01470-dc8a6f97ff939b69c6605fb3d76cbfeb9b72d0fd/REFramework.zip"

@@ -4,7 +4,7 @@ A package says which settings files it has, and gives each a name:
 
 ```toml
 [requires]
-ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
+ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
 
 [settings.engine]
 path = "%LOCALAPPDATA%/TheirGame/Saved/Config/Windows/Engine.ini"
@@ -16,8 +16,8 @@ tool = "ini"
 | `path` | [where it is](paths.md) |
 | `tool` | the [tool](../packages/tool.md) that changes it, by its name in `[requires]` |
 
-We have tools for [ini](https://github.com/btrepp/game-mods/tree/main/src/mods/ini) and
-[JSON](https://github.com/btrepp/game-mods/tree/main/src/mods/json) files. For another kind, look for one or
+We have tools for [ini](https://github.com/btrepp/game-mods/tree/main/dist/mods/ini) and
+[JSON](https://github.com/btrepp/game-mods/tree/main/dist/mods/json) files. For another kind, look for one or
 [make it](../packages/tool.md).
 
 Any mod or set can then set values in them, with `[values.<name>.<file>]`. For an ini file, sections go after that:

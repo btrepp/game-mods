@@ -2,7 +2,7 @@ description = "UE4SS, the Lua mod loader, for MechWarrior 5: Clans, without the 
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-clans"
 
 [requires.ue4ss]
-mod = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
+mod = "git+https://github.com/btrepp/game-mods#dist/mods/ue4ss"
 in = "MW5Clans/Binaries/Win64"
 
 # These crash the game about 16 seconds in (FINDINGS.md of mw5-clans-steam-input).

@@ -30,8 +30,9 @@ Clippy is strict here. [PRINCIPLES.md](PRINCIPLES.md#code) says why.
 
 ## Adding a mod
 
-1. Make `src/mods/<game>-<what it does>/` with a `modset.toml` and a `README.md`.
-   [Making a package](docs/modset/packages/README.md) explains the first.
+1. Make a folder `<game>-<what it does>` with a `modset.toml` and a `README.md`, in `src/mods` or
+   [`dist/mods`](#what-goes-in-a-mod-and-what-it-requires). [Making a package](docs/modset/packages/README.md) explains the
+   first.
 2. If the game isn't in `src/games/` yet, add `src/games/<game>/game.toml`.
 3. [Try it](docs/modset/packages/try-it.md) from your folder.
 
@@ -48,9 +49,11 @@ There's nothing to register: the flake, the catalogue and the releases find it b
 
 ## What goes in a mod, and what it requires
 
-- **Without anything to compile**, like Lua, settings or a layout, a mod is only its folder in git. Players get it as it is.
-- **If any of it has to be built**, it has a `default.nix`, and gets one zip with all of its files. Code that several share
-  is a library in `src/apps`, like steam-input-bridge. Nix builds it into each, and players never see it.
+- **If it's only text**, like Lua, settings or a list of other mods, it's all in `src/mods`. Players get it as it is.
+- **If it has a download**, its `modset.toml` is in `dist/mods`, with a `source` that points at that.
+- **If we build that download**, `src/mods/<mod>/` has a `default.nix` and what that needs, and makes one zip with all of the
+  mod's files. Code that several share is a library in `src/apps`, like steam-input-bridge. Nix builds it into each, and
+  players never see it.
 - **It's a mod of its own if it's useful by itself**, like a tool, or a loader that people can use for their own game.
 
 A mod requires what it doesn't work without. That's why ours require the loader, even though it's the loader that runs them.
@@ -59,23 +62,24 @@ ours has to be built or downloaded again.
 
 ## Versions of each other
 
-Mods here have others at the versions in their `modset.lock`. Each week, GitHub gets the newest loaders and then moves
-every lock on, so changes reach the mods on top by themselves. To do that right after a change, commit it and run:
+Mods here have others at the versions in their `modset.lock`. GitHub writes those, and the links to our own zips:
 
-```sh
-python3 dist/update-mods.py built   # if a mod has something to build: use the new zip
-python3 dist/lock-mods.py           # then have the others use that mod
-```
+- **After a push to `main`**, it releases the zips that changed. Then it points each mod at its new one and moves the locks
+  of the mods on top.
+- **Each week**, it does the same for new versions of other people's loaders.
 
-Both commit what they change. Don't rebase or squash those, as each lock has the hash of the commits before.
-A push stops if a mod doesn't use what's built from it.
+So a change is only to what you'd write by hand. If a build fails, players keep the last one that worked. A change
+to the `modset.toml` that needs the new zip, like for a new file in it, goes in once that's out.
+
+For a mod on top of one that isn't here yet, run `python3 dist/lock-mods.py` once it's committed.
 
 Nobody tries every game with every version. If one breaks, [another version](docs/modset/sets/updating.md#one-mods-version)
 in a set finds which one did it: every step is a commit of its own.
 
 ## Releasing
 
-Pushing to `main` releases the zips that changed and updates the website. modset reads the rest from `main` itself. There are no version numbers to change.
+Pushing to `main` does it all: the zips and modset, the website, and then the links and locks. There are no version
+numbers to change. Pull before your next change, as GitHub commits those last two.
 
 ## Commits
 

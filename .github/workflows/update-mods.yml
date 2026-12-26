@@ -34,29 +34,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           failed=0
-          # What's built here can change with it, and then the mods on top.
-          settle() {
-            python3 dist/update-mods.py built && python3 dist/lock-mods.py &&
-              nix build .#links .#docs -L --no-link
-          }
-          mods=$(python3 dist/update-mods.py list)
-          for mod in $mods; do
+          for mod in $(python3 dist/update-mods.py list); do
             before=$(git rev-parse HEAD)
+            # Some of ours are built against what they download.
             if ! { python3 dist/update-mods.py update "$mod" > "$RUNNER_TEMP/message" &&
               git commit --quiet --all --file "$RUNNER_TEMP/message" &&
-              settle; }; then
+              python3 dist/lock-mods.py &&
+              nix build .#dist .#docs -L --no-link; }; then
               echo "::error::$mod has a newer version that doesn't work here"
               git reset --quiet --hard "$before"
               failed=1
             fi
           done
-          # Also for what changed here since last week.
-          before=$(git rev-parse HEAD)
-          if ! settle; then
-            echo "::error::the mods don't work with the newest of each other"
-            git reset --quiet --hard "$before"
-            failed=1
-          fi
           if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
             git push origin HEAD:main
             gh workflow run release.yml --ref main

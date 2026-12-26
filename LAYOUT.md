@@ -1,16 +1,18 @@
 # Layout
 
 ```
-src/mods/<game>-<what>/  a mod, named for what it does
-src/mods/<mod>/          a mod for any game, often someone else's: only a modset.toml that points at its download
-src/mods/<tool>/         a tool that edits files for mods
+src/mods/<mod>/          a mod that is only text, like Lua, settings or a list of others; or what we build one from
 src/games/<game>/        what mods need to know about a game: only a game.toml
 src/apps/<app>/          modset, and what helps to make mods or tools
+dist/mods/<mod>/         a mod that points at a download, from others or built here
 dist/                    how it's all released
 docs/                    modset's docs, and steam-input-layouts.md, on writing those
 ```
 
-`src/` is flat, not grouped by engine or platform. [Tags](docs/modset/format/keys.md) do that.
+A mod for one game is named `<game>-<what it does>`. One with a `source` in its `modset.toml` is in
+`dist/mods`, and any other is all in `src/mods`.
+
+`src/` and `dist/` are flat, not grouped by engine or platform. [Tags](docs/modset/format/keys.md) do that.
 
 ## A mod
 
@@ -26,12 +28,12 @@ docs/                    modset's docs, and steam-input-layouts.md, on writing t
 ## dist
 
 - `default.nix` makes a zip for each mod that has something to build, and `modset.nix` makes modset's downloads.
-- `links.nix` checks that each `modset.toml` has the link and checksum of its zip.
 - `addresses.nix` knows each package's address.
 - `releases.nix` names each release after a hash of its files, so only what changed is released.
-- `update-mods.py` points mods at the newest version of what they download, from others or built here. GitHub runs it each week.
+- `update-mods.py` points mods at the newest version of what they download. GitHub runs it each week for other people's, and
+  after each release for ours.
 - `lock-mods.py` writes the [`modset.lock`](docs/modset/format/lock.md#in-a-mod) of the mods here, and commits them. GitHub
-  runs it after those updates, so that they reach the mods on top.
+  runs it after that, so that updates reach the mods on top.
 
 ## docs
 

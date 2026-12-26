@@ -55,7 +55,7 @@ To have another version of any of them, say so in your set:
 
 ```toml
 [override]
-"git+https://github.com/btrepp/game-mods#src/mods/ue4ss".at = "newest"
+"git+https://github.com/btrepp/game-mods#dist/mods/ue4ss".at = "newest"
 "git+https://github.com/someone/big-notes".at = "891caeb0c1d2e3f405162738495a6b7c8d9e0f12"
 ```
 

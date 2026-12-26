@@ -22,7 +22,8 @@ Jump = { pad = "A", title = "Jump / Confirm", on = ["right-grip"] }
 
 ## A new game
 
-1. Make `src/mods/<game>-steam-input/` with a `modset.toml`, a `steam-input.toml`, and this `default.nix`. `dll` is the one
+1. Make `dist/mods/<game>-steam-input/` with a `modset.toml`, and `src/mods/<game>-steam-input/` with a `steam-input.toml`
+   and this `default.nix`. `dll` is the one
    that the game loads, `xinput1_4.dll` or `xinput1_3.dll`:
 
    ```nix

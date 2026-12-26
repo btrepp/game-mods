@@ -1,4 +1,4 @@
-# The mod folder as a package, with MechWarriorVR's UEVR plugins (built
+# The files here, with MechWarriorVR's UEVR plugins (built
 # from source) in it.
 { runCommand, callPackage }:
 let

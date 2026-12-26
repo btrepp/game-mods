@@ -3,8 +3,8 @@ tags = ["unreal"]
 steam = 784080
 
 [requires]
-ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
-json = "git+https://github.com/btrepp/game-mods#src/mods/json"
+ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
+json = "git+https://github.com/btrepp/game-mods#dist/mods/json"
 
 [settings.modlist]
 path = "MW5Mercs/Mods/modlist.json"

@@ -2,7 +2,7 @@
 
     python3 dist/update-mods.py list         # which have a newer one
     python3 dist/update-mods.py update MOD   # change its files, and print a commit message
-    python3 dist/update-mods.py built        # point ours at the zips that are built here now, and commit that
+    python3 dist/update-mods.py released RELEASES FILES   # point ours at what was just released, and commit that
 
 From others, only versions that have been out for a week, and for places that say what's newest: GitHub's releases, and BepInEx's own builds. Others are by hand.
 """
@@ -23,7 +23,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 SETTLES = timedelta(days=7)
-SRC = Path(__file__).resolve().parent.parent / "src"
+ROOT = Path(__file__).resolve().parent.parent
 OURS = "https://github.com/btrepp/game-mods/releases/download/"
 GITHUB = re.compile(r"https://github\.com/([^/]+/[^/]+)/releases/download/([^/]+)/([^/]+)")
 BEPINEX = re.compile(r"(https://builds\.bepinex\.dev)(/projects/[^/]+)/(\d+)/([^/]+)")
@@ -100,8 +100,12 @@ def version(url):
     return number(found[2]) if found.re is GITHUB else found[3]
 
 
+def tomls():
+    return sorted(ROOT.glob("*/mods/*/modset.toml"))
+
+
 def mods():
-    return {f.parent.name: tomllib.loads(f.read_text()) for f in sorted(SRC.glob("mods/*/modset.toml"))}
+    return {f.parent.name: tomllib.loads(f.read_text()) for f in tomls()}
 
 
 def platforms(mod):
@@ -115,13 +119,13 @@ def checked(archive, files):
     names = zipfile.ZipFile(io.BytesIO(archive)).namelist()
     for file in files:
         if file != "." and not any(name == file or name.startswith(f"{file}/") for name in names):
-            sys.exit(f"the new one has no {file}, so this needs a person")
+            raise ValueError(f"the new one has no {file}, so this needs a person")
     return hashlib.sha256(archive).hexdigest()
 
 
 def replace_all(old, new):
     """Everywhere, as a mod can be built against the same download that another gives to players."""
-    for file in SRC.glob("mods/**/*"):
+    for file in ROOT.glob("*/mods/**/*"):
         if file.suffix in (".toml", ".nix") and old in (text := file.read_text()):
             file.write_text(text.replace(old, new))
 
@@ -147,7 +151,7 @@ def users(name, all_mods):
 
 
 def game_name(folder):
-    game = tomllib.loads((SRC / "games" / folder / "game.toml").read_text())
+    game = tomllib.loads((ROOT / "src/games" / folder / "game.toml").read_text())
     return game["description"]
 
 
@@ -165,7 +169,7 @@ def update(name):
         replace_all(source["sha256"], sha256)
     if not new:
         sys.exit(f"nothing newer for {name}")
-    file = SRC / "mods" / name / "modset.toml"
+    file = next(file for file in tomls() if file.parent.name == name)
     first, rest = file.read_text().split("\n", 1)
     file.write_text(re.sub(rf"\b{re.escape(old)}\b", new, first) + "\n" + rest)
     print(f"chore({name}): {old} to {new}\n")
@@ -174,32 +178,38 @@ def update(name):
         print(f"- {game_name(game)} ({', '.join(sorted(users_of))})")
 
 
-def nix(package):
-    """Builds it, and says where it is."""
-    command = ["nix", "build", f"{SRC.parent}#{package}", "--no-link", "--print-out-paths"]
-    return Path(subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True).stdout.strip())
+def ours_now(file, tag, archive):
+    """What its modset.toml says once it's at that release."""
+    text = file.read_text()
+    mod = tomllib.loads(text)
+    named = [name for platform in mod.get("platform", {}).values() for name in platform.get("files", {})]
+    sha256 = checked(archive.read_bytes(), named + [mod["tool"]] if "tool" in mod else named)
+    now = f'source.url = "{OURS}{tag}/{archive.name}"\nsource.sha256 = "{sha256}"'
+    return re.sub(rf'source\.url = "{re.escape(OURS)}[^"]*"\nsource\.sha256 = "[^"]*"', now, text)
 
 
-def use_built():
-    """GitHub makes the releases for those links once they're pushed."""
-    dist = nix("dist")
-    tags = dict(line.split() for line in nix("releases").read_text().splitlines())
-    changed = []
-    for file in sorted(SRC.glob("mods/*/modset.toml")):
-        archive = f"{file.parent.name}.zip"
-        if archive not in tags:
+def use_released(releases, files):
+    """`releases` has lines of `file tag`. One that its modset.toml doesn't fit stays at the last that did."""
+    tags = dict(line.split() for line in releases.read_text().splitlines())
+    changed, bad = [], []
+    for file in tomls():
+        name = file.parent.name
+        if not (tag := tags.get(f"{name}.zip")):
             continue
-        sha256 = hashlib.sha256((dist / archive).read_bytes()).hexdigest()
-        now = f'source.url = "{OURS}{tags[archive]}/{archive}"\nsource.sha256 = "{sha256}"'
-        before = file.read_text()
-        after = re.sub(rf'source\.url = "{re.escape(OURS)}[^"]*"\nsource\.sha256 = "[^"]*"', now, before)
-        if after != before:
-            file.write_text(after)
+        try:
+            now = ours_now(file, tag, files / f"{name}.zip")
+        except ValueError as error:
+            bad.append(f"{name}: {error}")
+            continue
+        if now != file.read_text():
+            file.write_text(now)
             changed.append(file)
     if changed:
         names = ", ".join(file.parent.name for file in changed)
-        git = ["git", "-C", str(SRC), "commit", "-m", f"chore: use the new build of {names}", "--", *map(str, changed)]
+        git = ["git", "-C", str(ROOT), "commit", "-m", f"chore: use the new build of {names}", "--", *map(str, changed)]
         subprocess.run(git, check=True)
+    if bad:
+        sys.exit("\n".join(bad))
 
 
 def main():
@@ -209,9 +219,12 @@ def main():
                 if any(newest(platform["source"]["url"]) for platform in platforms(mod)):
                     print(name)
         case ["update", name]:
-            update(name)
-        case ["built"]:
-            use_built()
+            try:
+                update(name)
+            except ValueError as error:
+                sys.exit(f"{name}: {error}")
+        case ["released", releases, files]:
+            use_released(Path(releases), Path(files))
         case _:
             sys.exit(__doc__)
 

@@ -2,7 +2,7 @@ description = "UE4SS, the Lua mod loader, for MechWarrior 5: Mercenaries, set up
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [requires.ue4ss]
-mod = "git+https://github.com/btrepp/game-mods#src/mods/ue4ss"
+mod = "git+https://github.com/btrepp/game-mods#dist/mods/ue4ss"
 in = "MW5Mercs/Binaries/Win64"
 
 # These hooks crash MW5: Clans; off here too, which is how it was tested.

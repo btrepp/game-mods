@@ -33,7 +33,7 @@ game = "git+https://github.com/btrepp/game-mods#src/games/stage-tour"
 
 [requires]
 big-notes = "git+https://github.com/someone/song-mods#big-notes"
-bps = "git+https://github.com/btrepp/game-mods#src/mods/bps"
+bps = "git+https://github.com/btrepp/game-mods#dist/mods/bps"
 
 [[platform.any.edits]]
 file = "BepInEx/plugins/big-notes/BigNotes.dll"
@@ -42,7 +42,7 @@ with.patch = "BigNotes.bps"
 ```
 
 `file` is its path in the game folder. `tool` is a name from `[requires]`, here for
-[one that applies BPS patches](https://github.com/btrepp/game-mods/tree/main/src/mods/bps), which work on any kind of
+[one that applies BPS patches](https://github.com/btrepp/game-mods/tree/main/dist/mods/bps), which work on any kind of
 file. `with.patch` is the patch, in your package.
 
 Make it with [Flips](https://github.com/Alcaro/Flips), from the file before and after:
@@ -75,7 +75,7 @@ uninstall the mod.
 ## Without a patch
 
 Some tools aren't tied to an exact file, like
-[pak-drop](https://github.com/btrepp/game-mods/tree/main/src/mods/pak-drop) for Unreal mods. Use one instead of a patch
+[pak-drop](https://github.com/btrepp/game-mods/tree/main/dist/mods/pak-drop) for Unreal mods. Use one instead of a patch
 if you can, as it keeps working when their mod updates. If there's no tool for what you need, [make one](tool.md).
 
 You can also add files, with `files` as in [a mod of your own](your-mod.md).

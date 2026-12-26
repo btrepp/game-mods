@@ -27,7 +27,7 @@ def git(*args):
 
 def folders():
     """Of every mod and game, by its path."""
-    files = [*ROOT.glob("src/mods/*/modset.toml"), *ROOT.glob("src/games/*/game.toml")]
+    files = [*ROOT.glob("*/mods/*/modset.toml"), *ROOT.glob("src/games/*/game.toml")]
     return {f.parent.relative_to(ROOT).as_posix(): f.parent for f in files}
 
 

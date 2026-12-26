@@ -1,5 +1,5 @@
 # Each released file and the release it's in, as lines of `file tag`. The release job makes its tags from
-# this, and the docs and mods their links, so a link is known before its release exists.
+# this, and the docs their links to modset.
 #
 # A tag is a hash of the files.
 { lib, runCommand, nix, dist, modset-dist }:

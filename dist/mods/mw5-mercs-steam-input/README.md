@@ -17,10 +17,10 @@ Controller; on other pads, place the extra actions yourself.
 
 ## Install
 
-With [modset](../../apps/modset/README.md), run:
+With [modset](../../../src/apps/modset/README.md), run:
 
 ```
-modset add mw5-mercs git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-steam-input
+modset add mw5-mercs git+https://github.com/btrepp/game-mods#dist/mods/mw5-mercs-steam-input
 modset apply mw5-mercs
 ```
 
@@ -69,4 +69,4 @@ it: pick the layout "MechWarrior 5: Mercenaries (game-mods)" again.
 The same steam-input-bridge as the MW5 Clans mod, installed as `xinput1_3.dll` (the name
 this game imports) with a Proton DLL override. A UE4SS script tells it the game mode
 and where the game's input bindings live; the bridge calls the game's own handlers
-for keyboard-only actions. Details: [FINDINGS.md](FINDINGS.md).
+for keyboard-only actions. Details: [FINDINGS.md](../../../src/mods/mw5-mercs-steam-input/FINDINGS.md).

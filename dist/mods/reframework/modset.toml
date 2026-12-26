@@ -6,7 +6,7 @@ description = "the folder with the game's program"
 example = "."
 
 [requires]
-ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
+ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
 
 [platform.windows-x64]
 source.url = "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01474-19a0010086fe5a9d03288cfa69e88e1ccfe96ef5/REFramework.zip"

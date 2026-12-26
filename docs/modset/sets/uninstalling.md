@@ -3,7 +3,7 @@
 One mod:
 
 ```
-modset remove mercs git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-steam-input
+modset remove mercs git+https://github.com/btrepp/game-mods#dist/mods/mw5-mercs-steam-input
 modset apply mercs
 ```
 

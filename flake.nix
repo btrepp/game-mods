@@ -14,33 +14,35 @@
       modset-static = pkgs.pkgsStatic.callPackage ./src/apps/modset { };
       modset-windows = pkgs.pkgsCross.mingw-msvcrt-x86_64.callPackage ./src/apps/modset { };
       modset-mac = pkgs.callPackage ./src/apps/modset/mac.nix { modset = pkgs.callPackage ./src/apps/modset { }; };
-      # What the modset.toml or game.toml of each says, if modset can install it.
-      toml-files = dir: file: pkgs.lib.filterAttrs (_: builtins.pathExists)
-        (builtins.mapAttrs (name: _: dir + "/${name}/${file}") (builtins.readDir dir));
+      # Each folder in one that has such a file, by name.
+      folders-with = file: dir: pkgs.lib.mapAttrs (name: _: "${dir}/${name}")
+        (pkgs.lib.filterAttrs (name: _: builtins.pathExists (./. + "/${dir}/${name}/${file}")) (builtins.readDir (./. + "/${dir}")));
+      # What points at a download is in dist, and what's all text is in src.
+      mod-folders = folders-with "modset.toml" "dist/mods" // folders-with "modset.toml" "src/mods";
+      game-folders = folders-with "game.toml" "src/games";
       # Like in modset, a mod is for any build of the game unless it says.
-      read-mod = _: file: requires ({ platform.any = { }; } // pkgs.lib.importTOML file);
+      read-mod = _: folder: requires ({ platform.any = { }; } // pkgs.lib.importTOML (./. + "/${folder}/modset.toml"));
       # Just the addresses, and apart from that the folders that some go in.
       requires = p: p // {
         requires = builtins.mapAttrs (_: r: r.mod or r) (p.requires or { });
         places = pkgs.lib.mapAttrs' (_: r: pkgs.lib.nameValuePair r.mod r."in")
           (pkgs.lib.filterAttrs (_: r: r ? "in") (p.requires or { }));
       };
-      read-game = _: file:
-        let game = pkgs.lib.importTOML file; in
+      read-game = _: folder:
+        let game = pkgs.lib.importTOML (./. + "/${folder}/game.toml"); in
         requires (removeAttrs game [ "steam" "anti-cheat" ]) // { game = removeAttrs game [ "description" "tags" "settings" ]; };
-      definitions = builtins.mapAttrs read-mod (toml-files ./src/mods "modset.toml")
-        // builtins.mapAttrs read-game (toml-files ./src/games "game.toml");
-      addresses = import ./dist/addresses.nix { inherit (pkgs) lib; inherit definitions; };
+      definitions = builtins.mapAttrs read-mod mod-folders // builtins.mapAttrs read-game game-folders;
+      addresses = import ./dist/addresses.nix { inherit (pkgs) lib; folders = mod-folders // game-folders; };
       modset-tool = pkgs.callPackage ./src/apps/modset-tool { };
       build = pkgs.lib.callPackageWith (pkgs // { inherit steam-input-mod modset-tool; });
-      built = builtins.mapAttrs (_: file: build file { }) (toml-files ./src/mods "default.nix");
-      dist = pkgs.callPackage ./dist { inherit built definitions; };
+      built = builtins.mapAttrs (_: folder: build (./. + "/${folder}") { }) (folders-with "default.nix" "src/mods");
+      dist = pkgs.callPackage ./dist { inherit built; };
       # A built mod as a folder that doesn't need its zip, to try it before that's released.
       package = name: files: pkgs.runCommand name { } ''
         cp -r --no-preserve=ownership ${files} $out
         chmod -R u+w $out
-        sed '/^source\./d' ${./src/mods + "/${name}/modset.toml"} > $out/modset.toml
-        for file in ${./src/mods + "/${name}"}/modset.lock; do
+        sed '/^source\./d' ${./dist/mods + "/${name}/modset.toml"} > $out/modset.toml
+        for file in ${./dist/mods + "/${name}"}/modset.lock; do
           [ ! -e "$file" ] || cp "$file" $out/
         done
       '';
@@ -55,7 +57,6 @@
         inherit steam-input-bridge steam-input-layout;
         tdb-dump = pkgs.callPackage ./src/apps/re-engine { };
         inherit dist releases;
-        links = pkgs.callPackage ./dist/links.nix { inherit definitions built dist releases; };
         docs = pkgs.callPackage ./docs/modset.nix {
           releases = releases.override { dist = null; };
           catalogue = pkgs.callPackage ./docs/catalogue.nix { inherit definitions addresses; };

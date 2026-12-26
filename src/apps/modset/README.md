@@ -4,7 +4,7 @@ A command-line mod manager. It downloads the mods in a set and what they require
 they need, and can undo all of it. It's made for Linux, and there are Windows and macOS versions too.
 
 ```
-modset add stage-tour git+https://github.com/btrepp/game-mods#src/mods/stage-tour-random-song
+modset add stage-tour git+https://github.com/btrepp/game-mods#dist/mods/stage-tour-random-song
 modset apply stage-tour
 ```
 

@@ -6,7 +6,7 @@ description = "the folder with the game's program"
 example = "TheirGame/Binaries/Win64"
 
 [requires]
-uevr = { mod = "git+https://github.com/btrepp/game-mods#src/mods/uevr", in = "uevr" }
+uevr = { mod = "git+https://github.com/btrepp/game-mods#dist/mods/uevr", in = "uevr" }
 
 [platform.windows-x64]
 source.url = "https://github.com/btrepp/game-mods/releases/download/uevr-loader-906105790d/uevr-loader.zip"

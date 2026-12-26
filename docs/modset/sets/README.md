@@ -21,7 +21,7 @@ Use `modset add` and `modset remove`, or edit the file:
 description = "Mercs with gyro aim."
 
 [requires] # any short name = where the mod is
-input = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-steam-input"
+input = "git+https://github.com/btrepp/game-mods#dist/mods/mw5-mercs-steam-input"
 ```
 
 Then see what would change, and do it:

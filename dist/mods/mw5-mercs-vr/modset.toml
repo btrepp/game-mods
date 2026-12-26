@@ -3,11 +3,11 @@ tags = ["vr"]
 game = "git+https://github.com/btrepp/game-mods#src/games/mw5-mercs"
 
 [requires]
-ini = "git+https://github.com/btrepp/game-mods#src/mods/ini"
-mechwarriorvr = "git+https://github.com/btrepp/game-mods#src/mods/mechwarriorvr"
-pak-drop = "git+https://github.com/btrepp/game-mods#src/mods/pak-drop"
+ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
+mechwarriorvr = "git+https://github.com/btrepp/game-mods#dist/mods/mechwarriorvr"
+pak-drop = "git+https://github.com/btrepp/game-mods#dist/mods/pak-drop"
 ue4ss = "git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-ue4ss"
-uevr-loader = { mod = "git+https://github.com/btrepp/game-mods#src/mods/uevr-loader", in = "MW5Mercs/Binaries/Win64" }
+uevr-loader = { mod = "git+https://github.com/btrepp/game-mods#dist/mods/uevr-loader", in = "MW5Mercs/Binaries/Win64" }
 
 [platform.windows-x64]
 # WiVRn's own, for Steam's container to have its files.

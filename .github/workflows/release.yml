@@ -2,9 +2,9 @@
 # macOS, and the docs. Linux is what counts, and nix runs modset's tests there.
 # The program for Windows is tried on the real thing, but nothing waits for that. The macOS one isn't.
 #
-# On main, whatever changed is then released, and the docs go on GitHub Pages. A version is a
-# hash of the files (dist/releases.nix), so if a release is there already, nothing changed.
-# The modset.toml of a mod stays in git and has the link to its zip.
+# On main, whatever changed is then released. A version is a hash of the files (dist/releases.nix), so if a release is
+# there already, nothing changed. Only then do the mods here move on to it, like they do to anyone else's: a
+# modset.toml never has a link that isn't there yet, and players keep the old build if the new one fails.
 name: build and release
 
 on:
@@ -42,7 +42,6 @@ jobs:
       - run: nix build .#dist -L -o files-mods
       - run: nix build .#modset-dist -L -o files-modset
       - run: nix build .#releases -L -o releases
-      - run: nix build .#links -L --no-link
       - run: nix build .#docs -L -o site
       - run: mkdir files && cp files-mods/* files-modset/* files/
       - uses: actions/upload-artifact@v4
@@ -103,7 +102,34 @@ jobs:
             fi
           done
 
-  # After the releases, since the site links to them.
+  use:
+    needs: release
+    concurrency: use # one at a time
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # locks have the last commit of each mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: files
+          path: built
+      # Also moves the locks for what else is new on main. If main moves on meanwhile, the push fails, and the run for
+      # that does it. A push made with this token starts no workflows.
+      - name: have the mods here use what's new
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          failed=0
+          python3 dist/update-mods.py released built/releases built/files || failed=1
+          python3 dist/lock-mods.py
+          git push origin HEAD:main
+          exit "$failed"
+
+  # After the release, since the site links to it.
   docs:
     needs: release
     runs-on: ubuntu-latest

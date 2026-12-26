@@ -19,7 +19,7 @@ needs the other.
 With [modset](https://btrepp.github.io/game-mods/), run:
 
 ```
-modset add mw5-mercs git+https://github.com/btrepp/game-mods#src/mods/mw5-mercs-vr
+modset add mw5-mercs git+https://github.com/btrepp/game-mods#dist/mods/mw5-mercs-vr
 modset apply mw5-mercs
 ```
 
@@ -56,4 +56,4 @@ With mw5-mercs-steam-input these are on the controller; see its README ("In VR")
   folder, apply again after Steam verifies the game's files.
 - `HudContrast` draws the HUD with the base game's cockpit-HUD material instead of
   MechWarriorVR's glow: not see-through-glowing anymore, but readable everywhere.
-- How the game, MechWarriorVR and UEVR behave where this hooks in: [FINDINGS.md](FINDINGS.md).
+- How the game, MechWarriorVR and UEVR behave where this hooks in: [FINDINGS.md](../../../src/mods/mw5-mercs-vr/FINDINGS.md).

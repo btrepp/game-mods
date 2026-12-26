@@ -12,5 +12,5 @@ match:
 
 ```toml
 [override]
-"git+https://github.com/btrepp/game-mods#src/mods/bepinex-il2cpp" = { source = "https://my.host/bepinex.zip" }
+"git+https://github.com/btrepp/game-mods#dist/mods/bepinex-il2cpp" = { source = "https://my.host/bepinex.zip" }
 ```

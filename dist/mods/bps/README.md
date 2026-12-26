@@ -5,7 +5,7 @@ any file of another mod, without sharing the original.
 
 ```toml
 [requires]
-bps = "git+https://github.com/btrepp/game-mods#src/mods/bps"
+bps = "git+https://github.com/btrepp/game-mods#dist/mods/bps"
 
 [[platform.any.edits]]
 file = "BepInEx/plugins/big-notes/BigNotes.dll"
