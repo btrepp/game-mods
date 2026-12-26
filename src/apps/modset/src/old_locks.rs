@@ -8,7 +8,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub struct Old {
-    number: u32,
+    pub number: u32,
     pub file: PathBuf,
 }
 

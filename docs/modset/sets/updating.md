@@ -46,6 +46,32 @@ file isn't changed. To have the newest again, use `update`.
 
 modset keeps what it downloads, so this works offline. If you've cleared its cache, the old files have to be online still.
 
+## Finding what broke it
+
+If your set used to work and you don't know which update broke it, let modset find out:
+
+```
+modset bisect mercs
+```
+
+It puts versions from between then and now in your game. Play, and say how that went:
+
+```
+modset bisect mercs good
+modset bisect mercs bad
+```
+
+Each answer halves what's left. It finds the update first, then the mod in it, and then the version of that mod. For
+most sets that takes under ten tries.
+
+You end up with everything as new as it can be and still work. modset also shows what to put in your set to keep only
+the mod that broke it back, so that you can update the rest.
+
+`modset bisect mercs stop` goes back to what you had. Until you stop or it's done, the set doesn't update.
+
+It only has versions to try if you've updated the set before. If none of those work now, it's probably the game that
+changed.
+
 ## One mod's version
 
 You get the newest version of the mods in your set. What those need, like a loader, comes in the version that their

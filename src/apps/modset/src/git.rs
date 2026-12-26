@@ -5,6 +5,7 @@ use crate::definition::{self, File};
 use crate::dirs;
 use crate::git_folder::GitFolder;
 use crate::git_object::{self, Entry, Kind, Mode, ObjectId};
+use crate::git_pack;
 use crate::link::Link;
 use crate::moment::{self, Moment};
 use crate::pkt_line::{self, DELIMITER, FLUSH, line};
@@ -113,17 +114,27 @@ fn object(repo: &Repo, id: &ObjectId, kind: Kind) -> Result<Vec<u8>> {
     {
         return Ok(bytes);
     }
-    let remote = match repo.remote.get() {
-        Some(remote) => remote,
+    let bytes = fetch(repo, id, kind)?;
+    keep(id, &bytes)?;
+    Ok(bytes)
+}
+
+/// Puts an object in the cache.
+pub fn keep(id: &ObjectId, bytes: &[u8]) -> Result<()> {
+    let cache = dirs::cache()?;
+    std::fs::create_dir_all(&cache)?;
+    let file = cache.join(id.to_string());
+    std::fs::write(&file, bytes).with_context(|| format!("writing {}", file.display()))
+}
+
+fn remote(repo: &Repo) -> Result<&Remote> {
+    match repo.remote.get() {
+        Some(remote) => Ok(remote),
         None => {
             let remote = connect(&repo.link)?;
-            repo.remote.get_or_init(|| remote)
+            Ok(repo.remote.get_or_init(|| remote))
         }
-    };
-    let bytes = fetch(remote, id, kind)?;
-    std::fs::create_dir_all(dirs::cache()?)?;
-    std::fs::write(&cached, &bytes).with_context(|| format!("writing {}", cached.display()))?;
-    Ok(bytes)
+    }
 }
 
 fn connect(repo: &Link) -> Result<Remote> {
@@ -155,10 +166,21 @@ fn connect(repo: &Link) -> Result<Remote> {
 }
 
 /// Only this one, and not what it refers to.
-fn fetch(remote: &Remote, id: &ObjectId, kind: Kind) -> Result<Vec<u8>> {
+fn fetch(repo: &Repo, id: &ObjectId, kind: Kind) -> Result<Vec<u8>> {
     let want = format!("want {id}");
-    let args = [&want, "deepen 1", "filter tree:0", "ofs-delta", "done"];
-    let reply = ask(remote, "fetch", &args)?;
+    let pack = pack(repo, &[&want, "deepen 1", "filter tree:0", "done"])?;
+    let objects = git_pack::objects(&pack).with_context(|| format!("asking for {id}"))?;
+    let found = objects.into_iter().find(|object| object.id == *id);
+    let found = found.with_context(|| format!("asked for {id}, but the server sent another"))?;
+    if found.kind != kind {
+        bail!("{id} is a {:?}, not a {kind:?}", found.kind);
+    }
+    Ok(found.bytes)
+}
+
+/// What the server sends for a `fetch` with these arguments.
+pub fn pack(repo: &Repo, args: &[&str]) -> Result<Vec<u8>> {
+    let reply = ask(remote(repo)?, "fetch", args)?;
     let lines = pkt_line::lines(&reply)?;
     let packed = lines.iter().skip_while(|line| **line != b"packfile\n");
     let mut pack = Vec::new();
@@ -169,11 +191,7 @@ fn fetch(remote: &Remote, id: &ObjectId, kind: Kind) -> Result<Vec<u8>> {
             Some(_) | None => {} // how far it is
         }
     }
-    let (got, bytes) = git_object::in_pack(&pack, id)?;
-    if got != kind {
-        bail!("{id} is a {got:?}, not a {kind:?}");
-    }
-    Ok(bytes)
+    Ok(pack)
 }
 
 fn ask(remote: &Remote, command: &str, args: &[&str]) -> Result<Vec<u8>> {

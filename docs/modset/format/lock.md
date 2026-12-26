@@ -22,7 +22,7 @@ If the repo has a new commit but the package's own folder is the same, `update` 
 
 When `update` changes the lock, the old one is kept in `old-locks/<set>/`, next to the
 `sets` folder. [`undo`](../sets/updating.md#going-back) puts it back, and lists what you went back from in
-`undone.lock` there.
+`undone.lock` there. [`bisect`](../sets/updating.md#finding-what-broke-it) keeps how far it is in `bisect.json`.
 
 ## In a mod
 

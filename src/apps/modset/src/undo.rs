@@ -2,6 +2,7 @@
 
 use crate::config;
 use crate::lock::{self, Lock, Locked};
+use crate::narrow;
 use crate::old_locks::{self, Old};
 use crate::pick;
 use crate::report;
@@ -15,7 +16,7 @@ pub fn run(config: &Path, set: &SetName, now: &Lock) -> Result<()> {
     for old in old_locks::all(config, set)? {
         let was = lock::load(&old.file)?;
         passed.push(old);
-        let keep = back_to(&was.packages, &now.packages);
+        let keep = narrow::back_to(&was.packages, &now.packages);
         let picked = pick::set(config, set, &keep)?;
         let is_new = |package: &Locked| !now.packages.contains(package);
         if !picked.lock.packages.iter().any(is_new) {
@@ -30,43 +31,4 @@ pub fn run(config: &Path, set: &SetName, now: &Lock) -> Result<()> {
         return Ok(());
     }
     bail!("there's no update to undo")
-}
-
-/// Packages that are new since, or come from somewhere else now, stay as they are.
-fn back_to(was: &[Locked], now: &[Locked]) -> Vec<Locked> {
-    let still = |old: &&Locked| lock::get(now, &old.name).is_none_or(|new| new.from == old.from);
-    let old: Vec<Locked> = was.iter().filter(still).cloned().collect();
-    let new = now
-        .iter()
-        .filter(|new| lock::get(&old, &new.name).is_none())
-        .cloned();
-    old.iter().cloned().chain(new).collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_what_the_update_changed() -> Result<()> {
-        let locks = |packages: &[(&str, &str, &str)]| -> Result<Vec<Locked>> {
-            let one = |(name, from, commit): &(&str, &str, &str)| {
-                let text =
-                    format!("name = 'git+https://a/r#{name}'\n{from}\ncommit = '{commit:0>40}'");
-                anyhow::Ok(toml::from_str(&text)?)
-            };
-            packages.iter().map(one).collect()
-        };
-        let fork = "from = 'git+https://b/fork'";
-        let was = locks(&[("a", "", "1"), ("gone", "", "1"), ("forked", "", "1")])?;
-        let now = locks(&[("a", "", "2"), ("added", "", "2"), ("forked", fork, "2")])?;
-        let then = locks(&[
-            ("a", "", "1"),
-            ("gone", "", "1"),
-            ("added", "", "2"),
-            ("forked", fork, "2"),
-        ])?;
-        assert_eq!(back_to(&was, &now), then);
-        Ok(())
-    }
 }

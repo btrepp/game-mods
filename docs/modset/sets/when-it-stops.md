@@ -21,6 +21,7 @@ If something's wrong, `apply` says why and changes no files.
 | `… is a web page, not a file` | The site wants you to log in for that download. The package needs [`source.interactive`](../format/platform-sections.md). |
 | `mods can't be layered over the game` | If the game is still closing, wait a little. Otherwise [copy them instead](where-files-go.md#copying-instead). |
 | `modset didn't start the game` | It says why. To play without mods, clear the game's launch option in Steam. |
+| `` `modset bisect` isn't done with it `` | [Finish it](updating.md#finding-what-broke-it), or run `modset bisect SET stop`. |
 | `it's still running` | The game hasn't fully closed. Wait a little, or stop it in Steam. |
 | `its mods aren't in … any more` | modset's folder for the game was deleted. Apply your set again. |
 | `your Steam launch option is in the way` | Say yes to replace yours, or put one that does both in [your set](launch-options.md). The mods' files are already installed. |

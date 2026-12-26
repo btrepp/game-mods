@@ -193,10 +193,16 @@ pub fn updated(set: &SetName, old: &[Locked], new: &[Locked]) {
 }
 
 pub fn versions(old: &[Locked], new: &[Locked]) {
-    for p in new.iter().filter(|p| !old.contains(p)) {
-        match lock::get(old, &p.name) {
-            Some(was) => say!("  {}: {} -> {}", p.name, version(was), version(p)),
-            None => say!("  {}: {}", p.name, version(p)),
-        }
+    for line in changes(old, new) {
+        say!("{line}");
     }
+}
+
+pub fn changes(old: &[Locked], new: &[Locked]) -> Vec<String> {
+    let one = |p: &Locked| match lock::get(old, &p.name) {
+        Some(was) => format!("  {}: {} -> {}", p.name, version(was), version(p)),
+        None => format!("  {}: {}", p.name, version(p)),
+    };
+    let new = new.iter().filter(|p| !old.contains(p));
+    new.map(one).collect()
 }

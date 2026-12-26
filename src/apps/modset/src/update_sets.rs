@@ -1,6 +1,7 @@
 //! Newer mods for the sets in `auto-update-sets` that are applied. This only gets them ready, and says so in the
 //! lock: they go in the next time the game starts, as nothing should change under one that's running.
 
+use crate::bisect;
 use crate::config;
 use crate::game::{self, Game};
 use crate::held::{self, Held};
@@ -22,6 +23,9 @@ pub fn run(config: &Path, steam: Option<&Path>) -> Result<()> {
     let steam = steam::installed(steam)?;
     let mut held = Held::new();
     for set in config::preferences(config)?.auto_update_sets {
+        if bisect::is_on(config, &set) {
+            continue;
+        }
         let lock = lock::load(&config::lock_file(config, &set))?;
         let Some(place) = lock.game.clone() else {
             continue;

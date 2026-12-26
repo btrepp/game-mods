@@ -27,6 +27,7 @@ mod archive;
 mod args;
 mod ask;
 mod auto_update;
+mod bisect;
 mod browser;
 mod browser_downloads;
 mod by_hand;
@@ -58,7 +59,9 @@ mod game_files;
 mod git;
 mod git_files;
 mod git_folder;
+mod git_history;
 mod git_object;
+mod git_pack;
 mod github;
 mod held;
 mod hide;
@@ -80,6 +83,7 @@ mod menu;
 mod menu_look;
 mod moment;
 mod moving;
+mod narrow;
 mod newer;
 mod nexus_file;
 mod old_locks;
@@ -182,9 +186,14 @@ fn run(args: Args) -> Result<()> {
 fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
     let lock_file = config::lock_file(&args.config, &args.set);
     let lock = lock::load(&lock_file)?;
+    match args.command {
+        Command::Update | Command::Undo => bisect::check_none(&args.config, &args.set)?,
+        Command::Plan | Command::Apply | Command::Unapply | Command::Bisect(_) => {}
+    }
     let picked = match args.command {
         Command::Unapply => return unapply(args, lock.game, steam),
         Command::Undo => return undo::run(&args.config, &args.set, &lock),
+        Command::Bisect(answer) => return bisect(args, answer, steam),
         Command::Update => newer::pick(&args.config, &args.set, &lock.packages, &[])?,
         Command::Plan | Command::Apply => pick::set(&args.config, &args.set, &lock.packages)?,
     };
@@ -207,10 +216,47 @@ fn run_set(args: &Args, steam: &BTreeMap<app_id::AppId, Game>) -> Result<()> {
     let game = game::locate(&args.set, place, steam)?;
     let how = match args.command {
         Command::Plan => How::Plan,
-        Command::Apply | Command::Unapply | Command::Update | Command::Undo => How::Apply,
+        Command::Apply
+        | Command::Unapply
+        | Command::Update
+        | Command::Undo
+        | Command::Bisect(_) => How::Apply,
     };
     let (config, set) = (&args.config, &args.set);
     update(config, set, how, &game, &picked.overrides, &picked.packages)
+}
+
+/// Puts what's next in the game too, as there's nothing to say about it before that.
+fn bisect(
+    args: &Args,
+    answer: Option<bisect::Answer>,
+    steam: &BTreeMap<app_id::AppId, Game>,
+) -> Result<()> {
+    let (config, set) = (&args.config, &args.set);
+    let apply = Args {
+        command: Command::Apply,
+        set: set.clone(),
+        config: config.clone(),
+        steam: args.steam.clone(),
+    };
+    loop {
+        let lock = lock::load(&config::lock_file(config, set))?;
+        let before = bisect::in_game(set, &lock, steam)?;
+        let after = bisect::run(config, set, answer, &lock, steam)?;
+        let applied = run_set(&apply, steam);
+        if applied.is_ok()
+            && answer.is_some()
+            && bisect::is_on(config, set)
+            && bisect::in_game(set, &lock, steam)? == before
+        {
+            say!("  that's the same as before to play, so your answer is too");
+            continue;
+        }
+        say!("\n{after}");
+        return applied.with_context(|| {
+            format!("it isn't in the game yet, so first sort this out and run `modset apply {set}`")
+        });
+    }
 }
 
 /// Stops if neither the set nor any of its mods says which game it's for.

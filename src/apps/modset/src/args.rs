@@ -1,5 +1,6 @@
 //! The command line.
 
+use crate::bisect::Answer;
 use crate::dirs;
 use crate::package_id::PackageId;
 use crate::set_name::SetName;
@@ -16,6 +17,7 @@ pub const USAGE: &str = "usage: modset COMMAND [--config DIR] [--steam DIR]
   unapply SET       take its mods out of the game, but keep the set
   update SET        pick the newest versions, for the next apply
   undo SET          go back to before its last update, for the next apply
+  bisect SET        find the version that broke it; modset says what to do
   lock FOLDER [MOD] for making mods: lock the newest of what one needs, or only of MOD
   self-update       get the newest modset
   auto-update       update what's set to update by itself; modset does this once a day
@@ -30,6 +32,8 @@ pub enum Command {
     Unapply,
     Update,
     Undo,
+    /// Without an answer, start it or say again what to try.
+    Bisect(Option<Answer>),
 }
 
 pub enum Asked {
@@ -86,6 +90,8 @@ pub fn parse(argv: impl Iterator<Item = String>) -> Result<Asked> {
         ["unapply", set] => (Command::Unapply, name(set)?),
         ["update", set] => (Command::Update, name(set)?),
         ["undo", set] => (Command::Undo, name(set)?),
+        ["bisect", set] => (Command::Bisect(None), name(set)?),
+        ["bisect", set, answer] => (Command::Bisect(Some(judged(answer)?)), name(set)?),
         words => {
             let task = task(words)?;
             let steam = options.steam;
@@ -116,7 +122,7 @@ fn task(words: &[&str]) -> Result<Task> {
         ["auto-update"] => Task::AutoUpdate,
         ["remove", set, package] => Task::Remove(name(set)?, id(package)?),
         [] => bail!(USAGE),
-        [only @ ("plan" | "apply" | "unapply" | "update" | "undo")] => {
+        [only @ ("plan" | "apply" | "unapply" | "update" | "undo" | "bisect")] => {
             bail!("{only} which set? See `modset list`")
         }
         words => bail!("there's no `modset {}`\n\n{USAGE}", words.join(" ")),
@@ -125,6 +131,15 @@ fn task(words: &[&str]) -> Result<Task> {
 
 fn name(text: &str) -> Result<SetName> {
     text.to_owned().try_into()
+}
+
+fn judged(text: &str) -> Result<Answer> {
+    match text {
+        "good" => Ok(Answer::Good),
+        "bad" => Ok(Answer::Bad),
+        "stop" => Ok(Answer::Stop),
+        _ => bail!("it's good, bad or stop, and not {text:?}"),
+    }
 }
 
 #[derive(Default)]
@@ -172,6 +187,9 @@ mod tests {
             "remove a git+https://a/r",
             "unapply a",
             "undo a",
+            "bisect a",
+            "bisect a good",
+            "bisect a stop",
             "lock ../mod",
             "lock ../mod git+https://a/r#b",
             "launch proton --what game",
@@ -182,6 +200,8 @@ mod tests {
             "plan",
             "lock",
             "undo",
+            "bisect",
+            "bisect a maybe",
             "apply a b",
             "use a b",
             "add a",

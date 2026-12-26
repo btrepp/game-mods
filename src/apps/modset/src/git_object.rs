@@ -1,14 +1,9 @@
-//! Git's objects (files, folders and commits), and the packs that servers send them in.
+//! Git's objects: files, folders and commits.
 
 use anyhow::{Context, Result, bail};
-use flate2::read::ZlibDecoder;
 use serde::{Deserialize, Serialize};
 use sha1::{Digest as _, Sha1};
 use std::fmt;
-use std::io::Read;
-
-/// For one file, or a folder's list.
-const MAX_SIZE: u64 = 64 << 20;
 
 /// An object's name, which is a checksum of it.
 ///
@@ -48,46 +43,10 @@ pub enum Kind {
     Blob,
 }
 
-/// The object with this name in a pack. It's checked, so it doesn't matter who sent it.
-pub fn in_pack(pack: &[u8], id: &ObjectId) -> Result<(Kind, Vec<u8>)> {
-    let (header, mut rest) = pack.split_at_checked(12).context("it's cut short")?;
-    if !header.starts_with(b"PACK") {
-        bail!("it isn't a git pack");
-    }
-    // Each is asked for by itself, so it's the first. Anything else in there is of no use.
-    let kind = match object_type(&mut rest)? {
-        1 => Kind::Commit,
-        2 => Kind::Tree,
-        3 => Kind::Blob,
-        other => bail!("the server sent {id} in a way modset can't read (type {other})"),
-    };
-    let mut bytes = Vec::new();
-    ZlibDecoder::new(rest)
-        .take(MAX_SIZE.saturating_add(1))
-        .read_to_end(&mut bytes)?;
-    if u64::try_from(bytes.len())? > MAX_SIZE {
-        bail!("it's over 64 MB, which is too big for modset to read from git");
-    }
-    let got = name(kind, &bytes)?;
-    if got != *id {
-        bail!("asked for {id}, but the server sent {got}");
-    }
-    Ok((kind, bytes))
-}
-
-/// The type is in the first byte, which more of the size follows. That's only a hint for us.
-fn object_type(rest: &mut &[u8]) -> Result<u8> {
-    let mut next = || -> Result<u8> {
-        let (byte, after) = rest.split_first().context("it's cut short")?;
-        *rest = after;
-        Ok(*byte)
-    };
-    let first = next()?;
-    let mut byte = first;
-    while byte & 0x80 != 0 {
-        byte = next()?;
-    }
-    Ok((first >> 4) & 7)
+/// From how git writes it in folders and packs.
+pub fn from_bytes(id: &[u8]) -> Result<ObjectId> {
+    let id: String = id.iter().map(|b| format!("{b:02x}")).collect();
+    id.try_into()
 }
 
 pub fn name(kind: Kind, bytes: &[u8]) -> Result<ObjectId> {
@@ -107,6 +66,16 @@ pub fn tree(commit: &[u8]) -> Result<ObjectId> {
     let line = commit.split(|b| *b == b'\n').next().unwrap_or_default();
     let id = std::str::from_utf8(line)?.strip_prefix("tree ");
     id.context("the commit has no tree")?.to_owned().try_into()
+}
+
+/// The commit it was made from. For a merge, that's the one the others went into.
+pub fn parent(commit: &[u8]) -> Result<Option<ObjectId>> {
+    let mut lines = commit
+        .split(|b| *b == b'\n')
+        .take_while(|line| !line.is_empty());
+    let parent = lines.find_map(|line| line.strip_prefix(b"parent "));
+    let id = |id| ObjectId::try_from(std::str::from_utf8(id)?.to_owned());
+    parent.map(id).transpose()
 }
 
 /// When a commit was made, in seconds since 1970.
@@ -153,8 +122,7 @@ pub fn entries(tree: &[u8]) -> Result<Vec<(String, Entry)>> {
             "40000" => Mode::Folder,
             _ => Mode::Other,
         };
-        let id: String = id.iter().skip(1).map(|b| format!("{b:02x}")).collect();
-        let id = id.try_into()?;
+        let id = from_bytes(id.get(1..).unwrap_or_default())?;
         entries.push((name.to_owned(), Entry { mode, id }));
         rest = after;
     }
@@ -164,30 +132,6 @@ pub fn entries(tree: &[u8]) -> Result<Vec<(String, Entry)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use flate2::{Compression, write::ZlibEncoder};
-    use std::io::Write;
-
-    fn pack(kind: u8, bytes: &[u8]) -> Result<Vec<u8>> {
-        let mut pack = b"PACK\0\0\0\x02\0\0\0\x01".to_vec();
-        pack.extend([0x80 | (kind << 4), 0x01]); // two bytes of size, which isn't used
-        let mut zlib = ZlibEncoder::new(pack, Compression::default());
-        zlib.write_all(bytes)?;
-        Ok(zlib.finish()?)
-    }
-
-    #[test]
-    fn reads_and_checks_an_object() -> Result<()> {
-        // What `git hash-object` says for `hello\n`.
-        let id = ObjectId::try_from("ce013625030ba8dba906f756967f9e9ca394464a".to_owned())?;
-        assert_eq!(
-            in_pack(&pack(3, b"hello\n")?, &id)?,
-            (Kind::Blob, b"hello\n".to_vec())
-        );
-        assert!(in_pack(&pack(3, b"other\n")?, &id).is_err());
-        assert!(in_pack(&pack(6, b"hello\n")?, &id).is_err(), "a delta");
-        assert!(in_pack(b"PACK", &id).is_err());
-        Ok(())
-    }
 
     #[test]
     fn finds_its_way() -> Result<()> {
