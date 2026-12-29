@@ -7,8 +7,8 @@ commit = "3b9209c0265710cd1f75f1e0b62d965b37ebadbb"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#dist/mods/reframework"
-date = "2026-12-26T03:59:06Z"
-commit = "3155e2847530f357d47d3113380cc35483132d02"
+date = "2026-12-29T13:56:07Z"
+commit = "04ad1ee23578a0770015b1858fc88e6600cc9fd5"
 
 [[package]]
 name = "git+https://github.com/btrepp/game-mods#src/games/pragmata"
