@@ -1,4 +1,4 @@
-description = "REFramework (nightly 01474), the script and plugin loader for RE Engine games."
+description = "REFramework (nightly 01480), the script and plugin loader for RE Engine games."
 tags = ["re-engine"]
 
 [in]
@@ -9,8 +9,8 @@ example = "."
 ini = "git+https://github.com/btrepp/game-mods#dist/mods/ini"
 
 [platform.windows-x64]
-source.url = "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01474-19a0010086fe5a9d03288cfa69e88e1ccfe96ef5/REFramework.zip"
-source.sha256 = "14ca34a3e469c42af5e7a184ef4782561f5b75a78e773ebe12a026c100fc6947"
+source.url = "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01480-d8f215acbb7c69edfe959a8c60730f6910b12e52/REFramework.zip"
+source.sha256 = "0256d8a31f9a8fc6b31ee295ce12a3f348288d316084dd3a2e9c32cee3de9155"
 files."dinput8.dll" = "dinput8.dll"
 
 [settings.config]
